@@ -10162,12 +10162,6 @@ abstract class AppLocalizations {
   /// **'Pour qui'**
   String get peopleTitle;
 
-  /// Under the title of the page.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ce que vous avez noté pour chacun. Cela ne dit pas qui doit de l’argent à qui.'**
-  String get peopleHelp;
-
   /// The page before any name was used.
   ///
   /// In fr, this message translates to:
@@ -10875,6 +10869,354 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'pas payé par carte'**
   String get saveNotByCard;
+
+  /// Choice in the form of an entry: money that is lent, borrowed or given back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêt'**
+  String get kindLoan;
+
+  /// Choice: the user gives the money of a loan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je donne'**
+  String get loanGive;
+
+  /// Choice: the user receives the money of a loan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je reçois'**
+  String get loanReceive;
+
+  /// Button: picks who the money of a loan is given to.
+  ///
+  /// In fr, this message translates to:
+  /// **'À qui ?'**
+  String get loanGiveAsk;
+
+  /// Button: picks who the money of a loan comes from.
+  ///
+  /// In fr, this message translates to:
+  /// **'De qui ?'**
+  String get loanReceiveAsk;
+
+  /// The person that the money of a loan is given to.
+  ///
+  /// In fr, this message translates to:
+  /// **'À {name}'**
+  String loanTo(String name);
+
+  /// The person that the money of a loan comes from.
+  ///
+  /// In fr, this message translates to:
+  /// **'De {name}'**
+  String loanFrom(String name);
+
+  /// On the button that saves, when a loan names nobody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une personne'**
+  String get gapPerson;
+
+  /// What is owed between the user and a person. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{{name} vous doit {amount}} you{Vous devez {amount} à {name}} other{Rien n’est dû entre vous et {name}}}'**
+  String loanOwed(String side, String name, String amount);
+
+  /// In the form of a loan: what is owed without it. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{Avant : {name} vous doit {amount}} you{Avant : vous devez {amount} à {name}} other{Avant : rien n’est dû entre vous et {name}}}'**
+  String loanBefore(String side, String name, String amount);
+
+  /// In the form of a loan: what is owed with it. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{Après : {name} vous doit {amount}} you{Après : vous devez {amount} à {name}} other{Après : rien n’est dû entre vous et {name}}}'**
+  String loanAfter(String side, String name, String amount);
+
+  /// Said once a loan was deleted, after the words that say so. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{{name} vous doit maintenant {amount}} you{Vous devez maintenant {amount} à {name}} other{Rien n’est dû maintenant entre vous et {name}}}'**
+  String loanNow(String side, String name, String amount);
+
+  /// In a list, what an entry with a person was: lent, came back, borrowed or given back.
+  ///
+  /// In fr, this message translates to:
+  /// **'{way, select, lent{prêté} cameBack{vous a rendu} borrowed{emprunté} other{vous avez rendu}}'**
+  String loanWay(String way);
+
+  /// Message: an expense or an income was made a loan. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est un prêt'**
+  String get loanMade;
+
+  /// Message: a loan was made an expense or an income. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n’est plus un prêt'**
+  String get loanUnmade;
+
+  /// Message: the ledger refused to make a loan of an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette opération ne peut pas devenir un prêt'**
+  String get loanRefused;
+
+  /// Why an entry cannot become a loan. why is what keeps it from being one.
+  ///
+  /// In fr, this message translates to:
+  /// **'{why, select, repayment{Ce ne peut pas être un prêt : un remboursement est lié à cette opération.} bill{Ce ne peut pas être un prêt : cette opération paie une échéance.} covered{Ce ne peut pas être un prêt : un autre compte en a payé une part.} fee{Ce ne peut pas être un prêt : il y a des frais.} zakat{Ce ne peut pas être un prêt : cette opération a payé une zakat.} counted{Ce ne peut pas être un prêt : cela vient d’un comptage des espèces.} other{Ce ne peut pas être un prêt : c’est de l’argent dont la date est passée.}}'**
+  String loanBar(String why);
+
+  /// Title of the page of loans, and the line that opens it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêts et emprunts'**
+  String get loansTitle;
+
+  /// Button: writes money lent, borrowed or given back.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau prêt'**
+  String get loanNew;
+
+  /// The page of loans when there is none.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notez ici l’argent que vous prêtez ou empruntez, et ce qui revient'**
+  String get loansEmpty;
+
+  /// On the page of loans.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un prêt n’est ni une dépense ni un revenu. Il change seulement le solde de son compte.'**
+  String get loansHelp;
+
+  /// Sum of what people owe the user in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'On vous doit {amount}'**
+  String loansOwedYou(String amount);
+
+  /// Sum of what the user owes in one currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous devez {amount}'**
+  String loansYouOwe(String amount);
+
+  /// No loan is open in this currency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est dû'**
+  String get loansNone;
+
+  /// Folded title: the people who owe and are owed nothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 personne avec qui rien n’est dû} other{{count} personnes avec qui rien n’est dû}}'**
+  String loansSettled(int count);
+
+  /// Under a name, before an amount. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{vous doit} you{vous lui devez} other{rien n’est dû}}'**
+  String loanSide(String side);
+
+  /// Under a name: all that was given to the person.
+  ///
+  /// In fr, this message translates to:
+  /// **'donné {amount}'**
+  String loanGivenSum(String amount);
+
+  /// Under a name: all that came from the person.
+  ///
+  /// In fr, this message translates to:
+  /// **'reçu {amount}'**
+  String loanReceivedSum(String amount);
+
+  /// Under a name: what was owed before the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'dû avant l’application : {amount}'**
+  String loanBeforeSum(String amount);
+
+  /// What will be owed after the loans and returns with a day to come. side is them, you or none.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{Avec ce qui est prévu, {name} vous devra {amount}} you{Avec ce qui est prévu, vous devrez {amount} à {name}} other{Avec ce qui est prévu, rien ne sera dû entre vous et {name}}}'**
+  String loanExpected(String side, String name, String amount);
+
+  /// Button: nothing is owed any more with this person.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est réglé'**
+  String get loanSettle;
+
+  /// Question before what is owed is brought to zero.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est réglé avec {name} ?'**
+  String loanSettleAsk(String name);
+
+  /// Under the question before what is owed is brought to zero. side is them or you.
+  ///
+  /// In fr, this message translates to:
+  /// **'{side, select, them{{name} ne vous devra plus {amount}. Aucun compte ne change : ce n’est ni une dépense ni un revenu.} other{Vous ne devrez plus {amount} à {name}. Aucun compte ne change : ce n’est ni une dépense ni un revenu.}}'**
+  String loanSettleBody(String side, String name, String amount);
+
+  /// Message: a debt was settled. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est plus dû entre vous et {name}'**
+  String loanSettledNow(String name);
+
+  /// Why a debt cannot be settled now.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un mouvement est prévu le {day} : rien ne se règle avant.'**
+  String loanComing(String day);
+
+  /// Button: a loan was a gift.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’était un cadeau'**
+  String get loanWasGift;
+
+  /// On the page of a person, when no loan can be a gift.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie est revenue : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.'**
+  String get loanNoGift;
+
+  /// Above the loans to tick.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui était un cadeau'**
+  String get loanGiftAsk;
+
+  /// When the loans that are ticked cannot all be gifts.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est plus que ce qui est dû. Décochez-en un.'**
+  String get loanGiftMany;
+
+  /// Before loans are made gifts: the months whose spending changes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change : {months}.} other{Ce seront des dépenses, chacune à son jour. Ces mois changent : {months}.}}'**
+  String loanGiftMonths(int count, String months);
+
+  /// Message: loans were made gifts. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{C’est un cadeau maintenant} other{Ce sont des cadeaux maintenant}}'**
+  String loanGiftDone(int count);
+
+  /// Title of the list of gifts on the page of a person.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donné en cadeau'**
+  String get loanGifts;
+
+  /// Button and title: what was owed before the app was used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dû avant l’application'**
+  String get loanStart;
+
+  /// On the form of what was owed before the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour ce qui a été prêté ou emprunté avant que vous ne notiez vos comptes ici. Aucun compte ne change.'**
+  String get loanStartHelp;
+
+  /// Choice: the person owed the user.
+  ///
+  /// In fr, this message translates to:
+  /// **'On me devait'**
+  String get loanStartThem;
+
+  /// Choice: the user owed the person.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je devais'**
+  String get loanStartYou;
+
+  /// Field: who owed, or was owed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personne'**
+  String get loanStartWho;
+
+  /// Field: how much was owed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant'**
+  String get loanStartAmount;
+
+  /// Field: the day on which it was owed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour'**
+  String get loanStartDay;
+
+  /// Button beside the last line that is no entry. what is the name of the line.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler : {what}'**
+  String loanTakeBack(String what);
+
+  /// Message: the last line was taken back. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est annulé'**
+  String get loanTakenBack;
+
+  /// Title of the list of all that changed what a person owes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détail'**
+  String get loanTrail;
+
+  /// One line of the trail of a person.
+  ///
+  /// In fr, this message translates to:
+  /// **'{way, select, lent{Prêté} cameBack{Vous a rendu} borrowed{Emprunté} givenBack{Vous avez rendu} start{Dû avant l’application} other{Réglé}}'**
+  String loanLine(String way);
+
+  /// In the trail of a person: the one other line that this one cancels. isBack is true for the return.
+  ///
+  /// In fr, this message translates to:
+  /// **'{isBack, select, true{solde celui du {day}} other{soldé le {day}}}'**
+  String loanPair(String isBack, String day);
+
+  /// The page of a person once all of it was deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’y a plus rien ici'**
+  String get loanGone;
+
+  /// Under the sum of a search.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 prêt ou retour n’est pas compté dans la somme} other{{count} prêts ou retours ne sont pas comptés dans la somme}}'**
+  String foundLoans(int count);
+
+  /// In place of the button that removes a name.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} est dans vos prêts et emprunts : ce nom ne peut pas être retiré. Vous pouvez le changer.'**
+  String personInLoans(String name);
+
+  /// On the page of the names.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez noté pour chacun. Qui doit de l’argent à qui est dans « Prêts et emprunts », sur la page des comptes.'**
+  String get peopleHelp;
 }
 
 class _AppLocalizationsDelegate

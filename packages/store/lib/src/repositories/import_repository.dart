@@ -9,6 +9,7 @@ import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -922,7 +923,8 @@ final class ImportRepository {
     final rows = await _db
         .customSelect(
           'SELECT t.*, p.id AS named_id, p.display_name AS payee_name, '
-          '$holdsMore AS is_needed, $coveredOf AS covered '
+          // What was lent is no side of a move between two accounts.
+          '$holdsMore OR ${isLoan('t')} AS is_needed, $coveredOf AS covered '
           'FROM "transaction" t '
           // What covers a part of a purchase is paid where it was made.
           'LEFT JOIN "transaction" w ON w.id = t.rest_of_id '

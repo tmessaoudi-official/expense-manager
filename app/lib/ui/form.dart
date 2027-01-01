@@ -1,9 +1,11 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/loans.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/loans/loan_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -290,6 +292,7 @@ Future<bool> deleteEntry(
     ref.read(storeProvider).entries,
     ref.read(changeProvider),
   );
+  final owed = owedWithout(ref, entry);
   final agreed = await agreeToChange(context, entries, [entry.id!]);
   if (!agreed.isGiven || !context.mounted) return false;
   if (!await tryToSave(
@@ -302,20 +305,51 @@ Future<bool> deleteEntry(
   )) {
     return false;
   }
-  offerUndoOfDelete(messenger, texts, entries, change, entry);
+  offerUndoOfDelete(messenger, texts, entries, change, entry, owed: await owed);
   return true;
 }
+
+/// What is owed today without [entry], when it is a loan: once it is deleted,
+/// what it was owed for may stay (`LED-020` acceptance 10). Null for the rest,
+/// and when it cannot be read.
+Future<OwedBy?> owedWithout(WidgetRef ref, Entry entry) async {
+  if (entry is! Payment || !entry.isLoan) return null;
+  final name = entry.splits.single.person;
+  if (name == null) return null;
+  final today = ref.read(todayProvider);
+  try {
+    final loans = await ref.read(storeProvider).loans.watch(today).first;
+    final around = owedAround(
+      loans,
+      name: name,
+      amount: -entry.typed,
+      day: today,
+      today: today,
+      entryId: entry.id,
+    );
+    return (name: name, money: around.before);
+  } on StoreFailure {
+    return null;
+  }
+}
+
+/// What somebody owes.
+typedef OwedBy = ({String name, Money money});
 
 void offerUndoOfDelete(
   UndoPlace messenger,
   AppLocalizations texts,
   EntryRepository entries,
   Change Function() change,
-  Entry entry,
-) => offerUndo(
+  Entry entry, {
+  OwedBy? owed,
+}) => offerUndo(
   messenger,
   texts,
-  done: (_) => texts.entryDeleted,
+  done: (context) => owed == null
+      ? texts.entryDeleted
+      : '${texts.entryDeleted}. '
+            '${context.owed(owed.money, owed.name, say: texts.loanNow)}',
   entryId: entry.id,
   onUndo: () => entries.bringBack(entry.id!, change()),
 );

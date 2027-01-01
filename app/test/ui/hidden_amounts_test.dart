@@ -85,6 +85,8 @@ const _typed = {
   'a part of it was kept': '0 €',
   'new entry, more': '0 €',
   'for whom': '0 €',
+  'a loan': '40 €',
+  'a loan for nobody yet': '0 €',
   'a first name': '0 €',
   'names to offer': '0 €',
   'a category for a new name': '9 €',

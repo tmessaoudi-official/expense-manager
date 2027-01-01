@@ -19,8 +19,9 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, what becomes of a limit, what the user
-/// makes of two entries that may be one transfer, and what becomes of a name.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4;
+/// makes of two entries that may be one transfer, what becomes of a name, and
+/// what is lent.
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7;
 
 /// The first meets the undo of the first of two imports on one entry, and a
 /// table corrected after it was carried to another day. A new kind of operation
@@ -92,6 +93,8 @@ class Model {
   // expected back, and what the user said it repays
   bool isExpected = false;
   Model? repays;
+  // it was lent, borrowed or given back
+  bool isLoan = false;
   // the user calls it occasional
   bool isOccasional = false;
   // what a count of the cash found missing, or too much
@@ -112,8 +115,8 @@ class Model {
   int get sign => (minor == 0 ? originalMinor ?? 0 : minor).sign;
 
   /// Money that came in, or left, and is still there.
-  bool get isIncoming => !deleted && kind == 'pay' && sign > 0;
-  bool get isOutgoing => !deleted && kind == 'pay' && sign < 0;
+  bool get isIncoming => !deleted && kind == 'pay' && !isLoan && sign > 0;
+  bool get isOutgoing => !deleted && kind == 'pay' && !isLoan && sign < 0;
 
   Iterable<Move> moves() sync* {
     if (deleted) return;
@@ -222,6 +225,7 @@ typedef Line = ({
   List<String?> whom,
   ({String code, int minor, bool realised})? foreign,
   String? giver,
+  bool isLoan,
 });
 
 BigInt roundEven(BigInt number, BigInt d) {
@@ -349,6 +353,7 @@ Future<Map<String, int>> replay(int seed) async {
   final c = Random(11000 + seed);
   final e = Random(12000 + seed);
   final n = Random(13000 + seed);
+  final o = Random(14000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -405,6 +410,14 @@ Future<Map<String, int>> replay(int seed) async {
     'names joined': 0,
     'name removed': 0,
     'told for one': 0,
+    // what was lent or borrowed
+    'lent': 0,
+    'lent all along': 0,
+    'no loan': 0,
+    'lent no more': 0,
+    'owed before': 0,
+    'settled': 0,
+    'name in loans': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -491,6 +504,16 @@ Future<Map<String, int>> replay(int seed) async {
     'oeuf': 'œuf',
     'p3': 'p3',
   };
+  // What a loan is in, and what was said of a name besides the entries: below
+  // zero the user owes it.
+  final lending =
+      (await db
+              .customSelect(
+                "SELECT id FROM category WHERE system_key = 'transfer'",
+              )
+              .getSingle())
+          .read<String>('id');
+  final owing = <({String name, String code, int minor})>[];
   final parentOf = {
     for (final row
         in await db
@@ -991,6 +1014,8 @@ Future<Map<String, int>> replay(int seed) async {
       ..isExpected = isMarked && sign < 0
       // Nor is it an expense.
       ..isOccasional = isOccasional && sign < 0;
+    if (m.isLoan) met['lent no more'] = met['lent no more']! + 1;
+    m.isLoan = false;
     whom[id] = [
       for (final name in said)
         if (sign < 0) name else null,
@@ -1043,6 +1068,15 @@ Future<Map<String, int>> replay(int seed) async {
       default:
         into = null;
         log.add('no name $from');
+        if (owing.any((one) => one.name == from) ||
+            all.any((m) => m.isLoan && forWhom(m).single == from)) {
+          await expectLater(
+            store.people.remove(ids[from]!, changeAt(minute++)),
+            throwsA(isA<NameInLoans>()),
+          );
+          met['name in loans'] = met['name in loans']! + 1;
+          return;
+        }
         await store.people.remove(ids[from]!, changeAt(minute++));
         met['name removed'] = met['name removed']! + 1;
     }
@@ -1054,6 +1088,166 @@ Future<Map<String, int>> replay(int seed) async {
         if (name == from) names[i] = into;
       }
     }
+    for (final (i, one) in owing.indexed) {
+      if (one.name != from) continue;
+      owing[i] = (name: into!, code: one.code, minor: one.minor);
+    }
+  }
+
+  /// What each name owes, by the currency that was typed.
+  Map<(String, String), int> owed() {
+    final sums = <(String, String), int>{};
+    for (final (:name, :code, :minor) in owing) {
+      sums[(name, code)] = (sums[(name, code)] ?? 0) + minor;
+    }
+    for (final m in all) {
+      if (m.deleted || !m.isLoan) continue;
+      final key = (forWhom(m).single!, m.originalCode ?? codes[m.account]!);
+      sums[key] = (sums[key] ?? 0) - (m.originalMinor ?? m.minor);
+    }
+    return sums;
+  }
+
+  /// Money is lent, borrowed or given back; an entry turns out to be that; or
+  /// the user says what is owed.
+  Future<void> lend() async {
+    final name = o.nextInt(4) == 0 ? 'p3' : 'n${o.nextInt(4)}';
+    final ids = await idsOfNames();
+    if (o.nextInt(4) == 0) {
+      final open = [
+        for (final MapEntry(:key, :value) in owed().entries)
+          if (value != 0) key,
+      ];
+      if (open.isNotEmpty && o.nextInt(3) > 0) {
+        final (who, code) = open[o.nextInt(open.length)];
+        final minor = -owed()[(who, code)]!;
+        log.add('settled $who $code $minor');
+        await store.loans.settle(
+          ids[who]!,
+          Currency.of(code),
+          changeAt(minute++),
+        );
+        owing.add((name: who, code: code, minor: minor));
+        met['settled'] = met['settled']! + 1;
+      } else {
+        final code = codes.values.elementAt(o.nextInt(codes.length));
+        final minor = o.nextInt(60000) - 20000;
+        if (minor == 0) return;
+        log.add('owed before $name $code $minor');
+        await store.loans.start(
+          name,
+          money(minor, code),
+          d(1 + o.nextInt(22)),
+          changeAt(minute++),
+        );
+        owing.add((name: name, code: code, minor: minor));
+        people.add(name);
+        met['owed before'] = met['owed before']! + 1;
+      }
+      return;
+    }
+    final some = [
+      for (final m in all)
+        if (!m.deleted && m.kind == 'pay') m,
+    ];
+    final m = some.isEmpty || o.nextInt(3) == 0
+        ? null
+        : some[o.nextInt(some.length)];
+    final read = m == null
+        ? null
+        : (await store.entries.read(m.id))! as Payment;
+    final account = m?.account ?? accounts[o.nextInt(accounts.length)];
+    final sum =
+        read?.amount ??
+        money(
+          (o.nextBool() ? 1 : -1) * (1 + o.nextInt(90000)),
+          codes[account]!,
+        );
+    final day = read?.day ?? d(1 + o.nextInt(22));
+    log.add('lend ${m?.id} $name $account $day $sum');
+    final entry = Payment(
+      id: m?.id,
+      accountId: account,
+      day: day,
+      amount: sum,
+      splits: [Split(amount: sum, person: name)],
+      foreign: read?.foreign,
+      rawText: read?.rawText,
+      note: read?.note,
+      tags: read?.tags ?? const {},
+      expiresOn: read?.expiresOn,
+      isLoan: true,
+    );
+    final bars = {
+      if (m != null) ...{
+        if (!(m.repays?.deleted ?? true) ||
+            all.any((one) => one.repays == m && !one.deleted))
+          LoanBar.repayment,
+        if (m.fees.isNotEmpty) LoanBar.fee,
+        if (m.cover != null) LoanBar.covered,
+        if (m.isFromCount) LoanBar.counted,
+      },
+    };
+    if (m != null) {
+      expect(
+        await store.loans.whyNot(m.id),
+        bars,
+        reason: 'seed $seed ${log.last}',
+      );
+    }
+    if (bars.isNotEmpty) {
+      await expectLater(
+        store.entries.save([entry], changeAt(minute++), evenReconciled: true),
+        throwsA(isA<NoLoan>()),
+      );
+      met['no loan'] = met['no loan']! + 1;
+      return;
+    }
+    final asked = await store.counts.explainedBy(entry);
+    final held = isHeld(m);
+    await refused(held, () => store.entries.save([entry], changeAt(minute++)));
+    final id = (await store.entries.save(
+      [entry],
+      changeAt(minute++),
+      evenReconciled: held,
+    )).single;
+    final what = m == null ? 'lent' : 'lent all along';
+    met[what] = met[what]! + 1;
+    final now = m ?? Model(id, 'pay')
+      ..account = account
+      ..day = day.day
+      ..minor = sum.minor;
+    if (m == null) all.add(now);
+    now
+      ..isLoan = true
+      ..splits = [(lending, sum.minor)]
+      ..typed = []
+      ..payee = null
+      ..isExpected = false
+      ..isOccasional = false
+      ..edits += 1
+      ..heldOut = now.heldOut && now.day <= (statements[now.account]?.$1 ?? 0);
+    whom[id] = [name];
+    people.add(name);
+    guessed.remove(id);
+    agreed.remove(id);
+    await hold(now, asked, isNew: m == null);
+  }
+
+  Future<void> loansHold() async {
+    final named = {
+      for (final MapEntry(key: name, value: id) in (await idsOfNames()).entries)
+        id: name,
+    };
+    expect(
+      {
+        for (final one in await store.loans.watch(d(22)).first)
+          if (one.trail.lines.isNotEmpty)
+            (named[one.personId], one.currency.code): one.trail.now.minor,
+      },
+      owed(),
+      reason: 'loans, seed $seed after ${log.last}',
+    );
   }
 
   /// The user changes nothing but what another account gave of [m].
@@ -1650,7 +1844,7 @@ Future<Map<String, int>> replay(int seed) async {
 
     var isRecorded = false;
     for (final m in all) {
-      if (m.deleted) continue;
+      if (m.deleted || m.isLoan) continue;
       isRecorded |= m.moves().any((move) => move.day <= until);
       final code = codes[m.account]!;
       for (final MapEntry(key: id, value: fee) in m.fees.entries) {
@@ -1931,7 +2125,7 @@ Future<Map<String, int>> replay(int seed) async {
       var (sum, slack) = (0, 0);
       final waiting = <String>{};
       for (final m in all) {
-        if (m.deleted || isWithout && m.isOccasional) continue;
+        if (m.deleted || m.isLoan || isWithout && m.isOccasional) continue;
         for (final MapEntry(key: id, value: fee) in m.fees.entries) {
           if (!isIn(fee.day) || !within.contains(feeCategory)) continue;
           final isPriced = basis == .originalAmount && fee.code != null;
@@ -2393,6 +2587,7 @@ Future<Map<String, int>> replay(int seed) async {
   bool isAlone(Model m, String a, [String? like]) =>
       !m.deleted &&
       m.kind == 'pay' &&
+      !m.isLoan &&
       m.account != a &&
       codes[m.account] == codes[like ?? a] &&
       m.fees.isEmpty &&
@@ -3493,6 +3688,8 @@ Future<Map<String, int>> replay(int seed) async {
                   twin.other.payee ?? ''
                 else
                   m.payee ?? '',
+                // It names the person in the place of a payee.
+                if (m.isLoan) forWhom(m).single!,
               ].join(' ').toLowerCase(),
               tags: m.tags,
               splits: m.splits,
@@ -3505,6 +3702,7 @@ Future<Map<String, int>> replay(int seed) async {
                       realised: m.realised,
                     ),
               giver: m.cover?.account,
+              isLoan: m.isLoan,
             ),
           for (final MapEntry(:key, :value) in m.fees.entries)
             (
@@ -3522,6 +3720,7 @@ Future<Map<String, int>> replay(int seed) async {
                       realised: value.realised,
                     ),
               giver: null,
+              isLoan: false,
             ),
         ],
     ];
@@ -3579,6 +3778,7 @@ Future<Map<String, int>> replay(int seed) async {
     ];
     final totals = <String, (int, int, int)>{};
     for (final line in hits) {
+      if (line.isLoan) continue;
       final own = codes[line.move.account]!;
       final (total, estimated, waiting) = totals[own] ?? (0, 0, 0);
       final isLate = isWaiting(line);
@@ -3612,6 +3812,7 @@ Future<Map<String, int>> replay(int seed) async {
     expect({for (final e in found.entries) e.id}, ids, reason: why);
     expect(found.entries, hasLength(ids.length), reason: why);
     expect(found.count, ids.length, reason: why);
+    expect(found.loans, hits.where((line) => line.isLoan).length, reason: why);
     expect(
       {
         for (final one in found.totals)
@@ -3988,6 +4189,8 @@ Future<Map<String, int>> replay(int seed) async {
       await cover(plain[c.nextInt(plain.length)]);
     }
     if (n.nextInt(8) == 0) await rename();
+    if (o.nextInt(3) == 0) await lend();
+    await loansHold();
     await repaymentsHold();
     await monthHolds();
     if (q.nextInt(6) == 0) await limit();

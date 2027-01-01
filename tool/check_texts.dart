@@ -89,6 +89,12 @@ final _filled = RegExp(
   unicode: true,
 );
 
+/// What is owed to somebody, which is a fact: "vous devez {amount}".
+final _debt = RegExp(
+  r'vous devez (?:maintenant )?\{amount\}',
+  caseSensitive: false,
+);
+
 RegExp _words(List<String> words) => RegExp(
   '(?<!\\p{L})(?:${words.join('|')})',
   caseSensitive: false,
@@ -230,7 +236,8 @@ List<String> checkInsights(String path, String arb) {
   return [
     if (!texts.keys.any(_advised.hasMatch)) '$path: no insight is found in it',
     for (final MapEntry(:key, :value) in texts.entries)
-      if (value.replaceAll(_filled, '') case final text) ...[
+      if (value.replaceAll(_debt, '').replaceAll(_filled, '')
+          case final text) ...[
         if (_facts.hasMatch(key) &&
             !_ordinals.contains(key) &&
             _figure.hasMatch(text))

@@ -32,6 +32,10 @@ enum EntryProblem {
   /// part of it.
   badCover,
 
+  /// Money lent or borrowed that names nobody, or that has what a loan can not
+  /// have: several parts, a fee, another account that covers it.
+  badLoan,
+
   /// Its category was merged into another meanwhile. Found when saving.
   unknownCategory,
 }
@@ -187,7 +191,7 @@ final class Split {
 /// whole (`LED-014`): above zero, and less than the purchase.
 typedef Cover = ({String accountId, Money amount});
 
-/// An expense, an income or a refund.
+/// An expense, an income, a refund, or money lent or borrowed.
 final class Payment extends Entry {
   const new({
     required this.accountId,
@@ -212,6 +216,7 @@ final class Payment extends Entry {
     this.isExpectedBack = false,
     this.isOccasional = false,
     this.isByCard,
+    this.isLoan = false,
   });
 
   final String accountId;
@@ -262,11 +267,33 @@ final class Payment extends Entry {
       isOccasional: isOccasional,
       isToReview: isToReview,
       isByCard: isByCard,
+      isLoan: isLoan,
       // It is of what arrived: it says something else of what left.
       expiresOn: amount.isNegative == this.amount.isNegative ? expiresOn : null,
       country: country,
     );
   }
+
+  /// A loan that is one no more: an expense, or money that came in, with these
+  /// [parts].
+  Payment asExpense(List<Split> parts) => Payment(
+    id: id,
+    accountId: accountId,
+    day: day,
+    amount: amount,
+    splits: parts,
+    payee: payee,
+    rawText: rawText,
+    occurredAt: occurredAt,
+    note: note,
+    tags: tags,
+    source: source,
+    status: status,
+    foreign: foreign,
+    isToReview: isToReview,
+    expiresOn: expiresOn,
+    country: country,
+  );
 
   /// What its own account loses.
   Money get own => switch (cover) {
@@ -297,6 +324,13 @@ final class Payment extends Entry {
   /// Null while they said nothing. The store keeps it for a purchase only.
   final bool? isByCard;
 
+  /// The money was lent, borrowed or given back (`LED-020`): with the person of
+  /// its one part, no shop, and the category that the store gives it.
+  final bool isLoan;
+
+  /// The amount that was typed, in the currency it was typed in.
+  Money get typed => foreign?.original ?? amount;
+
   @override
   List<({String accountId, Day day, Money amount})> get moves => [
     (accountId: accountId, day: day, amount: own),
@@ -319,6 +353,15 @@ final class Payment extends Entry {
             !cover.amount.isZero &&
             own.isNegative;
   }
+
+  bool get _isLoanRight =>
+      !isLoan ||
+      splits.length == 1 &&
+          (splits.single.person ?? '').trim().isNotEmpty &&
+          fees.isEmpty &&
+          feeOfId == null &&
+          cover == null &&
+          (expiresOn == null || !amount.isNegative);
 
   /// The typed parts add up to what was typed, on its side.
   bool get _areOriginalsRight {
@@ -357,6 +400,7 @@ final class Payment extends Entry {
     }
     if (!_areOriginalsRight) return {EntryProblem.badOriginal};
     if (!_isCoverRight) return {EntryProblem.badCover};
+    if (!_isLoanRight) return {EntryProblem.badLoan};
     return {
       ..._feeProblems,
       if (amount.isZero && !isWaiting) EntryProblem.nothing,

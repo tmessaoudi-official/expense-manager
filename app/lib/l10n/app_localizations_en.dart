@@ -6617,10 +6617,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get peopleTitle => 'For whom';
 
   @override
-  String get peopleHelp =>
-      'What you noted for each one. It does not say who owes money to whom.';
-
-  @override
   String get peopleEmpty =>
       'No name yet. In an expense, tap “For whom?”: a child, a friend, yourself. You will see here what you paid for each one.';
 
@@ -7063,4 +7059,328 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveNotByCard => 'not paid by card';
+
+  @override
+  String get kindLoan => 'Loan';
+
+  @override
+  String get loanGive => 'I give';
+
+  @override
+  String get loanReceive => 'I receive';
+
+  @override
+  String get loanGiveAsk => 'To whom?';
+
+  @override
+  String get loanReceiveAsk => 'From whom?';
+
+  @override
+  String loanTo(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String loanFrom(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get gapPerson => 'Choose a person';
+
+  @override
+  String loanOwed(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': '$name owes you $amount',
+      'you': 'You owe $name $amount',
+      'other': 'Nothing is owed between you and $name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanBefore(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': 'Before: $name owes you $amount',
+      'you': 'Before: you owe $name $amount',
+      'other': 'Before: nothing is owed between you and $name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanAfter(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': 'After: $name owes you $amount',
+      'you': 'After: you owe $name $amount',
+      'other': 'After: nothing is owed between you and $name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanNow(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': '$name now owes you $amount',
+      'you': 'You now owe $name $amount',
+      'other': 'Nothing is now owed between you and $name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanWay(String way) {
+    String _temp0 = intl.Intl.selectLogic(way, {
+      'lent': 'lent',
+      'cameBack': 'came back',
+      'borrowed': 'borrowed',
+      'other': 'given back',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get loanMade => 'This is a loan now';
+
+  @override
+  String get loanUnmade => 'This is not a loan any more';
+
+  @override
+  String get loanRefused => 'This entry cannot become a loan';
+
+  @override
+  String loanBar(String why) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'repayment':
+          'This cannot be a loan: a repayment is linked to this entry.',
+      'bill': 'This cannot be a loan: this entry pays a bill.',
+      'covered': 'This cannot be a loan: another account paid a part of it.',
+      'fee': 'This cannot be a loan: there is a fee.',
+      'zakat': 'This cannot be a loan: this entry paid a zakat.',
+      'counted': 'This cannot be a loan: it comes from a count of the cash.',
+      'other':
+          'This cannot be a loan: this is money whose last day has passed.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get loansTitle => 'Lent and borrowed';
+
+  @override
+  String get loanNew => 'New loan';
+
+  @override
+  String get loansEmpty =>
+      'Note here the money you lend or borrow, and what comes back';
+
+  @override
+  String get loansHelp =>
+      'A loan is neither an expense nor an income. It only changes the balance of its account.';
+
+  @override
+  String loansOwedYou(String amount) {
+    return 'You are owed $amount';
+  }
+
+  @override
+  String loansYouOwe(String amount) {
+    return 'You owe $amount';
+  }
+
+  @override
+  String get loansNone => 'Nothing is owed';
+
+  @override
+  String loansSettled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people with nothing owed',
+      one: '1 person with nothing owed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loanSide(String side) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': 'owes you',
+      'you': 'you owe them',
+      'other': 'nothing owed',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanGivenSum(String amount) {
+    return 'given $amount';
+  }
+
+  @override
+  String loanReceivedSum(String amount) {
+    return 'received $amount';
+  }
+
+  @override
+  String loanBeforeSum(String amount) {
+    return 'owed before the app: $amount';
+  }
+
+  @override
+  String loanExpected(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them': 'With what is planned, $name will owe you $amount',
+      'you': 'With what is planned, you will owe $name $amount',
+      'other':
+          'With what is planned, nothing will be owed between you and $name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get loanSettle => 'All settled';
+
+  @override
+  String loanSettleAsk(String name) {
+    return 'All settled with $name?';
+  }
+
+  @override
+  String loanSettleBody(String side, String name, String amount) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'them':
+          '$name will not owe you $amount any more. No account changes: it is neither an expense nor an income.',
+      'other':
+          'You will not owe $name $amount any more. No account changes: it is neither an expense nor an income.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanSettledNow(String name) {
+    return 'Nothing is owed any more between you and $name';
+  }
+
+  @override
+  String loanComing(String day) {
+    return 'Something is planned on $day: nothing can be settled before.';
+  }
+
+  @override
+  String get loanWasGift => 'It was a gift';
+
+  @override
+  String get loanNoGift =>
+      'A part came back: it is no whole gift any more. What is left can be settled.';
+
+  @override
+  String get loanGiftAsk => 'What was a gift';
+
+  @override
+  String get loanGiftMany => 'This is more than what is owed. Untick one.';
+
+  @override
+  String loanGiftMonths(int count, String months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'They will be expenses, each on its day. These months change: $months.',
+      one: 'It will be an expense, on its day. This month changes: $months.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String loanGiftDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'They are gifts now',
+      one: 'It is a gift now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loanGifts => 'Given as a gift';
+
+  @override
+  String get loanStart => 'Owed before the app';
+
+  @override
+  String get loanStartHelp =>
+      'For what was lent or borrowed before you kept your accounts here. No account changes.';
+
+  @override
+  String get loanStartThem => 'I was owed';
+
+  @override
+  String get loanStartYou => 'I owed';
+
+  @override
+  String get loanStartWho => 'Person';
+
+  @override
+  String get loanStartAmount => 'Amount';
+
+  @override
+  String get loanStartDay => 'Day';
+
+  @override
+  String loanTakeBack(String what) {
+    return 'Take back: $what';
+  }
+
+  @override
+  String get loanTakenBack => 'Taken back';
+
+  @override
+  String get loanTrail => 'Details';
+
+  @override
+  String loanLine(String way) {
+    String _temp0 = intl.Intl.selectLogic(way, {
+      'lent': 'Lent',
+      'cameBack': 'Came back',
+      'borrowed': 'Borrowed',
+      'givenBack': 'Given back',
+      'start': 'Owed before the app',
+      'other': 'Settled',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String loanPair(String isBack, String day) {
+    String _temp0 = intl.Intl.selectLogic(isBack, {
+      'true': 'pays back the one of $day',
+      'other': 'paid back on $day',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get loanGone => 'There is nothing here any more';
+
+  @override
+  String foundLoans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count loans or returns are not counted in the sum',
+      one: '1 loan or return is not counted in the sum',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String personInLoans(String name) {
+    return '$name is in what you lent and borrowed: this name cannot be removed. You can change it.';
+  }
+
+  @override
+  String get peopleHelp =>
+      'What you noted for each person. Who owes money to whom is in “Lent and borrowed”, on the accounts page.';
 }

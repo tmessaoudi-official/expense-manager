@@ -200,8 +200,10 @@ final class ExpiryRepository {
             continue;
           }
           final entry = await EntryRepository(_db).read(id);
-          // Bought with another account too, or abroad: it is a purchase.
+          // Bought with another account too, or abroad: it is a purchase. One
+          // that was lent is no less.
           if (entry is Payment &&
+              !entry.isLoan &&
               entry.cover == null &&
               entry.foreign == null) {
             return entry;

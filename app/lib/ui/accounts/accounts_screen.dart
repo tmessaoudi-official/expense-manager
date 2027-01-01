@@ -16,6 +16,7 @@ import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/loans/loans_screen.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
@@ -200,6 +201,10 @@ class _List extends ConsumerWidget {
             },
           ),
         ],
+        // Apart from what the accounts hold: it is in none of their sums.
+        const SliverToBoxAdapter(
+          child: Padding(padding: EdgeInsets.only(top: 16), child: LoansTile()),
+        ),
         if (archived.isNotEmpty)
           SliverToBoxAdapter(
             child: ExpansionTile(

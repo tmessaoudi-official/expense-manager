@@ -1396,4 +1396,151 @@ void main() {
       expect(said(bought.copyWith(isToReview: true)), none);
     });
   });
+
+  group('a loan (LED-020)', () {
+    final lent = EntryForm(
+      kind: EntryKind.loan,
+      amount: typed(3000),
+      accountId: 'courant',
+      person: 'Léa',
+    );
+
+    test('leaves the account when it is given, arrives when received', () {
+      expect(lent.gap(accounts), isNull);
+      final given = entryOf(lent) as Payment;
+      expect(
+        (given.amount.minor, given.isLoan, given.splits.single.person),
+        (-3000, true, 'Léa'),
+      );
+      expect(given.splits.single.categoryId, isNull);
+      expect(given.problems, isEmpty);
+      final received = entryOf(lent.copyWith(isGiven: false)) as Payment;
+      expect((received.amount.minor, received.isLoan), (3000, true));
+      expect(received.problems, isEmpty);
+    });
+
+    test('asks for whom, after the amount', () {
+      final nobody = lent.copyWith(person: () => null);
+      expect(nobody.gap(accounts), FormGap.person);
+      expect(nobody.copyWith(person: () => ' ').gap(accounts), FormGap.person);
+      expect(
+        nobody.copyWith(amount: const TypedAmount()).gap(accounts),
+        FormGap.amount,
+      );
+    });
+
+    test('has nothing of a purchase, which waits for it', () {
+      final shopping = EntryForm(
+        kind: EntryKind.expense,
+        amount: typed(3000),
+        accountId: 'courant',
+        payee: 'Marché',
+        isExpectedBack: true,
+        isOccasional: true,
+        isByCard: true,
+        person: 'Léa',
+        parts: [
+          FormPart(amount: typed(1000), categoryId: 'food'),
+          FormPart(amount: typed(2000), categoryId: 'salary'),
+        ],
+        expiresOn: today,
+      );
+      final loan = shopping.withKind(
+        EntryKind.loan,
+        incomeCategories: {},
+        account: accounts['courant']!,
+      );
+      expect((loan.isGiven, loan.gap(accounts)), (true, null));
+      final entry = entryOf(loan) as Payment;
+      expect(entry.problems, isEmpty);
+      expect(entry.splits.single.amount.minor, -3000);
+      expect(
+        (entry.payee, entry.isByCard, entry.isExpectedBack, entry.isOccasional),
+        (null, null, false, false),
+      );
+      expect(entry.expiresOn, isNull);
+      expect(loan.hasLastDayOn(accounts['courant']), isFalse);
+      expect(loan.pickedNow, isNull);
+      final again = loan.withKind(
+        EntryKind.expense,
+        incomeCategories: {'salary'},
+        account: accounts['courant']!,
+      );
+      expect((entryOf(again) as Payment).payee, 'Marché');
+      expect([for (final part in again.parts) part.categoryId], ['food', null]);
+    });
+
+    test('takes no fee, and is owed in the currency it was typed in', () {
+      final abroad = lent
+          .withCurrency(tnd, accounts['courant']!)
+          .copyWith(amount: typed(50000, tnd), fee: typed(200))
+          .copyWith(other: typed(1500));
+      final entry = entryOf(abroad) as Payment;
+      expect(entry.fees, isEmpty);
+      expect((entry.amount.minor, entry.typed.minor), (-1500, -50000));
+      expect(entry.problems, isEmpty);
+      final received = entryOf(abroad.copyWith(isGiven: false)) as Payment;
+      expect((received.amount.minor, received.typed.minor), (1500, 50000));
+    });
+
+    test('is read, drafted and copied as it is', () {
+      for (final isGiven in [true, false]) {
+        final form = lent.copyWith(isGiven: isGiven);
+        final entry = entryOf(form) as Payment;
+        final stored = Payment(
+          id: 'one',
+          accountId: 'courant',
+          day: today,
+          amount: entry.amount,
+          isLoan: true,
+          splits: [
+            Split(
+              amount: entry.amount,
+              categoryId: 'moved',
+              person: 'Léa',
+              source: CategorySource.rule,
+            ),
+          ],
+        );
+        final read = EntryForm.of(stored);
+        expect(
+          (read.kind, read.isGiven, read.person, read.categoryId),
+          (EntryKind.loan, isGiven, 'Léa', null),
+        );
+        expect(read.isStill(stored), isTrue);
+        final draft = EntryForm.read(form.toDraft(today: today), today: today)!;
+        expect((draft.kind, draft.isGiven), (EntryKind.loan, isGiven));
+        final copy = entryOf(read.duplicate()) as Payment;
+        expect((copy.amount, copy.isLoan), (entry.amount, true));
+        // The category of what only moves is not one to spend in.
+        final spent = read.withKind(
+          EntryKind.expense,
+          incomeCategories: {},
+          account: accounts['courant']!,
+        );
+        final payment = entryOf(spent) as Payment;
+        expect(
+          (payment.isLoan, payment.splits.single.categoryId),
+          (false, null),
+        );
+        expect(payment.splits.single.source, CategorySource.none);
+      }
+    });
+
+    test('goes the way of what it was', () {
+      EntryForm turned(EntryForm form, EntryKind kind) => form.withKind(
+        kind,
+        incomeCategories: {},
+        account: accounts['courant']!,
+      );
+      final income = EntryForm(
+        kind: EntryKind.income,
+        amount: typed(100),
+        accountId: 'courant',
+      );
+      expect(turned(income, EntryKind.loan).isGiven, isFalse);
+      final back = turned(turned(income, EntryKind.loan), EntryKind.expense);
+      expect(turned(back, EntryKind.loan).isGiven, isTrue);
+    });
+  });
 }

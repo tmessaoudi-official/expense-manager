@@ -415,3 +415,10 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   An entry can be marked, to come back to it, and the marked ones have their list. In the form of an expense the app can
   say which of the user's own accounts to pay with, and why. It never speaks of an account the user does not have, and
   never chooses alone.
+
+### DCN-041 — Money lent and borrowed
+- **Status:** Ruled
+- **Ruling:** 2026-12-31. Money lent is not spent, and money borrowed is not earned. One page has one line for each person and
+  currency: what was given, what came back, what is owed. What is owed can be settled, be owed still, or be said to have been a
+  gift, which is then an expense. The names are those of "For whom". A loan and its return cancel each other when that
+  is certain, and every entry stays, so that the user can check later. What is owed is never part of what the user has.

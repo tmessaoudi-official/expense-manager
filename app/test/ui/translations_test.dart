@@ -18,9 +18,11 @@ void main() {
 
   test('both languages say the same things', () {
     expect(english.keys, unorderedEquals(french.keys));
-    // Not the words of a plural, which also stand after a brace.
+    // Not the words of a plural or of a choice, which also stand after a brace:
+    // "lent{lent}".
     Set<String> values(String text) => {
-      for (final match in RegExp(r'\{(\w+)[,}]').allMatches(text)) match[1]!,
+      for (final match in RegExp(r'\{(\w+),|(?<!\w)\{(\w+)\}').allMatches(text))
+        match[1] ?? match[2]!,
     };
     for (final key in french.keys) {
       expect(values(english[key]!), values(french[key]!), reason: key);
@@ -97,8 +99,10 @@ void main() {
 
   // docs/spec/05-ux.md §1, "Calm wording".
   test('the wording is calm', () {
+    // What is owed to a friend is an amount, and presses nobody.
     final loud = RegExp(
-      '!|you should|you must|vous devriez|vous devez|il faut|oops|oups',
+      '!|you should|you must|vous devriez|il faut|oops|oups|'
+      r'vous devez(?! (?:maintenant )?\{amount\})',
       caseSensitive: false,
     );
     for (final text in [...french.values, ...english.values]) {

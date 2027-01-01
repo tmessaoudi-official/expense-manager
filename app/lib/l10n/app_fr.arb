@@ -9836,10 +9836,6 @@
   "@peopleTitle": {
     "description": "Title of the page with what was noted for each name in a month. Also the line that opens it."
   },
-  "peopleHelp": "Ce que vous avez noté pour chacun. Cela ne dit pas qui doit de l’argent à qui.",
-  "@peopleHelp": {
-    "description": "Under the title of the page."
-  },
   "peopleEmpty": "Aucun nom pour l’instant. Dans une dépense, touchez «\u00a0Pour qui\u00a0?\u00a0»\u00a0: un enfant, un ami, vous-même. Vous verrez ici ce que vous avez payé pour chacun.",
   "@peopleEmpty": {
     "description": "The page before any name was used."
@@ -10503,5 +10499,455 @@
   "saveNotByCard": "pas payé par carte",
   "@saveNotByCard": {
     "description": "On the save button, under its word: what is written with the expense"
+  },
+  "kindLoan": "Prêt",
+  "@kindLoan": {
+    "description": "Choice in the form of an entry: money that is lent, borrowed or given back."
+  },
+  "loanGive": "Je donne",
+  "@loanGive": {
+    "description": "Choice: the user gives the money of a loan."
+  },
+  "loanReceive": "Je reçois",
+  "@loanReceive": {
+    "description": "Choice: the user receives the money of a loan."
+  },
+  "loanGiveAsk": "À qui\u00a0?",
+  "@loanGiveAsk": {
+    "description": "Button: picks who the money of a loan is given to."
+  },
+  "loanReceiveAsk": "De qui\u00a0?",
+  "@loanReceiveAsk": {
+    "description": "Button: picks who the money of a loan comes from."
+  },
+  "loanTo": "À {name}",
+  "@loanTo": {
+    "description": "The person that the money of a loan is given to.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      }
+    }
+  },
+  "loanFrom": "De {name}",
+  "@loanFrom": {
+    "description": "The person that the money of a loan comes from.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      }
+    }
+  },
+  "gapPerson": "Choisissez une personne",
+  "@gapPerson": {
+    "description": "On the button that saves, when a loan names nobody."
+  },
+  "loanOwed": "{side, select, them{{name} vous doit {amount}} you{Vous devez {amount} à {name}} other{Rien n’est dû entre vous et {name}}}",
+  "@loanOwed": {
+    "description": "What is owed between the user and a person. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanBefore": "{side, select, them{Avant\u00a0: {name} vous doit {amount}} you{Avant\u00a0: vous devez {amount} à {name}} other{Avant\u00a0: rien n’est dû entre vous et {name}}}",
+  "@loanBefore": {
+    "description": "In the form of a loan: what is owed without it. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanAfter": "{side, select, them{Après\u00a0: {name} vous doit {amount}} you{Après\u00a0: vous devez {amount} à {name}} other{Après\u00a0: rien n’est dû entre vous et {name}}}",
+  "@loanAfter": {
+    "description": "In the form of a loan: what is owed with it. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanNow": "{side, select, them{{name} vous doit maintenant {amount}} you{Vous devez maintenant {amount} à {name}} other{Rien n’est dû maintenant entre vous et {name}}}",
+  "@loanNow": {
+    "description": "Said once a loan was deleted, after the words that say so. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanWay": "{way, select, lent{prêté} cameBack{vous a rendu} borrowed{emprunté} other{vous avez rendu}}",
+  "@loanWay": {
+    "description": "In a list, what an entry with a person was: lent, came back, borrowed or given back.",
+    "placeholders": {
+      "way": {
+        "type": "String",
+        "example": "lent"
+      }
+    }
+  },
+  "loanMade": "C’est un prêt",
+  "@loanMade": {
+    "description": "Message: an expense or an income was made a loan. A button undoes it."
+  },
+  "loanUnmade": "Ce n’est plus un prêt",
+  "@loanUnmade": {
+    "description": "Message: a loan was made an expense or an income. A button undoes it."
+  },
+  "loanRefused": "Cette opération ne peut pas devenir un prêt",
+  "@loanRefused": {
+    "description": "Message: the ledger refused to make a loan of an entry."
+  },
+  "loanBar": "{why, select, repayment{Ce ne peut pas être un prêt\u00a0: un remboursement est lié à cette opération.} bill{Ce ne peut pas être un prêt\u00a0: cette opération paie une échéance.} covered{Ce ne peut pas être un prêt\u00a0: un autre compte en a payé une part.} fee{Ce ne peut pas être un prêt\u00a0: il y a des frais.} zakat{Ce ne peut pas être un prêt\u00a0: cette opération a payé une zakat.} counted{Ce ne peut pas être un prêt\u00a0: cela vient d’un comptage des espèces.} other{Ce ne peut pas être un prêt\u00a0: c’est de l’argent dont la date est passée.}}",
+  "@loanBar": {
+    "description": "Why an entry cannot become a loan. why is what keeps it from being one.",
+    "placeholders": {
+      "why": {
+        "type": "String",
+        "example": "bill"
+      }
+    }
+  },
+  "loansTitle": "Prêts et emprunts",
+  "@loansTitle": {
+    "description": "Title of the page of loans, and the line that opens it."
+  },
+  "loanNew": "Nouveau prêt",
+  "@loanNew": {
+    "description": "Button: writes money lent, borrowed or given back."
+  },
+  "loansEmpty": "Notez ici l’argent que vous prêtez ou empruntez, et ce qui revient",
+  "@loansEmpty": {
+    "description": "The page of loans when there is none."
+  },
+  "loansHelp": "Un prêt n’est ni une dépense ni un revenu. Il change seulement le solde de son compte.",
+  "@loansHelp": {
+    "description": "On the page of loans."
+  },
+  "loansOwedYou": "On vous doit {amount}",
+  "@loansOwedYou": {
+    "description": "Sum of what people owe the user in one currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loansYouOwe": "Vous devez {amount}",
+  "@loansYouOwe": {
+    "description": "Sum of what the user owes in one currency.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loansNone": "Rien n’est dû",
+  "@loansNone": {
+    "description": "No loan is open in this currency."
+  },
+  "loansSettled": "{count, plural, =1{1 personne avec qui rien n’est dû} other{{count} personnes avec qui rien n’est dû}}",
+  "@loansSettled": {
+    "description": "Folded title: the people who owe and are owed nothing.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "loanSide": "{side, select, them{vous doit} you{vous lui devez} other{rien n’est dû}}",
+  "@loanSide": {
+    "description": "Under a name, before an amount. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      }
+    }
+  },
+  "loanGivenSum": "donné {amount}",
+  "@loanGivenSum": {
+    "description": "Under a name: all that was given to the person.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanReceivedSum": "reçu {amount}",
+  "@loanReceivedSum": {
+    "description": "Under a name: all that came from the person.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanBeforeSum": "dû avant l’application\u00a0: {amount}",
+  "@loanBeforeSum": {
+    "description": "Under a name: what was owed before the app.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanExpected": "{side, select, them{Avec ce qui est prévu, {name} vous devra {amount}} you{Avec ce qui est prévu, vous devrez {amount} à {name}} other{Avec ce qui est prévu, rien ne sera dû entre vous et {name}}}",
+  "@loanExpected": {
+    "description": "What will be owed after the loans and returns with a day to come. side is them, you or none.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanSettle": "Tout est réglé",
+  "@loanSettle": {
+    "description": "Button: nothing is owed any more with this person."
+  },
+  "loanSettleAsk": "Tout est réglé avec {name}\u00a0?",
+  "@loanSettleAsk": {
+    "description": "Question before what is owed is brought to zero.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      }
+    }
+  },
+  "loanSettleBody": "{side, select, them{{name} ne vous devra plus {amount}. Aucun compte ne change\u00a0: ce n’est ni une dépense ni un revenu.} other{Vous ne devrez plus {amount} à {name}. Aucun compte ne change\u00a0: ce n’est ni une dépense ni un revenu.}}",
+  "@loanSettleBody": {
+    "description": "Under the question before what is owed is brought to zero. side is them or you.",
+    "placeholders": {
+      "side": {
+        "type": "String",
+        "example": "them"
+      },
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      },
+      "amount": {
+        "type": "String",
+        "example": "50,00 €"
+      }
+    }
+  },
+  "loanSettledNow": "Rien n’est plus dû entre vous et {name}",
+  "@loanSettledNow": {
+    "description": "Message: a debt was settled. A button undoes it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      }
+    }
+  },
+  "loanComing": "Un mouvement est prévu le {day}\u00a0: rien ne se règle avant.",
+  "@loanComing": {
+    "description": "Why a debt cannot be settled now.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "2 janvier"
+      }
+    }
+  },
+  "loanWasGift": "C’était un cadeau",
+  "@loanWasGift": {
+    "description": "Button: a loan was a gift."
+  },
+  "loanNoGift": "Une partie est revenue\u00a0: ce n’est plus un cadeau entier. Ce qui reste peut être réglé.",
+  "@loanNoGift": {
+    "description": "On the page of a person, when no loan can be a gift."
+  },
+  "loanGiftAsk": "Ce qui était un cadeau",
+  "@loanGiftAsk": {
+    "description": "Above the loans to tick."
+  },
+  "loanGiftMany": "C’est plus que ce qui est dû. Décochez-en un.",
+  "@loanGiftMany": {
+    "description": "When the loans that are ticked cannot all be gifts."
+  },
+  "loanGiftMonths": "{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change\u00a0: {months}.} other{Ce seront des dépenses, chacune à son jour. Ces mois changent\u00a0: {months}.}}",
+  "@loanGiftMonths": {
+    "description": "Before loans are made gifts: the months whose spending changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "months": {
+        "type": "String",
+        "example": "novembre 2026"
+      }
+    }
+  },
+  "loanGiftDone": "{count, plural, =1{C’est un cadeau maintenant} other{Ce sont des cadeaux maintenant}}",
+  "@loanGiftDone": {
+    "description": "Message: loans were made gifts. A button undoes it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "loanGifts": "Donné en cadeau",
+  "@loanGifts": {
+    "description": "Title of the list of gifts on the page of a person."
+  },
+  "loanStart": "Dû avant l’application",
+  "@loanStart": {
+    "description": "Button and title: what was owed before the app was used."
+  },
+  "loanStartHelp": "Pour ce qui a été prêté ou emprunté avant que vous ne notiez vos comptes ici. Aucun compte ne change.",
+  "@loanStartHelp": {
+    "description": "On the form of what was owed before the app."
+  },
+  "loanStartThem": "On me devait",
+  "@loanStartThem": {
+    "description": "Choice: the person owed the user."
+  },
+  "loanStartYou": "Je devais",
+  "@loanStartYou": {
+    "description": "Choice: the user owed the person."
+  },
+  "loanStartWho": "Personne",
+  "@loanStartWho": {
+    "description": "Field: who owed, or was owed."
+  },
+  "loanStartAmount": "Montant",
+  "@loanStartAmount": {
+    "description": "Field: how much was owed."
+  },
+  "loanStartDay": "Jour",
+  "@loanStartDay": {
+    "description": "Field: the day on which it was owed."
+  },
+  "loanTakeBack": "Annuler\u00a0: {what}",
+  "@loanTakeBack": {
+    "description": "Button beside the last line that is no entry. what is the name of the line.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "Réglé"
+      }
+    }
+  },
+  "loanTakenBack": "C’est annulé",
+  "@loanTakenBack": {
+    "description": "Message: the last line was taken back. A button undoes it."
+  },
+  "loanTrail": "Détail",
+  "@loanTrail": {
+    "description": "Title of the list of all that changed what a person owes."
+  },
+  "loanLine": "{way, select, lent{Prêté} cameBack{Vous a rendu} borrowed{Emprunté} givenBack{Vous avez rendu} start{Dû avant l’application} other{Réglé}}",
+  "@loanLine": {
+    "description": "One line of the trail of a person.",
+    "placeholders": {
+      "way": {
+        "type": "String",
+        "example": "lent"
+      }
+    }
+  },
+  "loanPair": "{isBack, select, true{solde celui du {day}} other{soldé le {day}}}",
+  "@loanPair": {
+    "description": "In the trail of a person: the one other line that this one cancels. isBack is true for the return.",
+    "placeholders": {
+      "isBack": {
+        "type": "String",
+        "example": "true"
+      },
+      "day": {
+        "type": "String",
+        "example": "2 janvier"
+      }
+    }
+  },
+  "loanGone": "Il n’y a plus rien ici",
+  "@loanGone": {
+    "description": "The page of a person once all of it was deleted."
+  },
+  "foundLoans": "{count, plural, =1{1 prêt ou retour n’est pas compté dans la somme} other{{count} prêts ou retours ne sont pas comptés dans la somme}}",
+  "@foundLoans": {
+    "description": "Under the sum of a search.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "personInLoans": "{name} est dans vos prêts et emprunts\u00a0: ce nom ne peut pas être retiré. Vous pouvez le changer.",
+  "@personInLoans": {
+    "description": "In place of the button that removes a name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Léa"
+      }
+    }
+  },
+  "peopleHelp": "Ce que vous avez noté pour chacun. Qui doit de l’argent à qui est dans «\u00a0Prêts et emprunts\u00a0», sur la page des comptes.",
+  "@peopleHelp": {
+    "description": "On the page of the names."
   }
 }

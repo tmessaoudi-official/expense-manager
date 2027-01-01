@@ -174,7 +174,7 @@ final class RepaymentRepository {
   /// The purchase [id]. Null when it was deleted.
   Future<Payment?> purchase(String id) async =>
       switch (await _entries.read(id)) {
-        final Payment one => one,
+        final Payment one when !one.isLoan => one,
         _ => null,
       };
 

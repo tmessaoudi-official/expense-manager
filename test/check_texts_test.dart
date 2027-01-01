@@ -207,6 +207,18 @@ Two words
       ]);
     });
 
+    test('what is owed is no order', () {
+      accepts('note', [
+        'Vous devez {amount} à {name}',
+        'Après : vous devez maintenant {amount}',
+      ]);
+      refuses('note', [
+        'Vous devez payer {amount}',
+        'Vous devez {amount}, il faut payer',
+        'Vous devez {name}',
+      ]);
+    });
+
     test('guard_wording: tells nobody what to do', () {
       refuses('note', [
         'You should spend less',

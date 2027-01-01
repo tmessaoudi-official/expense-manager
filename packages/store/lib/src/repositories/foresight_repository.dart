@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/covering.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/usual_rows.dart';
@@ -169,7 +170,8 @@ final class ForesightRepository {
           't.amount_minor + $coveredOf AS amount, '
           "t.currency, t.fx_status = 'unconverted' AS is_waiting, "
           'coalesce(t.original_amount_minor, t.amount_minor) < 0 AS is_out, '
-          't.repays_transaction_id IS NOT NULL AS is_back, '
+          // Lent, borrowed or given back: none of it is an income either.
+          't.repays_transaction_id IS NOT NULL OR ${isLoan('t')} AS is_back, '
           'iif(t.rest_of_id IS NULL, p.account_id, NULL) AS other, '
           'p.date AS other_date '
           'FROM "transaction" t '

@@ -63,7 +63,7 @@ Repayment? repaymentIn(
   required Returned? total,
   required Day day,
 }) => switch (form.kind) {
-  EntryKind.transfer => null,
+  EntryKind.transfer || EntryKind.loan => null,
   EntryKind.expense => _repaidBy(ref, form, total),
   EntryKind.income => _repays(ref, form, total, day),
 };

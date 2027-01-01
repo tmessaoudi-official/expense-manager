@@ -5,6 +5,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 
 /// What a row is found by, besides its payee: null when it has neither text.
@@ -19,6 +20,7 @@ String? searchTextOf({required String? note, required String? rawText}) {
 typedef FoundRows = ({
   List<String> ids,
   int count,
+  int loans,
   List<FilterTotal> totals, //
 });
 
@@ -41,13 +43,15 @@ extension Search on StoreDatabase {
   }
 
   /// The identifiers of the first [limit] entries, newest first; how many there
-  /// are; and what all of them come to, in each currency of the accounts.
+  /// are; and what all of them come to, in each currency of the accounts. What
+  /// was lent or borrowed is in the list, and in no sum.
   Future<FoundRows> search(EntryFilter filter, {required int limit}) async {
     final hits = await _hits(filter);
     final page = await customSelect(
       '''
 WITH hit AS MATERIALIZED (${hits.sql})
-SELECT id, count(*) OVER () AS n FROM hit
+SELECT id, count(*) OVER () AS n,
+  count(*) FILTER (WHERE ${isLoan('hit')}) OVER () AS loans FROM hit
 WHERE $_isOne
 ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
       variables: [...hits.values, Variable(limit)],
@@ -55,6 +59,7 @@ ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
     return (
       ids: [for (final row in page) row.read<String>('id')],
       count: page.isEmpty ? 0 : page.first.read<int>('n'),
+      loans: page.isEmpty ? 0 : page.first.read<int>('loans'),
       totals: page.isEmpty
           ? const <FilterTotal>[]
           : await _totals(filter, hits),
@@ -75,7 +80,8 @@ ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
 WITH hit AS MATERIALIZED (${hits.sql})
 SELECT currency, sum($sum) AS total, sum(fx_status = 'estimated') AS estimated,
   sum(fx_status = 'unconverted') AS unconverted
-FROM hit GROUP BY currency ORDER BY currency""",
+FROM hit WHERE NOT ${isLoan('hit')}
+GROUP BY currency ORDER BY currency""",
       variables: [...hits.values, ...?parts?.values],
     ).get();
     final back = await _paidBack(hits, parts);
@@ -147,8 +153,16 @@ FROM hit GROUP BY currency ORDER BY currency""",
       for (final word in filter.words)
         _Condition(
           '(instr(t.search_text, ?) > 0 '
-          'OR t.payee_id IN (SELECT value FROM json_each(?)))',
-          [Variable(word), Variable(await _payeesWith(word))],
+          'OR t.payee_id IN (SELECT value FROM json_each(?)) '
+          // A loan has no payee: its person is who it is with.
+          'OR ${isLoan('t')} AND t.id IN (SELECT s.transaction_id '
+          'FROM transaction_split s WHERE s.deleted_at IS NULL '
+          'AND s.person_id IN (SELECT value FROM json_each(?))))',
+          [
+            Variable(word),
+            Variable(await _payeesWith(word)),
+            Variable(await _peopleWith(word)),
+          ],
         ),
       if (filter.from case final day?)
         _Condition('t.date >= ?', [Variable('$day')]),
@@ -225,6 +239,16 @@ FROM hit GROUP BY currency ORDER BY currency""",
       for (final row in await query.get())
         if (foldName(row.read(payeeTable.displayName)!).contains(word))
           row.read(payeeTable.id),
+    ]);
+  }
+
+  Future<String> _peopleWith(String word) async {
+    final query = selectOnly(personTable)
+      ..addColumns([personTable.id, personTable.name]);
+    return jsonEncode([
+      for (final row in await query.get())
+        if (foldName(row.read(personTable.name)!).contains(word))
+          row.read(personTable.id),
     ]);
   }
 

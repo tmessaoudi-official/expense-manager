@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/accounts/card_use.dart';
+import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -407,6 +408,46 @@ void main() {
       expect(isOn(tester, byCard), isTrue);
       await save(tester);
       expect((await newest<Payment>(tester, store)).isByCard, isTrue);
+    });
+
+    testWidgets('nor when the one that paid the rest pays it all', (
+      tester,
+    ) async {
+      final store = await open(
+        tester,
+        ledger: (store) async {
+          await bothAsk(store);
+          final meals = (await store.accounts.watch().first).firstWhere(
+            (one) => one.name == 'Carte resto',
+          );
+          await store.accounts.save(
+            Account(
+              id: meals.id,
+              name: meals.name,
+              type: meals.type,
+              country: meals.country,
+              opening: meals.opening,
+              openingDay: meals.openingDay,
+              limits: meals.limits,
+              monthlyUse: MonthlyUse.purchase,
+            ),
+            testChange(),
+          );
+        },
+      );
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      // It is asked of the one that pays first.
+      await tapAndSettle(tester, tile(byCard));
+      await save(tester);
+      expect((await newest<Payment>(tester, store)).isByCard, isFalse);
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.byType(EntryTile).first);
+      await tapAndSettle(tester, chip('Carte resto'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await save(tester);
+      final paid = await newest<Payment>(tester, store);
+      expect((paid.cover, paid.isByCard), (null, null));
     });
 
     testWidgets(

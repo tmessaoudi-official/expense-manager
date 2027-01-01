@@ -42,3 +42,4 @@ receipt
 receipt_line
 payment_name
 person
+loan_change

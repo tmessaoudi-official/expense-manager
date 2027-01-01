@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/covering.dart';
+import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -30,6 +31,16 @@ final class EntryReconciled implements Exception {
   String toString() => 'EntryReconciled';
 }
 
+/// The entry [reasons] tell of cannot become a loan (`LED-020` acceptance 5).
+final class NoLoan implements Exception {
+  const new(this.reasons);
+
+  final Set<LoanBar> reasons;
+
+  @override
+  String toString() => 'NoLoan: ${reasons.map((one) => one.name).join(', ')}';
+}
+
 /// A transaction that no statement confirmed, and the entry it belongs to.
 /// While it waits for a rate, what it took is not known.
 typedef Open = ({OpenLine line, Entry entry, bool isWaiting});
@@ -37,10 +48,18 @@ typedef Open = ({OpenLine line, Entry entry, bool isWaiting});
 /// What a filter found (`LED-009`): the first [entries], and the [count] and
 /// the [totals] of all of them.
 final class Found {
-  const new({required this.entries, required this.count, required this.totals});
+  const new({
+    required this.entries,
+    required this.count,
+    required this.totals,
+    this.loans = 0,
+  });
 
   final List<Entry> entries;
   final int count;
+
+  /// How many of them were lent or borrowed: the [totals] leave them out.
+  final int loans;
 
   /// One for each currency, never one of them all.
   final List<FilterTotal> totals;
@@ -132,7 +151,7 @@ final class EntryRepository {
           _db.accountTable,
         },
         () async {
-          final (:ids, :count, :totals) = await _db.search(
+          final (:ids, :count, :loans, :totals) = await _db.search(
             filter,
             limit: limit,
           );
@@ -147,6 +166,7 @@ final class EntryRepository {
           return Found(
             entries: await _entries([for (final id in ids) rows[id]!]),
             count: count,
+            loans: loans,
             totals: totals,
           );
         },
@@ -521,6 +541,7 @@ final class EntryRepository {
       ))
         row.id: row.name,
     };
+    final moved = people.isEmpty ? null : await _db.transferCategory();
     final tags = await _tagsOf(ids);
     final fees = await _feesOf([...ids, ...peers.keys]);
     final conversions = {
@@ -562,6 +583,10 @@ final class EntryRepository {
             fees[row.id] ?? const [],
             rates[row.referenceRateId],
             covers[row.id],
+            isLoan: switch (splits[row.id]) {
+              [final only] => only.personId != null && only.categoryId == moved,
+              _ => false,
+            },
           ),
     ];
   }
@@ -658,8 +683,9 @@ final class EntryRepository {
     Map<String, Set<String>> tags,
     List<Fee> fees,
     FxRate? reference,
-    (TransactionRow, TransactionRow)? cover,
-  ) {
+    (TransactionRow, TransactionRow)? cover, {
+    required bool isLoan,
+  }) {
     final currency = Currency.of(row.currency);
     final typed = switch (row.originalCurrency) {
       final code? => Currency.of(code),
@@ -708,6 +734,7 @@ final class EntryRepository {
       isOccasional: row.isOccasional,
       isToReview: row.isToReview,
       isByCard: row.isByCard,
+      isLoan: isLoan,
       expiresOn: row.expiresOn,
       foreign: typed == null
           ? null
@@ -858,9 +885,13 @@ final class _Writer {
       throw const EntryRefused({EntryProblem.unknownCategory});
     }
     final foreign = entry.foreign;
+    if (entry case Payment(isLoan: true, :final id?)) {
+      final reasons = await _db.whyNoLoan(id);
+      if (reasons.isNotEmpty) throw NoLoan(reasons);
+    }
     // What the user says of a purchase holds for no other money.
     final isPurchase =
-        entry.feeOfId == null && (foreign?.original ?? entry.amount).isNegative;
+        !entry.isLoan && entry.feeOfId == null && entry.typed.isNegative;
     final yardstick = foreign == null
         ? null
         : await _yardstick(
@@ -874,7 +905,8 @@ final class _Writer {
       occurredAt: Value(entry.occurredAt),
       amountMinor: Value(entry.amount.minor),
       currency: Value(entry.amount.currency.code),
-      payeeId: Value(await _payee(entry.payee)),
+      // Nobody is paid by a loan: it names the person.
+      payeeId: Value(entry.isLoan ? null : await _payee(entry.payee)),
       descriptionRaw: Value(entry.rawText),
       status: Value(entry.status),
       jurisdictionOverride: Value(_elsewhere(entry)),
@@ -904,9 +936,19 @@ final class _Writer {
     }
     await _writeSplits(
       id,
-      entry.splits,
+      entry.isLoan
+          ? [
+              Split(
+                amount: entry.amount,
+                categoryId: await _db.transferCategory(),
+                // Nobody chose it, and nobody learns from it.
+                source: .rule,
+                person: entry.splits.single.person,
+              ),
+            ]
+          : entry.splits,
       isNew: entry.id == null,
-      isPurchase: isPurchase,
+      isForSomeone: isPurchase || entry.isLoan,
     );
     await _writeTags(id, entry.tags, isNew: entry.id == null);
     await _writeFees(id, entry, [if (entry.id != null) id]);
@@ -1348,7 +1390,7 @@ final class _Writer {
     String transaction,
     List<Split> splits, {
     required bool isNew,
-    bool isPurchase = false,
+    bool isForSomeone = false,
   }) async {
     final table = _db.transactionSplitTable;
     final query = _db.select(table)
@@ -1359,7 +1401,7 @@ final class _Writer {
     final before = isNew ? const <TransactionSplitRow>[] : await query.get();
     final people = [
       for (final split in splits)
-        if (isPurchase) await _person(split.person) else null,
+        if (isForSomeone) await _person(split.person) else null,
     ];
     final known = _pair(before, splits, people);
     final spare = [...before.where((row) => !known.contains(row))];

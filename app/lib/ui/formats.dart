@@ -311,6 +311,7 @@ Future<bool> tryToSave(
   } catch (error) {
     final sentence = switch (error) {
       EntryRefused() => texts.notAccepted,
+      NoLoan() => texts.loanRefused,
       SeriesRefused() => texts.seriesMovedOn,
       BalanceMoved() => texts.balanceMoved,
       EntryMoved() => texts.entryMovedOn,

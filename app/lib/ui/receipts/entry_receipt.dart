@@ -17,9 +17,12 @@ import 'package:store/store.dart';
 /// The receipt of an [entry] that is saved, or the way to give it one
 /// (`SCR-007`).
 class EntryReceipt extends ConsumerWidget {
-  const new(this.entry, {super.key});
+  const new(this.entry, {this.canAdd = true, super.key});
 
   final Payment entry;
+
+  /// Whether one without a receipt can be given one.
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,7 +41,7 @@ class EntryReceipt extends ConsumerWidget {
         onTap: () => openPage(context, KeptReceiptScreen(entry.id!)),
       );
     }
-    if (!entry.amount.isNegative) return const SizedBox.shrink();
+    if (!canAdd || !entry.amount.isNegative) return const SizedBox.shrink();
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: TextButton.icon(

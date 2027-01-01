@@ -681,7 +681,8 @@ void main() {
     final steps = [for (final row in plan) row.read<String>('detail')];
     // With 20,000 rows, one look at the whole table for each takes a minute.
     expect(steps, contains(matches('SEARCH o USING .*INDEX')));
-    expect(steps, everyElement(isNot(startsWith('SCAN'))));
+    // Of the categories, some dozens, one look is enough for all.
+    expect(steps, everyElement(anyOf('SCAN k', isNot(startsWith('SCAN')))));
   });
 
   test('one purchase is watched while it is expected back', () async {
