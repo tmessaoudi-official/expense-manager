@@ -40,9 +40,14 @@ String repairedFuel(String read) =>
 /// read badly. "1664 BLONDE" keeps its own among names without one.
 List<String> withoutCodes(List<String> names) {
   final before = [for (final name in names) ?_before.firstMatch(name)?[1]];
-  // A word may be first in many names, a figure or a sign in few.
-  final worn = before.where((it) => !_isWord(it)).length;
-  if (worn < _fewest || before.length * 2 < names.length) return names;
+  // A word may be first in many names, and "6 OEUFS" is no number of an
+  // article: a longer one or a sign is first in few.
+  final worn = before.where((it) => !_isWord(it) && !_few.hasMatch(it)).length;
+  if (worn < _fewest ||
+      worn * 3 < names.length ||
+      before.length * 2 < names.length) {
+    return names;
+  }
   return [for (final name in names) name.replaceFirst(_before, '')];
 }
 
@@ -67,7 +72,11 @@ final _spaces = RegExp(r'\s+');
 final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
 final _figure = RegExp(r'\d');
 
-final _bracketInCapitals = RegExp(r'(\p{Lu})[(\[](?=\p{Lu})', unicode: true);
+/// Between two words, as in "YAOURT(BIO", it is a bracket that was cut.
+final _bracketInCapitals = RegExp(
+  r'(?<!\p{Lu}{3}(?=\p{Lu}[(\[]\p{Lu}{3}))(\p{Lu})[(\[](?=\p{Lu})',
+  unicode: true,
+);
 
 /// What may follow a C: "(BIO" is a bracket.
 final _bracketFirst = RegExp(
@@ -88,7 +97,9 @@ final _signsFirst = RegExp(
   r'^[\s\\|<>~=*;:,.«»"”“‘’°\]})/-]+(?=[\p{L}\p{N}(])',
   unicode: true,
 );
-final _signsLast = RegExp(r'[\s\\|<>~=*;:«»"”“‘°\[{(/-]+$');
+
+/// "90°" keeps its own.
+final _signsLast = RegExp(r'(?:[\s\\|<>~=*;:«»"”“‘\[{(/-]|(?<!\d)°)+$');
 
 /// What stands before a name: a number, or one or two bits that are no word.
 /// "7 UP" keeps its figure, and "hocolat dessert" its word.
@@ -97,6 +108,7 @@ final _before = RegExp(
   r'{1,2}?)(?=[\p{L}\p{N}]*\p{L}{3}|\()',
   unicode: true,
 );
+final _few = RegExp(r'^\d{1,2}\s+$');
 final _noWord = RegExp(r'[^\p{L}\s.]', unicode: true);
 final _vowel = RegExp('[AEIOUYaeiouyÀ-ÿ]');
 final _mixed = RegExp(r'\p{Ll}\p{Lu}|\p{Lu}{2}\p{Ll}', unicode: true);

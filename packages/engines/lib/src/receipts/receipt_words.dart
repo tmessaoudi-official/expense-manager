@@ -297,7 +297,7 @@ const bigShops = {
   'Truffaut': <String>[],
   'Conforama': <String>[],
   'Magasin Général': <String>[],
-  'Géant': ['GEANT CASINO', 'HYPERMARCHE GEANT'],
+  'Géant Casino': ['HYPERMARCHE GEANT'],
 };
 
 /// The same for those whose name is a word, or the name of a person.
@@ -307,6 +307,7 @@ const shopsThatAreWords = {
   'Casino': ['CASINO SUPERMARCHE', 'CASINO SUPERMARCHES', 'PETIT CASINO'],
   'Cora': <String>[],
   'Match': ['SUPERMARCHE MATCH'],
+  'Géant': <String>[],
   'Netto': <String>[],
   'Spar': <String>[],
   'Aziza': <String>[],

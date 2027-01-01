@@ -84,7 +84,11 @@ typedef KeptLine = ({
   /// The name the user gave it, or else the one that was read.
   String label,
 
-  /// The name as it was read, without and with what cannot be one.
+  /// The name that the user gave it. Null when they said nothing.
+  String? said,
+
+  /// The name as it was read, or as the user named the same text at this shop
+  /// before; then as it is printed, with what cannot be one.
   String read,
   String printed,
   Money amount,
@@ -199,9 +203,10 @@ final class ReceiptRepository {
       ),
     );
     final now = await _saidOf(row);
-    // Read in another currency it may have no line at all, and then it is read
-    // in its own again.
-    final said = now.isEmpty ? await _namedBefore(row) : now;
+    final said = [
+      ...now,
+      ...await _namedBefore(row, {for (final one in now) one.printed}),
+    ];
     await _dropLines(id, change);
     await _db.batch((batch) {
       for (final (order, item) in draft.items.indexed) {
@@ -236,9 +241,11 @@ final class ReceiptRepository {
     });
   });
 
-  /// The names that the user gave to the last lines that [receipt] had. What
-  /// they cost was of a currency that is not known any more.
-  Future<List<_Said>> _namedBefore(ReceiptRow receipt) async {
+  /// The names that the user gave to lines that [receipt] had before, those of
+  /// [now] left out: read in another currency it has fewer of them, or none,
+  /// and then it is read in its own again. What they cost was of a currency
+  /// that is not known any more.
+  Future<List<_Said>> _namedBefore(ReceiptRow receipt, Set<String> now) async {
     final gone =
         await (_db.select(_lines)
               ..where(
@@ -251,9 +258,14 @@ final class ReceiptRepository {
                 (row) => OrderingTerm(expression: row.sortOrder),
               ]))
             .get();
+    // Of each text, the last time that it was read.
+    final last = <String, DateTime>{};
+    for (final row in gone) {
+      last.putIfAbsent(row.labelRaw, () => row.deletedAt!);
+    }
     return [
       for (final row in gone)
-        if (row.deletedAt == gone.first.deletedAt)
+        if (!now.contains(row.labelRaw) && last[row.labelRaw] == row.deletedAt)
           (
             printed: row.labelRaw,
             read: null,
@@ -473,6 +485,7 @@ final class ReceiptRepository {
         for (final row in await _linesIn(id))
           (
             label: row.labelSaid ?? row.label ?? row.labelRaw,
+            said: row.labelSaid,
             read: row.label ?? row.labelRaw,
             printed: row.labelRaw,
             amount: Money(row.amountMinor, currency),
@@ -609,7 +622,8 @@ final class ReceiptRepository {
   });
 
   /// Gives the lines that the user said nothing of the names they gave at the
-  /// same shop before: those that were shown.
+  /// same shop before, as proposals: only what was said here counts the next
+  /// time, and at this shop (`CAP-007` acceptance 13).
   Future<void> _nameLines(String id, String entryId, Change change) async {
     final entry = await (_db.select(
       _db.transactionTable,
@@ -629,7 +643,7 @@ final class ReceiptRepository {
           _lines,
         )..where((row) => row.id.equals(line.id))).write(
           ReceiptLineTableCompanion(
-            labelSaid: Value(name),
+            label: Value(name),
             updatedAt: Value(change.at),
           ),
         );

@@ -82,9 +82,10 @@ mixin SavingForm<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ),
   );
 
-  /// Asks before what was typed is dropped.
-  Future<bool> mayLeave() async =>
-      !_isTouched ||
+  /// Asks before what was typed is dropped. [isLost] is for something that is
+  /// kept already, and would go too.
+  Future<bool> mayLeave({bool isLost = false}) async =>
+      !_isTouched && !isLost ||
       await confirm(
         context,
         title: context.texts.leaveTitle,

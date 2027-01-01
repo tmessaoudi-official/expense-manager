@@ -20,9 +20,10 @@ enum ShopKeyKind {
 /// [isHead] is for the first lines, where a shop says its name.
 String? bigShopIn(String line, {required bool isHead}) {
   final folded = _folded(line);
+  final plain = _spelt(line);
   for (final (name, forms) in _shops) {
     for (final form in forms) {
-      if (_says(folded, form, isHead: isHead)) return name;
+      if (_says(folded, form, isHead: isHead, plain: plain)) return name;
     }
   }
   return null;
@@ -47,6 +48,17 @@ String? wordShopIn(String line) {
       .firstOrNull;
 }
 
+/// The letters and the figures of [text], each as it is.
+String _spelt(String text) =>
+    foldName(text).toUpperCase().replaceAll(RegExp('[^A-Z0-9]+'), ' ').trim();
+
+/// The short names as they are written, by what [_folded] makes of them.
+final Map<String, String> _shortNames = {
+  for (final MapEntry(key: name, value: forms) in bigShops.entries)
+    for (final form in [name, ...forms])
+      if (_folded(form).length < 8) _folded(form): _spelt(form),
+};
+
 /// Letters that a reader takes for each other are one here.
 String _folded(String text) =>
     foldName(text)
@@ -70,7 +82,12 @@ List<(String, List<String>)> _foldedForms(Map<String, List<String>> some) => [
     ),
 ];
 
-bool _says(String line, String form, {required bool isHead}) {
+bool _says(
+  String line,
+  String form, {
+  required bool isHead,
+  required String plain,
+}) {
   final at = _placeOf(line, form);
   if (at == null) return false;
   final before = line.substring(0, at.start).trim();
@@ -80,7 +97,12 @@ bool _says(String line, String form, {required bool isHead}) {
   }
   final isFirst = before.length <= 1 || _oneSign.hasMatch(before);
   final isLast = after.length <= 1 || _oneSign.hasMatch(after);
-  if (isFirst && (isHead || isLast || _figures.hasMatch(after))) return true;
+  if (isFirst && (isLast || _figures.hasMatch(after))) return true;
+  // "AIDI COIFFURE" is not the shop of a name that is nearly this one.
+  final short = _shortNames[form];
+  if (isFirst && isHead && (short == null || _placeOf(plain, short) != null)) {
+    return true;
+  }
   return isFirst && _ownAfter.hasMatch(after) ||
       _ownBefore.hasMatch(before) ||
       _ownAfter.hasMatch(after) && _ownWith.hasMatch(before);

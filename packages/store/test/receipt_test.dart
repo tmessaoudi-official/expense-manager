@@ -496,6 +496,34 @@ void main() {
       );
       expect(await _store.receipts.namesAt(lea, ['HU(LE']), {'HU(LE': 'Huile'});
     });
+
+    test(
+      'has a name of before as a proposal, which is not remembered',
+      () async {
+        final first = await _draft(lines);
+        await _store.receipts.say(
+          first,
+          0,
+          (name: 'Huile de noix', amount: null),
+          _change(), //
+        );
+        await _save(first, _spent(3500), _change(), keepsPhoto: true);
+        final second = await _draft(lines, 'two');
+        await _save(second, _spent(3500), _change(), keepsPhoto: true);
+        final shown = (await _store.receipts.linesOf(second)).first;
+        expect((shown.label, shown.said), ('Huile de noix', null));
+        // The user takes it back where they said it: nobody says it any more.
+        await _store.receipts.say(
+          first,
+          0,
+          (name: null, amount: null),
+          _change(), //
+        );
+        final third = await _draft(lines, 'three');
+        await _save(third, _spent(3500), _change(), keepsPhoto: true);
+        expect((await of(third)).first.$1, 'HUILE');
+      },
+    );
   });
 
   group('a shop that was named before', () {
