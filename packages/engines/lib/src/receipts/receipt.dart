@@ -177,8 +177,10 @@ String _cut(String line) =>
 const _widest = 200;
 
 /// ">> EPICERIE" is the title of a shelf, and keeps its mark.
+/// A bar that touches the one figure of a day may be another figure of it.
 final _noise = RegExp(
-  r'^(?!\W*>>)(?!\|\d([./-])\d{1,2}\1\d)[^\p{L}\p{N}€.,-]+',
+  r'^(?!\W*>>)(?:(?!\|\d(?:([./-])\d{1,2}\1|[ ./-]?\p{L}{3,9}[ ./-]?)\d{2})'
+  r'[^\p{L}\p{N}€.,-])+',
   unicode: true,
 );
 final _spaces = RegExp(r'\s+');
@@ -558,7 +560,7 @@ final class _Reading {
   static final _codeBeforeCount = RegExp(
     r'^([A-Z])\s(?:\d{1,2}\s?[X×]|[1IL|]\s?[%Y]|[ILT|]\s?X)\s+[A-Z]{2}',
   );
-  static final _codeAfter = RegExp(r'\d\s?(?:€|EUR)?\s([A-Z])$');
+  static final _codeAfter = RegExp(r'\d\s?(?:€|EUR)?\s?([A-Z])\W*$');
   static final _letterFirst = RegExp(r'^\p{L}\s+', unicode: true);
 
   /// "1X" before a name, when it was misread: "IX", "1%", "TX".
@@ -1502,15 +1504,15 @@ final class _Reading {
   }
 
   /// "TillSoft version Store-Pos :8.27Z": the program of the till. Its number
-  /// is the first after the word, with a point, and nothing else in that line
-  /// is its. Where a tip is named, it may be the tip.
+  /// has a point and no currency, and stands right after the word or a colon.
+  /// Nothing else in that line is its, and where a tip is named it may be that.
   static bool _isVersion(_Line line, _Printed one) {
     final match = _version.firstMatch(line.text);
     return match != null && one.start == match.end && !line.holds(tipWords);
   }
 
   static final _version = RegExp(
-    r'\bversion\b\D*(?=\d+\.\d)',
+    r'\bversion\b(?:\W*|[^\d:]*:\s?)(?=\d+\.\d+(?!\d|\s?(?:€|EUR|DT|TND)))',
     caseSensitive: false,
   );
 
@@ -1876,7 +1878,7 @@ final class _Reading {
         final isYearFirst = first.length == 4;
         if (isYearFirst ? last.length != 2 : last.length == 3) continue;
         // "t4/12/2026": a figure was read as a letter, and the day is another.
-        // "O4" is 04, and "Le4" is the 4th.
+        // "O4" is 04, and "Le4" the 4th, but "Lel4" may be the 14th.
         if (first.length == 1 &&
             _letterBefore.hasMatch(match.input.substring(0, match.start))) {
           continue;
@@ -1895,7 +1897,7 @@ final class _Reading {
     return null;
   }
 
-  static final _letterBefore = RegExp(r'(?:(?<![A-Z])[A-NP-Z]|[A-Z]O|\|)$');
+  static final _letterBefore = RegExp(r'(?:(?<![A-Z])[A-NP-Z]|[A-Z]O|[IL|])$');
 
   /// "31/DEC/26", "31 DECEMBRE 2026".
   static String _inFigures(String words) => words.replaceAllMapped(
