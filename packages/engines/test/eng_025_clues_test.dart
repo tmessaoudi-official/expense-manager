@@ -56,6 +56,9 @@ void main() {
       expect(shop(head: 'GEANT CASINO SETE'), 'Géant Casino');
       expect(shop(head: 'LIDL SETE CENTRE'), 'Lidl');
       expect(shop(head: 'LIDI'), 'Lidl');
+      for (final read in ['L1DL SETE', 'LlDL SETE', 'LID] SETE']) {
+        expect(shop(head: read), 'Lidl', reason: read);
+      }
     });
 
     test('is well known by other signs that its receipts print', () {
@@ -343,25 +346,31 @@ CB 7,80
     });
 
     test('keeps its first word, whatever stands before four others', () {
-      const names = [
-        'PAIN DE MIE', 'LAIT ENTIER', 'VIN ROUGE', 'SEL FIN', 'RIZ LONG', //
-        'THON BLANC', 'EAU PLATE', 'JUS POMME', '4 YAOURTS NATURE',
-        '6 OEUFS BIO', '3 PIZZAS', '1664 BLONDE',
-      ];
-      final draft = read(
-        'CHEZ LEA\n${[for (final one in names) '$one 1,00'].join('\n')}\n'
-        'TOTAL 12,00',
-      );
-      expect([for (final one in draft.items) one.label], names);
+      for (final four in const [
+        ['4 YAOURTS NATURE', '6 OEUFS BIO', '3 PIZZAS', '1664 BLONDE'],
+        ['CRF BEURRE', 'CRF JAMBON', 'CRF YAOURT', 'CRF EMMENTAL'],
+        ['1L JUS POMME', '500G FARINE', 'X6 OEUFS', '1,5L EAU PLATE'],
+      ]) {
+        final names = [
+          'PAIN DE MIE', 'LAIT ENTIER', 'VIN ROUGE', 'SEL FIN', //
+          'RIZ LONG', 'THON BLANC', ...four,
+        ];
+        final draft = read(
+          'CHEZ LEA\n${[for (final one in names) '$one 1,00'].join('\n')}\n'
+          'TOTAL 10,00',
+        );
+        expect([for (final one in draft.items) one.label], names);
+      }
     });
 
     test('keeps a bracket that was cut, and its degrees', () {
       final draft = read(
-        'CHEZ LEA\nYAOURT(BIO 1,00\nALCOOL 90° 2,00\nPA(N 1,00\nTOTAL 4,00',
+        'CHEZ LEA\nYAOURT(BIO 1,00\nALCOOL 90° 2,00\nPA(N 1,00\n'
+        'RIZ(BIO 1,00\nPAIN(X6 1,00\nTOTAL 6,00',
       );
       expect(
         [for (final one in draft.items) one.label],
-        ['YAOURT(BIO', 'ALCOOL 90°', 'PAIN'],
+        ['YAOURT(BIO', 'ALCOOL 90°', 'PAIN', 'RIZ(BIO', 'PAIN(X6'],
       );
     });
 
@@ -456,11 +465,15 @@ CB 7,80
       const two = (2000, ReceiptUnit.piece, '4.5');
       expect(one('RIZ 5KG 2 x 4,50 9,00', '9,00'), two);
       expect(one('2 x RIZ 5KG 4,50 9,00', '9,00'), two);
-      expect(one('2,000 kg x 4,50\nPOMMES 9,00', '9,00'), (
-        2000,
-        ReceiptUnit.kilogram,
-        '4.5',
-      ));
+      expect(one('RIZ 2KG 2 x 4,50 9,00', '9,00'), two);
+      expect(one('1,5L EAU 2 x 4,50 9,00', '9,00'), two);
+      for (final weight in ['2,000 kg', '2 kg']) {
+        expect(one('$weight x 4,50\nPOMMES 9,00', '9,00'), (
+          2000,
+          ReceiptUnit.kilogram,
+          '4.5',
+        ), reason: weight);
+      }
     });
 
     test('is none when it does not make the amount', () {

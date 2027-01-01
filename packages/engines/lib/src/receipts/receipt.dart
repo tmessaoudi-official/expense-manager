@@ -1061,7 +1061,7 @@ final class _Reading {
     for (final text in [...row.more, (row.line.plain ?? row.line).text]) {
       final price = _priceIn(text, quantity, row.amount);
       if (price == null) continue;
-      final unit = row.line.ofOneLitre != null || _litres.hasMatch(text)
+      final unit = row.line.ofOneLitre != null || _isOfLitres(text, quantity)
           ? ReceiptUnit.litre
           : _isWeighed(text, quantity)
           ? ReceiptUnit.kilogram
@@ -1077,19 +1077,46 @@ final class _Reading {
   /// bags, whatever one of them weighs.
   bool _isWeighed(String text, int quantity) =>
       _ofOneKilogram.hasMatch(text) ||
-      (quantity % _milli == 0 ? _wholeKilograms : _kilograms).hasMatch(text);
+      (quantity % _milli == 0
+          ? _holds(_someKilograms, text, quantity)
+          : _kilograms.hasMatch(text));
+
+  bool _isOfLitres(String text, int quantity) =>
+      _ofOneLitre.hasMatch(text) ||
+      (quantity % _milli == 0
+          ? _holds(_someLitres, text, quantity)
+          : _litres.hasMatch(text));
+
+  /// Whether what is measured in [text] is the [quantity] itself, and is not
+  /// what one of some things holds.
+  bool _holds(RegExp measured, String text, int quantity) => measured
+      .allMatches(text)
+      .any(
+        (it) =>
+            Decimal.parse(it[1]!.replaceAll(',', '.')) *
+                Decimal.fromInt(_milli) ==
+            Decimal.fromInt(quantity),
+      );
 
   static final _anyPrice = RegExp(
     r'(?<![\d.,])(\d{1,5})\s?[.,]\s?(\d{2,3})(?!\d)',
   );
   static final _kilograms = RegExp(r'\d\s?k[gaq9]\b', caseSensitive: false);
   static final _ofOneKilogram = RegExp(r'/\s?k[gaq9]\b', caseSensitive: false);
+  static final _ofOneLitre = RegExp(r'/\s?l(?:itre)?\b', caseSensitive: false);
 
-  /// "2,000 kg": three places are of a scale.
-  static final _wholeKilograms = RegExp(
-    r'\d[.,]\s?0{3}\s?k[gaq9]\b',
+  /// "2 kg x 4,50", and not "RIZ 2KG x2" nor "2KG 2 x 4,50".
+  static const _noCount =
+      r'\b(?!\s*(?:[x×*]\s?\d{1,2}(?![\d.,])|\d{1,2}\s?[x×*]))';
+  static final _someKilograms = RegExp(
+    '${_measured}k[gaq9]$_noCount',
     caseSensitive: false,
   );
+  static final _someLitres = RegExp(
+    '${_measured}l(?:itres?)?$_noCount',
+    caseSensitive: false,
+  );
+  static const _measured = r'(?<![\d.,])(\d{1,3}(?:[.,]\d{1,3})?)\s?';
   static final _litres = RegExp(
     r'^\D{0,3}\d{1,3}[.,]\d{1,3}\s?l(?:itres?)?\b|/\s?l(?:itre)?\b',
     caseSensitive: false,

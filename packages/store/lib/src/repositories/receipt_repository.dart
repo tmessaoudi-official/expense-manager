@@ -81,14 +81,18 @@ final class LineInEntry implements Exception {
 
 /// A line that was printed, and the category it was moved to.
 typedef KeptLine = ({
-  /// The name the user gave it, or else the one that was read.
+  /// The name the user gave it, or else [known], or else [read].
   String label,
 
   /// The name that the user gave it. Null when they said nothing.
   String? said,
 
-  /// The name as it was read, or as the user named the same text at this shop
-  /// before; then as it is printed, with what cannot be one.
+  /// The name that the user gave to the same text on another receipt of the
+  /// shop that the entry is at (`CAP-007` acceptance 13). Null when there is
+  /// none, when it is what was read, and when they named this one.
+  String? known,
+
+  /// The name as it was read; then as it is printed, with what cannot be one.
   String read,
   String printed,
   Money amount,
@@ -351,11 +355,12 @@ final class ReceiptRepository {
       });
 
   /// The names that the user gave to lines that print one of [printed], on
-  /// earlier receipts of the payee [payeeId]. The last one said wins.
+  /// other receipts of the payee [payeeId] than [of]. The last one said wins.
   Future<Map<String, String>> namesAt(
     String payeeId,
-    Iterable<String> printed,
-  ) async {
+    Iterable<String> printed, {
+    String? of,
+  }) async {
     final entries = _db.transactionTable;
     final query =
         _db.select(_lines).join([
@@ -374,7 +379,13 @@ final class ReceiptRepository {
               useColumns: false,
             ),
           ])
-          ..where(_lines.deletedAt.isNull() & _lines.labelSaid.isNotNull())
+          ..where(
+            _lines.deletedAt.isNull() &
+                _lines.labelSaid.isNotNull() &
+                (of == null
+                    ? const Constant(true)
+                    : _lines.receiptId.equals(of).not()),
+          )
           ..orderBy([OrderingTerm.asc(_lines.updatedAt)]);
     final known = {
       for (final result in await query.get())
@@ -383,6 +394,25 @@ final class ReceiptRepository {
             .labelSaid!,
     };
     return {for (final one in printed) one: ?known[printedKey(one)]};
+  }
+
+  /// The names said before of [lines], at the payee of the entry of [receipt]:
+  /// none for a draft, whose payee may still be another.
+  Future<Map<String, String>> _namesAtItsShop(
+    ReceiptRow receipt,
+    List<ReceiptLineRow> lines,
+  ) async {
+    final entryId = receipt.transactionId;
+    if (receipt.state != ReceiptState.saved || entryId == null) return const {};
+    final entry = await (_db.select(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(entryId))).getSingleOrNull();
+    return switch (entry?.payeeId) {
+      final payeeId? => await namesAt(payeeId, [
+        for (final one in lines) one.labelRaw,
+      ], of: receipt.id),
+      null => const {},
+    };
   }
 
   /// The payee of the shop that prints [keys], as the user named it on an
@@ -481,11 +511,20 @@ final class ReceiptRepository {
     )..where((row) => row.id.equals(id))).getSingleOrNull();
     if (receipt?.currency case final code?) {
       final currency = Currency.of(code);
+      final rows = await _linesIn(id);
+      final names = await _namesAtItsShop(receipt!, rows);
+      String? known(ReceiptLineRow row) => switch (names[row.labelRaw]) {
+        final name?
+            when row.labelSaid == null && name != (row.label ?? row.labelRaw) =>
+          name,
+        _ => null,
+      };
       return [
-        for (final row in await _linesIn(id))
+        for (final row in rows)
           (
-            label: row.labelSaid ?? row.label ?? row.labelRaw,
+            label: row.labelSaid ?? known(row) ?? row.label ?? row.labelRaw,
             said: row.labelSaid,
+            known: known(row),
             read: row.label ?? row.labelRaw,
             printed: row.labelRaw,
             amount: Money(row.amountMinor, currency),
@@ -611,7 +650,6 @@ final class ReceiptRepository {
             ),
           );
     }
-    await _nameLines(id, entry.id!, change);
     return await _bind(
       row,
       entry,
@@ -620,36 +658,6 @@ final class ReceiptRepository {
       day: day ?? row.receiptDate ?? entry.day,
     );
   });
-
-  /// Gives the lines that the user said nothing of the names they gave at the
-  /// same shop before, as proposals: only what was said here counts the next
-  /// time, and at this shop (`CAP-007` acceptance 13).
-  Future<void> _nameLines(String id, String entryId, Change change) async {
-    final entry = await (_db.select(
-      _db.transactionTable,
-    )..where((row) => row.id.equals(entryId))).getSingle();
-    final payeeId = entry.payeeId;
-    if (payeeId == null) return;
-    final lines = [
-      for (final line in await _linesIn(id))
-        if (line.labelSaid == null) line,
-    ];
-    final names = await namesAt(payeeId, [
-      for (final one in lines) one.labelRaw,
-    ]);
-    for (final line in lines) {
-      if (names[line.labelRaw] case final name?) {
-        await (_db.update(
-          _lines,
-        )..where((row) => row.id.equals(line.id))).write(
-          ReceiptLineTableCompanion(
-            label: Value(name),
-            updatedAt: Value(change.at),
-          ),
-        );
-      }
-    }
-  }
 
   /// Throws the draft [id] away, and gives its photo to delete. Does nothing
   /// when it is no draft any more.

@@ -49,8 +49,18 @@ String? wordShopIn(String line) {
 }
 
 /// The letters and the figures of [text], each as it is.
+/// A sign that a reader gives for an I as for an L is a 1.
 String _spelt(String text) =>
-    foldName(text).toUpperCase().replaceAll(RegExp('[^A-Z0-9]+'), ' ').trim();
+    foldName(text.replaceAll(RegExp(r'(?<=[A-Z])[l\]|!](?=[A-Z\s]|$)'), '1'))
+        .toUpperCase()
+        .replaceAll(RegExp('[^A-Z0-9]+'), ' ')
+        .trim();
+
+bool _isSpelt(String plain, String name) => [
+  'I',
+  'L',
+  '1',
+].any((letter) => _placeOf(plain.replaceAll('1', letter), name) != null);
 
 /// The short names as they are written, by what [_folded] makes of them.
 final Map<String, String> _shortNames = {
@@ -100,7 +110,7 @@ bool _says(
   if (isFirst && (isLast || _figures.hasMatch(after))) return true;
   // "AIDI COIFFURE" is not the shop of a name that is nearly this one.
   final short = _shortNames[form];
-  if (isFirst && isHead && (short == null || _placeOf(plain, short) != null)) {
+  if (isFirst && isHead && (short == null || _isSpelt(plain, short))) {
     return true;
   }
   return isFirst && _ownAfter.hasMatch(after) ||

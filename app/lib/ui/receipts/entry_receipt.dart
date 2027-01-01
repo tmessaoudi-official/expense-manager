@@ -119,7 +119,7 @@ class KeptReceiptScreen extends ConsumerWidget {
         name: line.said,
         amount: line.amountRead == null ? null : line.amount,
       ),
-      known: null,
+      known: line.known,
       isInEntry: line.categoryId != null,
       isSaved: true,
     ),

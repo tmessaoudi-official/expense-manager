@@ -1409,7 +1409,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 payee: current.payee,
                 total: current.amount.money(typedIn),
                 onChanged: _say,
-              ),
+              )
+            else if (review.arePricesLost)
+              ReceiptNote(texts.receiptPricesLost, isToLookAt: true),
             ReceiptFoot(
               review: review,
               keepsPhoto: review.keepsPhoto ?? ref.watch(keepsPhotosProvider),
