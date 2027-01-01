@@ -47,7 +47,7 @@ List<String> withoutCodes(List<String> names) {
       .where((it) => !_isWord(it) && !_few.hasMatch(it))
       .where(
         (it) =>
-            _noWord.hasMatch(it) ||
+            _number.hasMatch(it) ||
             before.where((other) => other == it).length == 1,
       )
       .length;
@@ -116,8 +116,10 @@ final _before = RegExp(
   r'{1,2}?)(?=[\p{L}\p{N}]*\p{L}{3}|\()',
   unicode: true,
 );
+final _number = RegExp(r'^\d+\s+$');
 final _few = RegExp(
-  r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×%]'
+  r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×]|\d{1,3}(?:[.,]\d{1,2})?\s?%'
+  r'|\d{1,2}\s?[x×]\s?\d{1,4}'
   r'|(?:\d{1,2}\s?[x×]\s?)?\d{1,4}(?:[.,]\d{1,3})?\s?(?:k?gr?|[mc]?l))\s+$',
   caseSensitive: false,
 );
