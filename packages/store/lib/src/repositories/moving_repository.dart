@@ -12,6 +12,7 @@ import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/joining.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -488,7 +489,7 @@ final class MovingRepository {
           r"AND json_extract(h.former, '$.deleted_at[0]') IS NULL "
           r"AND t.deleted_at = json_extract(h.former, '$.deleted_at[1]') "
           'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
-          'WHERE o.import_hash = t.import_hash AND o.deleted_at IS NULL) '
+          'WHERE o.id <> t.id AND ${_cameAgain('t', 'o')}) '
           'AND (t.transfer_peer_id IS NULL OR t.amount_minor < 0) '
           'AND t.fee_of_id IS NULL AND t.rest_of_id IS NULL '
           'ORDER BY t.date DESC, t.created_at DESC, t.id DESC',
@@ -498,6 +499,22 @@ final class MovingRepository {
     return await EntryRepository(_db)
         .readGone([for (final row in rows) row.read<String>('id')]);
   });
+
+  /// A line of a statement wrote the entry [was] again as [now]: the same
+  /// line, or one that fits what the user had typed, in the days where
+  /// `ENG-006` looks for it.
+  static String _cameAgain(String was, String now) =>
+      '($now.deleted_at IS NULL AND ($now.import_hash = $was.import_hash '
+      'OR $was.import_hash IS NULL AND $now.account_id = $was.account_id '
+      'AND $now.amount_minor = $was.amount_minor '
+      "AND $now.date BETWEEN date($was.date, '-1 day') "
+      "AND date($was.date, '+3 days') "
+      'AND $now.import_batch_id IN (SELECT b.id FROM import_batch b '
+      "WHERE b.kind = 'statement') "
+      // One of before the import is no line that came since.
+      'AND NOT EXISTS (SELECT 1 FROM import_touched e '
+      "WHERE e.row_id = $now.id AND e.touched_table = 'transaction' "
+      'AND e.deleted_at IS NULL)))';
 
   /// Puts the entry [entryId] that the import took out back among the others.
   /// An account of the file starts from nothing on its first day there: one
@@ -637,10 +654,10 @@ final class MovingRepository {
           // A line that came again would be there twice.
           'UNION ALL SELECT 1 FROM import_touched h '
           'JOIN "transaction" t ON t.id = h.row_id '
-          'JOIN "transaction" o ON o.import_hash = t.import_hash '
+          'JOIN "transaction" o ON o.id <> t.id AND ${_cameAgain('t', 'o')} '
           "WHERE h.batch_id = ?1 AND h.touched_table = 'transaction' "
-          'AND h.deleted_at IS NULL AND o.id <> t.id '
-          'AND t.deleted_at IS NOT NULL AND o.deleted_at IS NULL LIMIT 1',
+          'AND h.deleted_at IS NULL AND t.deleted_at IS NOT NULL '
+          'AND (t.import_hash IS NOT NULL OR h.former_ref IS NULL) LIMIT 1',
           variables: [Variable(batch)],
         )
         .getSingleOrNull();
@@ -740,10 +757,16 @@ final class MovingRepository {
       for (final row
           in await _db
               .customSelect(
-                'SELECT DISTINCT t.account_id AS id FROM import_touched h '
+                'SELECT t.account_id AS id FROM import_touched h '
                 'JOIN "transaction" t ON t.id = h.row_id WHERE h.batch_id = ?1 '
-                "AND h.touched_table = 'transaction'",
-                variables: [Variable(batch)],
+                "AND h.touched_table = 'transaction' "
+                // Those that went stood where the user had put them since.
+                'UNION SELECT account_id FROM "transaction" '
+                'WHERE deleted_at = ?2',
+                variables: [
+                  Variable(batch),
+                  Variable(change.at.millisecondsSinceEpoch),
+                ],
               )
               .get())
         row.read<String>('id'),
@@ -792,8 +815,37 @@ final class MovingRepository {
       ],
       updates: {_db.keptAmountTable},
     );
+    final gone = await _forgetGone({...had.keys, ...moved}, touched, change);
     final settled = await _forgetSettled(batch, touched, change);
-    return isAny || counts || kept > 0 || settled;
+    return isAny || counts || kept > 0 || gone || settled;
+  }
+
+  /// What the user said was gone at its last day, on the accounts [of], was of
+  /// those amounts too: they are asked about again where some is left.
+  Future<bool> _forgetGone(
+    Set<String> of,
+    List<ImportTouchedRow> touched,
+    Change change,
+  ) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT id FROM "transaction" WHERE deleted_at IS NULL '
+          'AND expires_on IS NOT NULL AND amount_minor < 0 '
+          'AND transfer_peer_id IS NULL '
+          'AND account_id IN (SELECT value FROM json_each(?1)) '
+          'AND id NOT IN (SELECT value FROM json_each(?2))',
+          variables: [
+            Variable(jsonEncode([...of])),
+            Variable(jsonEncode([..._idsOf(touched, 'transaction')])),
+          ],
+        )
+        .get();
+    await EntryRepository(_db).deleteAll(
+      [for (final row in rows) row.read<String>('id')],
+      change,
+      evenReconciled: true,
+    );
+    return rows.isNotEmpty;
   }
 
   static Set<String> _idsOf(List<ImportTouchedRow> touched, String table) => {
@@ -814,7 +866,7 @@ final class MovingRepository {
       'AND id NOT IN (SELECT value FROM json_each(?3)) '
       'AND (person_id IN (SELECT s.person_id FROM transaction_split s '
       'JOIN "transaction" t ON t.id = s.transaction_id '
-      'WHERE t.import_batch_id = ?1 AND s.person_id IS NOT NULL) '
+      'WHERE t.import_batch_id = ?1 AND ${isLoan('t')}) '
       'OR person_id IN (SELECT c.person_id FROM loan_change c '
       'WHERE c.id IN (SELECT value FROM json_each(?3))))',
       variables: [

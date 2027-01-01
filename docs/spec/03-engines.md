@@ -2083,11 +2083,12 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   7. A category named after loans, and each one under it, is lent and borrowed money (`LED-020`), with the person that the category names. Rows that name nobody stay loans, with somebody to be named.
      Two names that are equal without case, accents and what stands in brackets are one person. Two of 6 letters or more that differ by one letter are proposed as one, never joined without a yes.
   8. A loan that says a birth, a wedding or a gift is proposed as a gift, ticked. One that says nothing is proposed without a tick, when 5 people or more gave within 60 days, and nothing had been
-     lent to that person in the year before.
+     lent to that person in the year before. What was ticked stays listed, whatever is said afterwards, and counts in nobody's loans.
   9. Everybody starts settled, except those the user marks as still owing or owed, in the currency that was lent.
   10. An old category that names a wedding, an engagement, a birth, a trip, a pilgrimage or a move is proposed as an event. Trips are cut where 45 days or more lie between two rows; one of fewer
      than 3 rows is not ticked.
   11. Two rows of one day, account, amount, category and text may be one typed twice; so may money given to somebody that also arrived on an account with their name, 3 days away at most: the user sees them. One that is taken out is written as a correction, for the other app counted it in its balance.
+     A correction is no double. One that is ticked and is a double no more is counted again.
   12. A repeating entry is proposed from its next date that is not before the import, at the pace the backup gives: every week, 4 weeks, month, 6 months or year. One that is filed under a loan, or whose
      pace, day, amount or account is not known, is listed for the user to set.
   13. Habits are learned from the first day of the months in which most expenses are in the currency of today (`ENG-026`), when there are 3 months of it and 3 before it. The user can change that day.
@@ -2095,8 +2096,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      as there are paired in order; otherwise it is "several possible". What the user added to it goes to its row: receipt, payee, person, parts, tags, note, event, and the date of the series it paid.
   15. Everything is written at once. An account that would not hold what the file says stops the import, and nothing is written. It is refused as well when the ledger changed since the
      user saw what would happen, and when such an import is there already.
-  16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. It also takes back what was confirmed, counted or settled since on what the
-     import brought, and says so. A statement that completed a row of the import, or that brought again one that was taken out, is undone first; so is the import, before a statement
+  16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. It also takes back what was confirmed, counted, settled or said to be gone at
+     its last day since on what the import brought, and says so. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
      that was there before it.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
 - **Test vectors:**

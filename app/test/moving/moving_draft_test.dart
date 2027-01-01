@@ -224,13 +224,151 @@ void main() {
     expect(later.choices.accounts.keys, ['bank']);
   });
 
+  test('a double that is none any more is counted again', () async {
+    final draft = await draftOf(store);
+    final twice = draft.doubles.single.payment.row;
+    final ticked = draft.withTakenOut([twice.id], isOn: true);
+    await store.settings.write(
+      .movingAnswers,
+      ticked.toAnswers(),
+      now: testNow.toUtc(),
+    );
+    // The other one was deleted there.
+    final (:name, :ledger, sha256: _) = formerFile();
+    final first = ledger.rows.firstWhere(
+      (one) =>
+          one.id != twice.id && one.day == twice.day && one.text == twice.text,
+    );
+    final later = await draftOf(store, (
+      name: name,
+      sha256: 'later',
+      ledger: FormerLedger(
+        accounts: ledger.accounts,
+        categories: ledger.categories,
+        rows: [
+          for (final one in ledger.rows)
+            if (one.id != first.id) one,
+        ],
+        repeats: ledger.repeats,
+      ),
+    ));
+    expect(later.doubles, isEmpty);
+    MovingTarget of(MovingDraft draft) => draft.plan.payments
+        .singleWhere((one) => one.payment.row.id == twice.id)
+        .target;
+    expect(of(ticked), isA<ToCorrection>());
+    expect(of(later), isNot(isA<ToCorrection>()));
+  });
+
+  test('a category goes before what was proposed for its texts', () async {
+    FormerRow row(String id, String text) => FormerRow(
+      id: id,
+      kind: .expense,
+      day: '2024-05-05',
+      accountId: 'bank',
+      amount: '9',
+      text: text,
+    );
+    final draft = await draftOf(
+      store,
+      formerFile(more: [row('n1', 'courses'), row('n2', 'autre chose')]),
+    );
+    const nothing = (categoryId: null, isIncome: false);
+    Map<String, Type> of(MovingDraft draft) => {
+      for (final one in draft.plan.payments)
+        if (one.payment.row.id.startsWith('n'))
+          one.payment.row.id: one.target.runtimeType,
+    };
+    expect(of(draft), {'n1': ToCategory, 'n2': ToNothing});
+    final lent = draft.withTarget(nothing, const ToLoans());
+    expect(of(lent), {'n1': ToLoans, 'n2': ToLoans});
+    await store.settings.write(
+      .movingAnswers,
+      lent.toAnswers(),
+      now: testNow.toUtc(),
+    );
+    expect(
+      of(
+        await draftOf(
+          store,
+          formerFile(more: [row('n1', 'courses'), row('n2', 'autre chose')]),
+        ),
+      ),
+      {'n1': ToLoans, 'n2': ToLoans},
+    );
+    // What the user said of a text stays, and the others come back with what
+    // they were proposed for.
+    final said = lent.withText((
+      use: nothing,
+      text: formerKey('autre chose'),
+    ), const ToCorrection());
+    expect(of(said), {'n1': ToLoans, 'n2': ToCorrection});
+    expect(of(said.withTarget(nothing, const ToNothing())), {
+      'n1': ToCategory,
+      'n2': ToCorrection,
+    });
+  });
+
+  test('a gift is in nobody’s loans', () async {
+    final draft = await draftOf(
+      store,
+      formerFile(
+        more: const [
+          FormerRow(
+            id: 'sole',
+            kind: .income,
+            day: '2024-07-02',
+            accountId: 'bank',
+            amount: '50',
+            categoryId: 'marianne',
+            text: 'cadeau',
+          ),
+        ],
+      ),
+    );
+    final omar = draft.people.firstWhere((one) => one.name == 'Omar');
+    expect(omar.given.values.single.minor, 2500);
+    expect(omar.taken, isEmpty);
+    expect(omar.count, 1);
+    // One who only gave is in no list, and can still be one with another.
+    final ids = [
+      for (final one in draft.loans)
+        if (one.row.categoryId == 'marianne') one.row.id,
+    ];
+    final gifts = ids.fold(draft, (made, id) => made.withGift(id, isOn: true));
+    expect(gifts.people.map((one) => one.name), ['Mariane', 'Omar']);
+    final one = gifts.withAlike('Mariane', 'Marianne', isOne: true);
+    expect(one.people.map((one) => one.name), ['Mariane', 'Omar']);
+  });
+
+  test('a gift that was ticked is always listed', () async {
+    final draft = await draftOf(store);
+    final row = draft.unnamed.single.row.id;
+    final gift = draft.gifts.single.payment.row.id;
+    // Nothing proposes that one.
+    final ticked = draft.withGift(row, isOn: true);
+    expect([for (final one in ticked.gifts) one.payment.row.id], [gift, row]);
+  });
+
   test('two names of one person are one, or are not asked again', () async {
     final draft = await draftOf(store);
     expect(draft.alike, [('Mariane', 'Marianne')]);
     final one = draft.withAlike('Mariane', 'Marianne', isOne: true);
     expect(one.alike, isEmpty);
-    expect(one.people.map((each) => each.name), ['Omar', 'Mariane']);
-    expect(one.people.last.count, 2);
+    expect(one.people.map((each) => each.name), ['Mariane', 'Omar']);
+    final both = one.people.first;
+    expect(both.count, 2);
+    // They can be two again, each as before.
+    expect(draft.people.expand(draft.namesOf), isEmpty);
+    expect(one.namesOf(both), ['Mariane', 'Marianne']);
+    final again = one.withSeparated(both);
+    expect(again.alike, draft.alike);
+    expect(
+      [for (final each in again.people) (each.name, each.count)],
+      unorderedEquals([
+        for (final each in draft.people) (each.name, each.count),
+      ]),
+    );
     final two = draft.withAlike('Mariane', 'Marianne', isOne: false);
     expect(two.alike, isEmpty);
     expect(two.people, hasLength(3));
@@ -243,7 +381,7 @@ void main() {
     expect(named.unnamed.single.row.id, row);
     expect(named.personOf(named.unnamed.single), 'Omar');
     final omar = named.people.firstWhere((one) => one.name == 'Omar');
-    expect(omar.count, 3);
+    expect(omar.count, 2);
     // And follows the person who changes name.
     final later = named.withName(omar, 'Omar B.');
     expect(later.personOf(later.unnamed.single), 'Omar B.');

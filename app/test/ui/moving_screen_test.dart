@@ -1,7 +1,9 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/moving/former_files.dart';
+import 'package:expense_manager/moving/moving_desk.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/form.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
@@ -17,9 +19,11 @@ import 'steps.dart';
 /// Bringing in the history of another app, as the user meets it (`SCR-012`,
 /// `ENG-043`).
 void main() {
+  late List<Override> more;
   late FakeFormerFiles files;
   late TestLock lock;
   setUp(() {
+    more = const [];
     files = FakeFormerFiles();
     lock = TestLock();
   });
@@ -32,7 +36,7 @@ void main() {
       tester,
       ledger: ledger,
       phone: const Size(412, 6000),
-      overrides: [...lock.overrides, ...withFormer(files)],
+      overrides: [...lock.overrides, ...withFormer(files), ...more],
     );
     await openSetting(tester, Icons.move_to_inbox_outlined);
     return store;
@@ -163,7 +167,7 @@ void main() {
       expect(says('du 3 janv. 2023 au 22 déc.'), findsOneWidget);
       expect(line('Comptes', '4 comptes, 3 nouveaux'), findsOneWidget);
       expect(line('Catégories', 'à regarder'), findsOneWidget);
-      expect(line('Personnes', '5 prêts'), findsOneWidget);
+      expect(line('Personnes', '4 prêts'), findsOneWidget);
       expect(line('Événements', '1 sur 1'), findsOneWidget);
       expect(line('Ce qui revient', '1 sur 2'), findsOneWidget);
       expect(line('Ce qui reste dehors', 'Une ligne'), findsOneWidget);
@@ -274,6 +278,20 @@ void main() {
       await tapAndSettle(tester, find.text('Omar').last);
       expect(says('Avec qui ?'), findsNothing);
       expect(says('Omar · 2 juil. 2024'), findsOneWidget);
+    });
+
+    testWidgets('two names that were one are two again', (tester) async {
+      await read(tester);
+      await tap(tester, 'Personnes');
+      await tap(tester, 'Mariane');
+      expect(find.text('Ce sont plusieurs personnes'), findsNothing);
+      await tap(tester, 'Réglé');
+      await tap(tester, 'La même');
+      expect(find.text('Marianne'), findsNothing);
+      await tap(tester, 'Mariane');
+      expect(says('Mariane · Marianne'), findsOneWidget);
+      await tap(tester, 'Ce sont plusieurs personnes');
+      expect(find.text('Marianne'), findsOneWidget);
     });
 
     testWidgets('two names stay two people', (tester) async {
@@ -387,7 +405,7 @@ void main() {
       tester,
     ) async {
       await check(tester);
-      expect(find.text('Ce que chaque compte tiendra'), findsOneWidget);
+      expect(find.text('Le solde de chaque compte'), findsOneWidget);
       expect(find.text('Caisse de Tunis'), findsOneWidget);
       // One of this app that the file does not know.
       expect(says('revient à son solde de départ'), findsWidgets);
@@ -425,7 +443,7 @@ void main() {
     ) async {
       await check(tester);
       await tap(tester, 'Poche');
-      await tap(tester, 'Ce que ce compte tient vraiment');
+      await tap(tester, 'Le vrai solde de ce compte');
       await answer(tester, '40');
       await tap(tester, 'Ce solde est négatif');
       await save(tester);
@@ -457,6 +475,28 @@ void main() {
       await keepBackup(tester, store);
       await doImport(tester);
       expect(says('opérations importées'), findsOneWidget);
+    });
+
+    testWidgets('can be left when it cannot look again', (tester) async {
+      more = [movingDeskProvider.overrideWith(_Stuck.new)];
+      final store = await check(tester);
+      await keepBackup(tester, store);
+      await tester.runAsync(
+        () => store.accounts.save(
+          Account(
+            name: 'Un autre',
+            type: .current,
+            country: 'FR',
+            opening: Money(0, Currency.of('EUR')),
+            openingDay: Day(2026, 12, 1),
+          ),
+          testChange(later: const Duration(hours: 1)),
+        ),
+      );
+      await doImport(tester);
+      expect(says('Rien n’a été importé'), findsOneWidget);
+      await back(tester);
+      expect(find.text('Vérifier'), findsOneWidget);
     });
 
     testWidgets('shows what came at once, and no other page before', (
@@ -556,4 +596,10 @@ void main() {
       expect(line('Poche', 'Votre compte « Espèces »'), findsOneWidget);
     });
   });
+}
+
+/// One that cannot read what is here again.
+class _Stuck extends MovingDesk {
+  @override
+  Future<void> renew(String language) => throw StateError('not read');
 }

@@ -774,13 +774,15 @@ final class ImportRepository {
   });
 
   /// Whether an import from another app took out an entry that the statement
-  /// [id] had written or completed: undone first, it gives it back.
+  /// [id] had written or completed: undone first, it gives it back. Not one
+  /// that came back since: nothing would give it back again.
   Future<bool> _isHeldByMoving(String id) async {
     final row = await _db
         .customSelect(
           'SELECT 1 FROM import_touched h '
           'JOIN "transaction" t ON t.id = h.row_id '
           "WHERE h.touched_table = 'transaction' AND h.deleted_at IS NULL "
+          r"AND t.deleted_at = json_extract(h.former, '$.deleted_at[1]') "
           'AND (t.import_batch_id = ?1 OR EXISTS (SELECT 1 FROM import_merge m '
           'WHERE m.transaction_id = t.id AND m.batch_id = ?1 '
           'AND m.deleted_at IS NULL)) LIMIT 1',

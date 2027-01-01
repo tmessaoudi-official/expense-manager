@@ -10,7 +10,7 @@ import 'package:expense_manager/ui/moving/moving_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _About { settled, owed, name }
+enum _About { settled, owed, name, separate }
 
 /// Whose the loans of the file are, and what is still owed.
 class MovingPeoplePage extends ConsumerWidget {
@@ -113,6 +113,13 @@ class MovingPeoplePage extends ConsumerWidget {
               more: null,
               isChosen: false,
             ),
+            if (draft.namesOf(one) case final names when names.isNotEmpty)
+              (
+                value: .separate,
+                name: texts.movingSeparate,
+                more: names.join(' · '),
+                isChosen: false,
+              ),
           ],
         );
         switch (about) {
@@ -120,6 +127,8 @@ class MovingPeoplePage extends ConsumerWidget {
             return;
           case .settled || .owed:
             say(draft.withOwed(one.name, isOwed: about == .owed));
+          case .separate:
+            say(draft.withSeparated(one));
           case .name:
             if (!context.mounted) return;
             final name = await pickPersonAmong(

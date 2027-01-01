@@ -706,6 +706,34 @@ void main() {
       expect(found.single.reason, DoubleReason.same);
     });
 
+    test('a correction is in no spending: it is no double', () {
+      final ledger = _ledger([
+        for (var i = 0; i < 2; i++) _row(.lowered, '2026-01-01', '7'),
+      ]);
+      expect(
+        proposeDoubles(ledger, _read(ledger), someone: (_) => null),
+        isEmpty,
+      );
+    });
+
+    test('are looked for at once among thousands', () {
+      final ledger = _ledger(
+        [
+          for (var i = 0; i < 12000; i++) ...[
+            _row(.expense, '2026-01-01', '${i + 6001}', category: 'c'),
+            _row(.movedOut, '2026-01-02', '${i + 1}', on: 'cash', pair: 'p$i'),
+            _row(.movedIn, '2026-01-02', '${i + 1}', on: 'n', pair: 'p$i'),
+          ],
+        ],
+        more: [('n', 'Livret Nora', 'EUR')],
+      );
+      final reading = _read(ledger);
+      final clock = Stopwatch()..start();
+      final found = proposeDoubles(ledger, reading, someone: (_) => 'Nora');
+      expect(found, hasLength(6000));
+      expect(clock.elapsed, lessThan(const Duration(seconds: 1)));
+    });
+
     test('money given that also arrived on their account', () {
       List<DoubleProposal> found(String day, String amount, String on) {
         final ledger = _ledger(

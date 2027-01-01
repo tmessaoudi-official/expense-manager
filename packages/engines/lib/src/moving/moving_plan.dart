@@ -245,10 +245,12 @@ final class Mover {
         for (final id in one.rowIds) id: at,
     };
     final payments = <MovingPayment>[];
+    // Two spellings of one name are one person, here as on the pages.
+    final names = <String, String>{};
     final balances = _reading.balances;
     final owed = <String, Map<String, Money>>{};
     for (final one in _reading.payments) {
-      final made = _made(one, choices, eventOf[one.row.id]);
+      final made = _made(one, choices, eventOf[one.row.id], names);
       payments.add(made);
       if (made.target is! ToLoans) continue;
       final person = made.person ?? '';
@@ -278,10 +280,15 @@ final class Mover {
     );
   }
 
-  MovingPayment _made(FormerPayment one, MovingChoices choices, int? event) {
+  MovingPayment _made(
+    FormerPayment one,
+    MovingChoices choices,
+    int? event,
+    Map<String, String> names,
+  ) {
     final isOut = one.amount.isNegative;
     var target = targetOf(one, choices);
-    final person = switch (target) {
+    final said = switch (target) {
       ToLoans() => personOf(one, choices),
       ToCorrection() => null,
       // What was paid for somebody, whatever it bought.
@@ -294,6 +301,7 @@ final class Mover {
       },
       _ => null,
     };
+    final person = said == null ? null : names[formerKey(said)] ??= said;
     final isGift = target is ToLoans && choices.gifts.contains(one.row.id);
     if (isGift) {
       target = isOut ? _gifts.given : _gifts.received;
