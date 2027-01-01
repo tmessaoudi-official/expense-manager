@@ -118,7 +118,8 @@ class ImportTouchedTable extends SyncedTable {
   TextColumn get touchedTable => text()();
   TextColumn get rowId => text()();
 
-  /// What the row was in the file of the other app, by its identifier there.
+  /// What the row is in the file of the other app, by its identifier there:
+  /// null for one that the file does not hold.
   TextColumn get formerRef => text().nullable()();
 
   /// The columns that were changed, as they were, in JSON. Null for a row that

@@ -102,6 +102,23 @@ CategoryProposal _propose(
 }
 
 void main() {
+  test('an account is what its name says, or what the other app says', () {
+    expect(
+      [
+        for (final (name, said) in const [
+          ('Cash (drawer)', FormerAccountKind.current),
+          ('Espèces (poche)', FormerAccountKind.other),
+          ('Our savings', FormerAccountKind.other),
+          ('Carte repas', FormerAccountKind.other),
+          ('Cashback Bank', FormerAccountKind.current),
+          ('Poche', FormerAccountKind.cash),
+        ])
+          formerAccountKind(name, said).name,
+      ],
+      ['cash', 'cash', 'savings', 'card', 'current', 'cash'],
+    );
+  });
+
   group('reading', () {
     test('an expense is below zero, an income above', () {
       final read = _read(
@@ -610,6 +627,16 @@ void main() {
         [for (final one in found) one.payment.row.categoryId],
         ['b', 'c', 'd', 'e', 'f'],
       );
+    });
+
+    test('a list as long as a file can be is read at once', () {
+      final clock = Stopwatch()..start();
+      final found = gifts([
+        for (var at = 0; at < 60000; at++)
+          _row(.income, '2026-01-01', '50', category: 'a${at % 3}'),
+      ]);
+      expect(found, isEmpty);
+      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
     });
 
     test('not one that says another thing', () {

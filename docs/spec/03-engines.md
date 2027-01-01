@@ -2068,7 +2068,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   what the user confirmed.
 - **Outputs:** what each row is; a proposal for each old category, person, gift, event, double and repeating entry; then a plan: the entries to write, what each account holds, and what is owed.
 - **Rules:**
-  1. Each account is taken in the currency the backup gives it, and becomes one of the same currency that is here, or a new one. Its opening balance is zero on the day of its first row: the
+  1. Each account is taken in the currency the backup gives it, and becomes one of the same currency that is here, or a new one, of the kind that its name says (cash, savings, card), or else its group. Its opening balance is zero on the day of its first row: the
      rows are all there is.
   2. A row is money spent, money that came in, a transfer whose two sides are named by the file, or a correction of a balance. A correction is neither spent nor earned: it moves the balance and
      has a line of its own, "not explained".
@@ -2095,8 +2095,10 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      as there are paired in order; otherwise it is "several possible". What the user added to it goes to its row: receipt, payee, person, parts, tags, note, event, and the date of the series it paid.
   15. Everything is written at once. An account that would not hold what the file says stops the import, and nothing is written. It is refused as well when the ledger changed since the
      user saw what would happen, and when such an import is there already.
-  16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. A statement that completed a row of the import is undone first; so is the
-     import, before a statement that was there before it.
+  16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. It also takes back what was confirmed, counted or settled since on what the
+     import brought, and says so. A statement that completed a row of the import, or that brought again one that was taken out, is undone first; so is the import, before a statement
+     that was there before it.
+  17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
 - **Test vectors:**
   1. 2 000,00 in, 45,20 out, 200,00 moved to another account, and a correction of 7,50 down → 1 747,30 on the first account, 200,00 on the other; spent 45,20; not explained −7,50.
   2. 100,00 leave and 98,50 arrive, both in euro → a transfer of 98,50 and a correction of −1,50 on the account that sent.

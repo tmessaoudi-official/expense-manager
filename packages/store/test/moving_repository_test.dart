@@ -620,6 +620,99 @@ void main() {
       expect(bank.balance, _euros(123456));
     });
 
+    test('cash counted since goes with what it had added', () async {
+      final pocket = await _store.accounts.save(
+        Account(
+          name: 'Ma poche',
+          type: .cash,
+          country: 'FR',
+          opening: _euros(10000),
+          openingDay: today.addDays(-20),
+        ),
+        _change(),
+      );
+      // One of before comes back as it was.
+      await _store.counts.save(
+        pocket,
+        counted: _euros(9000),
+        expected: _euros(10000),
+        change: _change(),
+      );
+      final before = await wholeOf(_db);
+      final batch = await _save(
+        _file(_former(), _choices(accounts: {'bank': _bank, 'cash': pocket})),
+      );
+      await _store.counts.save(
+        pocket,
+        counted: _euros(18000),
+        expected: _euros(19250),
+        change: _change(),
+      );
+      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _balances())['Ma poche'], _euros(9000));
+      await expectAs(_db, before);
+    });
+
+    test('a loan settled since is no debt the other way', () async {
+      await _store.loans.start('Omar', _euros(70000), today, _change());
+      final batch = await _save(
+        _file(
+          _former(),
+          _choices(stillOwed: {formerKey('Inès'), formerKey('Omar')}),
+        ),
+      );
+      for (final one in await _store.loans.watch(today).first) {
+        if (one.trail.now.isZero) continue;
+        await _store.loans.settle(one.personId, one.currency, _change());
+      }
+      // What the user lent since, and settled, is theirs.
+      await _store.loans.start('Sami', _euros(1000), today, _change());
+      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect(
+        {
+          for (final one in await _store.loans.watch(today).first)
+            one.name: one.trail.now,
+        },
+        {'Omar': _euros(70000), 'Sami': _euros(1000)},
+      );
+    });
+
+    test('a line that came again in a statement waits for it', () async {
+      final first = await _statement(-1234, 'CB AILLEURS');
+      final batch = await _save(_file(_former(), _choices()));
+      expect(
+        (await _store.entries.readAll()).where(
+          (one) => one is Payment && one.amount == _euros(-1234),
+        ),
+        isEmpty,
+      );
+      // The bank says it happened: it is in no balance, so it comes in.
+      final again = await _statement(-1234, 'CB AILLEURS', file: 'later');
+      expect(
+        (await _store.entries.readAll()).where(
+          (one) => one is Payment && one.amount == _euros(-1234),
+        ),
+        hasLength(1),
+      );
+      expect(await _store.moving.takenOut(batch), isEmpty);
+      await expectLater(
+        _store.moving.undo(batch, _change()),
+        throwsA(isA<MovingHeld>()),
+      );
+      await _store.imports.undo(again, _change());
+      await _store.moving.undo(batch, _change());
+      await _store.imports.undo(first, _change());
+      expect(await _store.entries.readAll(), isEmpty);
+    });
+
+    test('is no statement of a bank', () async {
+      final batch = await _save(_file(_former(), _choices()));
+      expect(await _store.imports.watch().first, isEmpty);
+      final before = await wholeOf(_db);
+      await _store.imports.undo(batch, _change(), evenReconciled: true);
+      await expectAs(_db, before);
+    });
+
     test('a statement that completed it comes out first', () async {
       final batch = await _save(_file(_former(), _choices()));
       final statement = await _statement(-1800, 'CB CHEZ LEA');
@@ -670,6 +763,47 @@ void main() {
     await expectAs(_db, before);
   });
 
+  test(
+    'what was taken out is told whole, but not what is in the file',
+    () async {
+      await _add(_paid(-1800, Day(2026, 12, 10), payee: 'Chez Léa'));
+      final moved = await _add(
+        Transfer(
+          fromId: _bank,
+          toId: _other,
+          day: today,
+          sent: _euros(100),
+          received: _euros(100),
+        ),
+      );
+      final bought = await _add(
+        Payment(
+          accountId: _bank,
+          day: today.addDays(-1),
+          amount: _euros(-900),
+          splits: [Split(amount: _euros(-900), categoryId: _groceries)],
+          cover: (accountId: _other, amount: _euros(300)),
+        ),
+      );
+      final was = [
+        for (final id in [moved, bought]) await _store.entries.read(id),
+      ];
+      final batch = await _save(_file(_former(), _choices()));
+      final found = await _store.moving.takenOut(batch);
+      expect([for (final one in found) one.id], [moved, bought]);
+      expect((found.first as Transfer).toId, _other);
+      expect((found.last as Payment).cover?.amount, _euros(300));
+      expect((found.last as Payment).amount, (was.last! as Payment).amount);
+      // One that came back and that the user deleted is theirs to find again.
+      await _store.moving.bringBack(moved, _change());
+      await _store.entries.delete(moved, _change());
+      expect(
+        [for (final one in await _store.moving.takenOut(batch)) one.id],
+        [bought],
+      );
+    },
+  );
+
   test('what is older than the life of now teaches nothing', () async {
     final more = [
       for (var i = 1; i < 9; i++)
@@ -713,7 +847,7 @@ Agreed _agreed(Day first) => (
 );
 
 /// A statement of the bank with one line, on 10 December.
-Future<String> _statement(int minor, String label) async {
+Future<String> _statement(int minor, String label, {String? file}) async {
   final verdicts = await _store.imports.judge(_bank, [
     StatementLine(
       line: 1,
@@ -726,7 +860,7 @@ Future<String> _statement(int minor, String label) async {
     StatementImport(
       accountId: _bank,
       fileName: 'releve.csv',
-      sha256: label,
+      sha256: file ?? label,
       lines: [
         for (final seen in verdicts)
           (

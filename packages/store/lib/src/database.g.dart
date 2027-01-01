@@ -35381,7 +35381,8 @@ class ImportTouchedRow extends DataClass
   final String touchedTable;
   final String rowId;
 
-  /// What the row was in the file of the other app, by its identifier there.
+  /// What the row is in the file of the other app, by its identifier there:
+  /// null for one that the file does not hold.
   final String? formerRef;
 
   /// The columns that were changed, as they were, in JSON. Null for a row that

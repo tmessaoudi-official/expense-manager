@@ -11637,6 +11637,888 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{1 correction de solde n’est pas comptée dans la somme} other{{count} corrections de solde ne sont pas comptées dans la somme}}'**
   String foundCorrections(int count);
+
+  /// The page that brings the history of another app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Venir d’une autre application'**
+  String get movingTitle;
+
+  /// Under the name of the page, in the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre historique de Money Manager'**
+  String get movingNote;
+
+  /// What the page does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout votre historique de Money Manager vient ici : comptes, opérations, catégories, prêts. Vous vérifiez avant, et tout s’annule après.'**
+  String get movingWhat;
+
+  /// How to make the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans Money Manager, ouvrez la sauvegarde dans les réglages et gardez le fichier sur ce téléphone. Son nom finit par .mmbak.'**
+  String get movingHow;
+
+  /// A button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir le fichier'**
+  String get movingPick;
+
+  /// A button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un autre fichier'**
+  String get movingPickOther;
+
+  /// The file is not kept, the answers are.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réponses de la dernière fois sont gardées : elles reviennent avec le fichier.'**
+  String get movingKept;
+
+  /// While the file is read.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture du fichier…'**
+  String get movingReading;
+
+  /// Nothing can be brought in an empty app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez d’abord votre premier compte.'**
+  String get movingNoOwner;
+
+  /// The file was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n’est pas une sauvegarde de Money Manager.'**
+  String get movingOther;
+
+  /// The file was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est trop grand pour être lu.'**
+  String get movingTooLarge;
+
+  /// The file was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est abîmé. Refaites la sauvegarde dans Money Manager.'**
+  String get movingBroken;
+
+  /// The file was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier prend trop de temps à lire.'**
+  String get movingTooSlow;
+
+  /// The file was not read.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone n’a pas donné ce fichier.'**
+  String get movingNotRead;
+
+  /// What the file holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une ligne} other{{count} lignes}}, du {first} au {last}'**
+  String movingPeriod(int count, String first, String last);
+
+  /// Above the parts of the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout a déjà une réponse. Ouvrez ce que vous voulez changer.'**
+  String get movingHubHelp;
+
+  /// How many things of a part may be wrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien à regarder} one{Une à regarder} other{{count} à regarder}}'**
+  String movingLooks(int count);
+
+  /// How many proposals are ticked.
+  ///
+  /// In fr, this message translates to:
+  /// **'{chosen} sur {count}'**
+  String movingChosen(int chosen, int count);
+
+  /// What an old account becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte « {name} »'**
+  String movingAccountIs(String name);
+
+  /// What an old account becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau compte'**
+  String get movingAccountNew;
+
+  /// About the accounts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un compte du même nom et de la même devise est le même. Ce que le fichier dit remplace ce que vous aviez mis dessus ici.'**
+  String get movingAccountsHelp;
+
+  /// The title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'À regarder d’abord'**
+  String get movingLookFirst;
+
+  /// A button that confirms every proposal to look at.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est juste'**
+  String get movingAllSeen;
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle catégorie : {name}'**
+  String movingToNew(String name);
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une de mes catégories'**
+  String get movingToMine;
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêts et emprunts'**
+  String get movingToLoans;
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé pour {name}'**
+  String movingToSomeone(String name);
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé pour quelqu’un'**
+  String get movingToSomebody;
+
+  /// What an old category becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correction d’un solde'**
+  String get movingToCorrection;
+
+  /// What one text becomes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme toute la catégorie'**
+  String get movingLikeCategory;
+
+  /// About the texts of an old category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un texte pour l’envoyer ailleurs.'**
+  String get movingTextsHelp;
+
+  /// Entries without a text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans texte'**
+  String get movingNoText;
+
+  /// The side of an old category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépenses'**
+  String get movingOut;
+
+  /// The side of an old category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenus'**
+  String get movingIn;
+
+  /// About the people.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un prêt n’est ni une dépense ni un revenu. Chacun est réglé, sauf ceux que vous marquez encore dus.'**
+  String get movingPeopleHelp;
+
+  /// Two names that look alike.
+  ///
+  /// In fr, this message translates to:
+  /// **'{one} et {other} : la même personne ?'**
+  String movingAlike(String one, String other);
+
+  /// A button: two names are one person.
+  ///
+  /// In fr, this message translates to:
+  /// **'La même'**
+  String get movingSame;
+
+  /// A button: two names are two people.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux personnes'**
+  String get movingTwo;
+
+  /// A loan names nobody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec qui ?'**
+  String get movingWho;
+
+  /// A loan that is not over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Encore dû'**
+  String get movingStillOwed;
+
+  /// A loan that is over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglé'**
+  String get movingSettled;
+
+  /// An action on a person.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le nom'**
+  String get movingRename;
+
+  /// Whoever was lent to without a name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelqu’un'**
+  String get movingSomebody;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun prêt dans ce fichier.'**
+  String get movingNobody;
+
+  /// The loans that were gifts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cadeaux'**
+  String get movingGifts;
+
+  /// About the gifts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.'**
+  String get movingGiftsHelp;
+
+  /// The events of the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Événements'**
+  String get movingEvents;
+
+  /// About the events.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez ce qui devient un événement : ses dépenses restent dans leurs catégories et sont comptées à part.'**
+  String get movingEventsHelp;
+
+  /// From one day to another.
+  ///
+  /// In fr, this message translates to:
+  /// **'{first} – {last}'**
+  String movingSpan(String first, String last);
+
+  /// Entries that may be there twice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Doublons possibles'**
+  String get movingDoubles;
+
+  /// About the doubles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez ce qui est là deux fois : le solde ne change pas, mais ce n’est plus compté comme dépensé ou reçu.'**
+  String get movingDoublesHelp;
+
+  /// Why an entry looks double.
+  ///
+  /// In fr, this message translates to:
+  /// **'Deux fois la même ligne'**
+  String get movingDoubleSame;
+
+  /// Why an entry looks double.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aussi un virement entre vos comptes'**
+  String get movingDoubleMoved;
+
+  /// Repeating entries of the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui revient'**
+  String get movingRepeats;
+
+  /// About the repeating entries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez ce qui continue. Le reste ne sera pas attendu.'**
+  String get movingRepeatsHelp;
+
+  /// Why a repeating entry is not ticked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous l’avez déjà ici'**
+  String get movingRepeatHere;
+
+  /// Why a repeating entry cannot come.
+  ///
+  /// In fr, this message translates to:
+  /// **'Son rythme n’est pas connu : ajoutez-le vous-même après.'**
+  String get movingRepeatPace;
+
+  /// Why a repeating entry cannot come.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il n’a pas pu être lu : ajoutez-le vous-même après.'**
+  String get movingRepeatOther;
+
+  /// Why a repeating entry cannot come.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est un prêt : il ne revient pas.'**
+  String get movingRepeatLoan;
+
+  /// Since when the app learns from the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos habitudes'**
+  String get movingHabits;
+
+  /// Since when the app learns from the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apprises depuis le {day}'**
+  String movingHabitsSince(String day);
+
+  /// The app learns from all of the file.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apprises de tout l’historique'**
+  String get movingHabitsAll;
+
+  /// About the day the habits begin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est plus ancien reste dans l’historique, mais ne dit rien de ce que vous dépensez d’habitude : avant un déménagement, par exemple.'**
+  String get movingHabitsHelp;
+
+  /// An action.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir le jour'**
+  String get movingHabitsPick;
+
+  /// The lines of the file that are not brought in.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste dehors'**
+  String get movingLeftOut;
+
+  /// No line is left out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout vient : rien ne reste dehors.'**
+  String get movingLeftNone;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant de zéro'**
+  String get movingLeftZero;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore arrivé'**
+  String get movingLeftToCome;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement d’un compte vers lui-même'**
+  String get movingLeftSame;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virement dont l’autre compte manque'**
+  String get movingLeftSide;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ligne qui n’a pas pu être lue'**
+  String get movingLeftUnread;
+
+  /// Why a line stays out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant trop grand'**
+  String get movingLeftLarge;
+
+  /// A button that opens the last check.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get movingCheck;
+
+  /// The title of the last check.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant d’importer'**
+  String get movingCheckTitle;
+
+  /// The ledger changed since the check.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos données ont changé entre-temps. Vérifiez encore, puis importez.'**
+  String get movingCheckAgain;
+
+  /// The title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que chaque compte tiendra'**
+  String get movingBalances;
+
+  /// About the balances.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.'**
+  String get movingBalancesHelp;
+
+  /// A balance that the user typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corrigé de {amount}'**
+  String movingCounted(String amount);
+
+  /// An account that the file does not have.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas dans le fichier : revient à son solde de départ'**
+  String get movingNotInFile;
+
+  /// The title where a balance is typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que ce compte tient vraiment'**
+  String get movingReal;
+
+  /// A button that forgets the typed balance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comme dans le fichier'**
+  String get movingAsFile;
+
+  /// The title of the entries of this app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez mis ici'**
+  String get movingHere;
+
+  /// The ledger has no entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération ici : rien ne sera enlevé.'**
+  String get movingHereNone;
+
+  /// What the import takes out.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération d’ici sera enlevée : Money Manager a raison.} other{{count} opérations d’ici seront enlevées : Money Manager a raison.}}'**
+  String movingHereGoes(int count);
+
+  /// Entries of both apps.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aussi dans le fichier : tickets et noms passent sur la ligne du fichier.'**
+  String get movingHereOnce;
+
+  /// Entries of this app that may be several ones.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plusieurs lignes du fichier se ressemblent : rien ne passe dessus.'**
+  String get movingHereSeveral;
+
+  /// Entries of this app alone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas dans le fichier : ajoutez-les là-bas d’abord, ou remettez-les après.'**
+  String get movingHereNever;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Perd : {what}'**
+  String movingLoses(String what);
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'votre avis'**
+  String get movingLossRating;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'son lien avec la zakat'**
+  String get movingLossZakat;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'sa part payée par un autre compte'**
+  String get movingLossCover;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'ses frais'**
+  String get movingLossFee;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'son remboursement'**
+  String get movingLossRepayment;
+
+  /// What goes with an entry.
+  ///
+  /// In fr, this message translates to:
+  /// **'son ticket'**
+  String get movingLossReceipt;
+
+  /// Why the import cannot start.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faites d’abord une sauvegarde'**
+  String get movingBackupFirst;
+
+  /// About the backup before the import.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardez une sauvegarde de ce téléphone avant : c’est le retour en arrière le plus sûr.'**
+  String get movingBackupWhy;
+
+  /// A button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer'**
+  String get movingDo;
+
+  /// A question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer tout l’historique ?'**
+  String get movingAsk;
+
+  /// What a yes does.
+  ///
+  /// In fr, this message translates to:
+  /// **'{rows, plural, one{Une opération vient} other{{rows} opérations viennent}} du fichier.'**
+  String movingAskBody(int rows);
+
+  /// While the entries are written.
+  ///
+  /// In fr, this message translates to:
+  /// **'{done} opérations sur {all}'**
+  String movingWorking(int done, int all);
+
+  /// At the end of the import.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification des soldes…'**
+  String get movingChecking;
+
+  /// A balance does not agree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été importé. {name} tiendrait {found}, et le fichier dit {expected}.'**
+  String movingUnbalanced(String name, String found, String expected);
+
+  /// The import was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un historique est déjà importé. Annulez-le avant d’en importer un autre.'**
+  String get movingThere;
+
+  /// The import failed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été importé. Réessayez.'**
+  String get movingFailed;
+
+  /// What came.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération importée} other{{count} opérations importées}}'**
+  String movingDone(int count);
+
+  /// From which file, and when.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name}, importé le {day}'**
+  String movingDoneFrom(String name, String day);
+
+  /// The days of what came.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du {first} au {last}'**
+  String movingDoneOf(String first, String last);
+
+  /// What was made.
+  ///
+  /// In fr, this message translates to:
+  /// **'{accounts, plural, =0{Aucun nouveau compte} one{Un nouveau compte} other{{accounts} nouveaux comptes}} et {categories, plural, =0{aucune nouvelle catégorie} one{une nouvelle catégorie} other{{categories} nouvelles catégories}}'**
+  String movingDoneNew(int accounts, int categories);
+
+  /// What did not come.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien n’est resté dehors} one{Une ligne est restée dehors} other{{count} lignes sont restées dehors}}'**
+  String movingDoneOut(int count);
+
+  /// What to do after the import.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pendant deux semaines, notez dans les deux applications et comparez les soldes. S’ils sont égaux, vous pouvez quitter l’autre.'**
+  String get movingDoneHelp;
+
+  /// The title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui a été enlevé d’ici'**
+  String get movingTaken;
+
+  /// About the entries taken out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez une opération pour la remettre : le solde change avec elle.'**
+  String get movingTakenHelp;
+
+  /// A question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre cette opération ?'**
+  String get movingBack;
+
+  /// What a yes does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le solde de son compte changera d’autant : il ne sera plus celui de Money Manager.'**
+  String get movingBackBody;
+
+  /// A button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre'**
+  String get movingBackDo;
+
+  /// It was done.
+  ///
+  /// In fr, this message translates to:
+  /// **'Opération remise'**
+  String get movingBackDone;
+
+  /// A button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler l’import'**
+  String get movingUndo;
+
+  /// A question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler tout l’import ?'**
+  String get movingUndoAsk;
+
+  /// What a yes does.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est venu du fichier part, avec ce que vous y avez changé depuis. Ce qui avait été enlevé revient. Ce que vous avez ajouté depuis reste.'**
+  String get movingUndoBody;
+
+  /// While it is undone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulation de l’import…'**
+  String get movingUndoing;
+
+  /// It was done.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’import est annulé'**
+  String get movingUndone;
+
+  /// The undo was refused.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un relevé importé après repose sur cet historique. Annulez d’abord ce relevé.'**
+  String get movingHeld;
+
+  /// The undo failed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été annulé. Réessayez.'**
+  String get movingUndoFailed;
+
+  /// A button that confirms one proposal.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est juste'**
+  String get movingRight;
+
+  /// A button above a list of boxes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout cocher'**
+  String get movingTickAll;
+
+  /// A button above a list of boxes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout décocher'**
+  String get movingTickNone;
+
+  /// Entries that were typed twice.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération était dans les deux applications} other{{count} opérations étaient dans les deux applications}}'**
+  String movingDoneBoth(int count);
+
+  /// A person with whom it is not over.
+  ///
+  /// In fr, this message translates to:
+  /// **'vous doit {amount}'**
+  String movingOwesYou(String amount);
+
+  /// A person with whom it is not over.
+  ///
+  /// In fr, this message translates to:
+  /// **'vous devez {amount}'**
+  String movingYouOwe(String amount);
+
+  /// An account that the former app hides.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermé'**
+  String get movingClosed;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune catégorie dans ce fichier.'**
+  String get movingNoCategories;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun cadeau repéré.'**
+  String get movingNoGifts;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun événement repéré.'**
+  String get movingNoEvents;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun doublon repéré.'**
+  String get movingNoDoubles;
+
+  /// An empty list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien ne revient dans ce fichier.'**
+  String get movingNoRepeats;
+
+  /// The title of a sheet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où va « {name} » ?'**
+  String movingTarget(String name);
+
+  /// The title of a sheet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel compte est « {name} » ?'**
+  String movingWhichAccount(String name);
+
+  /// The title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prêts sans nom'**
+  String get movingUnnamedPeople;
+
+  /// The title of a list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnes'**
+  String get movingPeople;
+
+  /// What an old category becomes. The name is one of the movingTo texts or of a category.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devient : {name}'**
+  String movingBecomes(String name);
+
+  /// It was done, and something the user did since went with it.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’import est annulé. Ce qui a été confirmé, compté ou réglé depuis est à refaire.'**
+  String get movingUndoneLost;
+
+  /// On the button that checks, when the file holds no entry that can come.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à importer dans ce fichier'**
+  String get movingNothing;
+
+  /// The choice to learn habits only from a day on.
+  ///
+  /// In fr, this message translates to:
+  /// **'À partir d’un jour'**
+  String get movingHabitsFrom;
+
+  /// How many accounts the file holds, and how many of them are not in this app yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}'**
+  String movingAccountsNew(int count, int fresh);
+
+  /// How many categories the file uses.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune catégorie} one{Une catégorie} other{{count} catégories}}'**
+  String movingCategories(int count);
+
+  /// How many loans the file holds.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun prêt} one{Un prêt} other{{count} prêts}}'**
+  String movingLoans(int count);
+
+  /// How many rows of the file stay out.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune ligne} one{Une ligne} other{{count} lignes}}'**
+  String movingLines(int count);
 }
 
 class _AppLocalizationsDelegate

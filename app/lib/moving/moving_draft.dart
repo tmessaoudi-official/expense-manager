@@ -116,8 +116,8 @@ final class MovingDraft {
   final Map<FormerTextKey, MovingTarget> _proposedTexts;
   final MovingChoices choices;
 
-  /// What was proposed with a tick that the user took away: a newer backup
-  /// does not tick it again.
+  /// What the user said against a proposal, such as a tick taken away: a newer
+  /// backup does not tick it again.
   final Set<String> _refused;
 
   MovingDraft _with(MovingChoices choices, [Set<String>? refused]) =>
@@ -151,7 +151,8 @@ final class MovingDraft {
           if (isHere(key, value)) key: value,
       },
       texts: {
-        ..._proposedTexts,
+        for (final MapEntry(:key, :value) in _proposedTexts.entries)
+          if (!no.contains(_textOf(key))) key: value,
         for (final MapEntry(:key, :value) in said.texts.entries)
           if (isHere(key.use, value)) key: value,
       },
@@ -161,19 +162,14 @@ final class MovingDraft {
           ? null
           : () => proposeHabits(reading),
     );
-    final draft = _with(firm, no);
     final rows = {for (final one in reading.payments) one.row.id};
-    return draft._with(
+    final there = {for (final one in file.ledger.repeats) one.id};
+    return _with(
       firm.copyWith(
-        gifts: {
-          for (final one in said.gifts)
-            if (rows.contains(one)) one,
-          for (final one in draft.gifts)
-            if (one.isSure && !no.contains(_gift(one.payment.row.id)))
-              one.payment.row.id,
-        },
+        gifts: said.gifts.intersection(rows),
+        repeats: said.repeats.intersection(there),
         events: [
-          for (final one in draft.events)
+          for (final one in events)
             if (_saidOf(one, said.events) case final before?)
               (
                 name: before.name,
@@ -182,19 +178,36 @@ final class MovingDraft {
                 last: one.last,
                 rowIds: {...one.rowIds},
               )
-            else if (one.isSure && !no.contains(_event(one)))
+            else if (one.isSure && _events(one).intersection(no).isEmpty)
               _chosen(one),
         ],
-        repeats: {
-          for (final one in draft.repeats)
-            if (one.fault == null &&
-                (said.repeats.contains(one.repeat.id) ||
-                    !one.isHere && !no.contains(_repeat(one.repeat.id))))
-              one.repeat.id,
-        },
       ),
-    );
+      no,
+    )._ticking();
   }
+
+  /// What is surely so now is ticked, unless the user took its tick away. It is
+  /// done after each answer that these rest on: the same answers make the same
+  /// draft when the file is picked again.
+  MovingDraft _ticking() => _with(
+    choices.copyWith(
+      gifts: {
+        ...choices.gifts,
+        for (final one in gifts)
+          if (one.isSure && !_refused.contains(_gift(one.payment.row.id)))
+            one.payment.row.id,
+      },
+      repeats: {
+        for (final one in repeats)
+          if (one.fault == null &&
+              (one.isHere
+                  ? _refused.contains(_twice(one.repeat.id))
+                  : choices.repeats.contains(one.repeat.id) ||
+                        !_refused.contains(_repeat(one.repeat.id))))
+            one.repeat.id,
+      },
+    ),
+  );
 
   /// Each account goes to one that is here under the same name.
   Map<String, String> _accountsFrom(
@@ -245,11 +258,20 @@ final class MovingDraft {
   static const _habits = 'habits';
   static String _gift(String id) => 'gift:$id';
   static String _repeat(String id) => 'repeat:$id';
-  static String _account(String id) => 'account:$id';
-  static String _event(EventProposal one) => 'event:${one.name}';
 
-  Set<String> _refusing(String what, {required bool isOn}) =>
-      isOn ? _refused.difference({what}) : {..._refused, what};
+  /// The user wants it although one like it is here.
+  static String _twice(String id) => 'twice:$id';
+  static String _account(String id) => 'account:$id';
+  static String _textOf(FormerTextKey one) =>
+      'text:${jsonEncode([one.use.categoryId, one.use.isIncome, one.text])}';
+
+  /// By its rows: its name changes when another of its kind comes.
+  static Set<String> _events(EventProposal one) => {
+    for (final id in one.rowIds) 'event:$id',
+  };
+
+  Set<String> _refusing(Set<String> what, {required bool isOn}) =>
+      isOn ? _refused.difference(what) : {..._refused, ...what};
 
   /// What is kept of it in the settings, to be found again with the file.
   String toAnswers() => jsonEncode({
@@ -408,10 +430,7 @@ final class MovingDraft {
   late final List<RepeatProposal> repeats = proposeRepeats(
     file.ledger,
     reading,
-    isLoan: (one) => _mover.ofUse((
-      categoryId: one.categoryId,
-      isIncome: one.kind == .income,
-    ), choices) is ToLoans,
+    isLoan: (one) => _mover.ofRepeat(one, choices) is ToLoans,
     isHere: (one, amount) => ground.series.any(
       (here) =>
           here.terms.accountId == choices.accounts[one.accountId] &&
@@ -445,11 +464,12 @@ final class MovingDraft {
         old: ?here,
       },
     ),
-    _refusing(_account(old), isOn: here != null),
-  );
+    _refusing({_account(old)}, isOn: here != null),
+  )._ticking();
 
   MovingDraft withTarget(FormerUse use, MovingTarget target) =>
-      _with(choices.copyWith(targets: {...choices.targets, use: target}));
+      _with(choices.copyWith(targets: {...choices.targets, use: target}))
+          ._ticking();
 
   /// What is to be looked at is as it should be.
   MovingDraft withAllSeen() => _with(
@@ -466,12 +486,14 @@ final class MovingDraft {
   MovingDraft withText(FormerTextKey text, MovingTarget? target) => _with(
     choices.copyWith(
       texts: {
-        ...choices.texts,
-        // Said, so that what was proposed does not come back.
-        text: target ?? _mover.ofUse(text.use, choices),
+        for (final MapEntry(:key, :value) in choices.texts.entries)
+          if (key != text) key: value,
+        text: ?target,
       },
     ),
-  );
+    // What was proposed for it does not come back.
+    _refusing({_textOf(text)}, isOn: target != null),
+  )._ticking();
 
   MovingDraft withOwed(String person, {required bool isOwed}) => _with(
     choices.copyWith(
@@ -519,7 +541,7 @@ final class MovingDraft {
 
   MovingDraft withGift(String rowId, {required bool isOn}) => _with(
     choices.copyWith(gifts: _ticked(choices.gifts, {rowId}, isOn: isOn)),
-    _refusing(_gift(rowId), isOn: isOn),
+    _refusing({_gift(rowId)}, isOn: isOn),
   );
 
   /// With a [name] when it is not the one of the file.
@@ -542,7 +564,7 @@ final class MovingDraft {
           ),
       ],
     ),
-    _refusing(_event(one), isOn: isOn),
+    _refusing(_events(one), isOn: isOn),
   );
 
   MovingDraft withTakenOut(Iterable<String> rowIds, {required bool isOn}) =>
@@ -554,12 +576,21 @@ final class MovingDraft {
 
   MovingDraft withRepeat(String id, {required bool isOn}) => _with(
     choices.copyWith(repeats: _ticked(choices.repeats, {id}, isOn: isOn)),
-    _refusing(_repeat(id), isOn: isOn),
+    isOn
+        ? {
+            ..._refused.difference({_repeat(id)}),
+            if (repeats.any((one) => one.repeat.id == id && one.isHere))
+              _twice(id),
+          }
+        : {
+            ..._refused.difference({_twice(id)}),
+            _repeat(id),
+          },
   );
 
   MovingDraft withHabits(Day? since) => _with(
     choices.copyWith(habitsSince: () => since),
-    _refusing(_habits, isOn: since != null),
+    _refusing({_habits}, isOn: since != null),
   );
 
   /// What the account [old] really holds. Null when it holds what its rows

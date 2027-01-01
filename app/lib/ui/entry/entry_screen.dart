@@ -1849,17 +1849,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ? null
               : () => openPage(context, SeriesScreen(of.id)),
         )
-      else if (form.kind != EntryKind.loan && !isSeriesUnread(ref))
+      else if (form.kind != EntryKind.loan &&
+          // A correction of a balance does not come back.
+          !(entry is Payment && entry.isUnexplained) &&
+          !isSeriesUnread(ref))
         IconButton(
           tooltip: context.texts.seriesRepeat,
           icon: const Icon(Icons.event_repeat_outlined),
           onPressed: isSaving ? null : () => _repeat(entry),
         ),
-    IconButton(
-      tooltip: context.texts.duplicate,
-      icon: const Icon(Icons.copy_outlined),
-      onPressed: isSaving ? null : () => _duplicate(form),
-    ),
+    // Nobody corrects a balance twice, and only an import does it.
+    if (!form.isCorrection)
+      IconButton(
+        tooltip: context.texts.duplicate,
+        icon: const Icon(Icons.copy_outlined),
+        onPressed: isSaving ? null : () => _duplicate(form),
+      ),
     IconButton(
       tooltip: context.texts.delete,
       icon: const Icon(Icons.delete_outline),

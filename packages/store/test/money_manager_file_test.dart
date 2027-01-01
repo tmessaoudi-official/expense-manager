@@ -86,12 +86,36 @@ void main() {
       [
         ('a', 'Courant', 'EUR', 'current', false),
         ('b', 'Poche', 'TND', 'cash', true),
-        ('c', 'Livret', '', 'other', false),
+        ('c', 'Livret', '', 'savings', false),
       ],
     );
     expect(found.categories.first.parentId, isNull);
     expect(found.categories.last.parentId, '1');
   });
+
+  test('no two rows share an identifier, whatever the file says', () async {
+    final found = await read((file) {
+      for (final uid in ['r', 'r', 'r#1', null, null]) {
+        _insert(file, uid: uid);
+      }
+    });
+    expect({for (final one in found.rows) one.id}, hasLength(5));
+  });
+
+  test(
+    'a row that is neither there nor deleted is told, not dropped',
+    () async {
+      final found = await read((file) {
+        _insert(file, uid: 'there');
+        _insert(file, uid: 'gone', deleted: 1);
+        _insert(file, uid: 'odd', deleted: 2);
+      });
+      expect(
+        {for (final one in found.rows) one.id: one.kind},
+        {'there': FormerKind.expense, 'odd': null},
+      );
+    },
+  );
 
   test('a row keeps what it says', () async {
     final found = await read(
@@ -236,6 +260,22 @@ void main() {
             ..execute('DROP TABLE ASSETGROUP')
             ..execute(
               'CREATE TABLE ASSETGROUP (uid TEXT, TYPE INTEGER AS (1) VIRTUAL)',
+            ),
+        ),
+        refused(.other),
+      );
+    });
+
+    test('a view that a table of the file calls a table', () async {
+      await expectLater(
+        read(
+          (file) => file
+            ..execute('ALTER TABLE ZCATEGORY RENAME TO Z')
+            ..execute('CREATE VIEW ZCATEGORY AS SELECT * FROM Z')
+            ..execute('CREATE TABLE pragma_table_list (schema, name, type, wr)')
+            ..execute(
+              'INSERT INTO pragma_table_list '
+              "SELECT 'main', name, 'table', 0 FROM sqlite_schema",
             ),
         ),
         refused(.other),

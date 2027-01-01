@@ -6,6 +6,7 @@ import 'package:store/testing.dart';
 
 import '../ledger_fixture.dart';
 import '../phone.dart';
+import '../reminders/bills.dart';
 import 'former.dart';
 
 /// What the import of another app proposes, and what is left of the user's
@@ -82,6 +83,122 @@ void main() {
       later.choices.targets[(categoryId: 'garden', isIncome: false)],
       const ToNewCategory('Jardin'),
     );
+  });
+
+  test(
+    'what becomes a loan brings its gifts at once, not the next time the file '
+    'is opened',
+    () async {
+      final draft = (await draftOf(
+        store,
+        formerFile(
+          more: const [
+            FormerRow(
+              id: 'x1',
+              kind: .expense,
+              day: '2024-08-01',
+              accountId: 'bank',
+              amount: '40',
+              categoryId: 'garden',
+              text: 'cadeau',
+            ),
+          ],
+        ),
+      )).withTarget((categoryId: 'garden', isIncome: false), const ToLoans());
+      expect(draft.choices.gifts, contains('x1'));
+      await store.settings.write(
+        .movingAnswers,
+        draft.toAnswers(),
+        now: testNow.toUtc(),
+      );
+      final later = await draftOf(store);
+      expect(
+        later.choices.gifts.difference({'x1'}),
+        draft.choices.gifts.difference({'x1'}),
+      );
+    },
+  );
+
+  test('one that was refused stays so when a second trip comes', () async {
+    final first = await draftOf(store);
+    final said = first.withEvent(first.events.single, isOn: false);
+    await store.settings.write(
+      .movingAnswers,
+      said.toAnswers(),
+      now: testNow.toUtc(),
+    );
+    final later = await draftOf(
+      store,
+      formerFile(
+        sha256: 'def',
+        more: [
+          for (final (at, day) in const [
+            '2025-06-01', '2025-06-02', '2025-06-03', //
+          ].indexed)
+            FormerRow(
+              id: 'y$at',
+              kind: .expense,
+              day: day,
+              accountId: 'bank',
+              amount: '40',
+              categoryId: 'trip',
+            ),
+        ],
+      ),
+    );
+    expect(later.events, hasLength(2));
+    expect(later.choices.events.single.first, Day(2025, 6, 1));
+  });
+
+  test('a text that follows its category follows it when it changes', () async {
+    const use = (categoryId: 'garden', isIncome: false);
+    final text = (use: use, text: formerKey('graines'));
+    final draft = (await draftOf(store))
+        .withText(text, const ToLoans())
+        .withText(text, null)
+        .withTarget(use, const ToNewCategory('Jardin'));
+    MovingTarget target(MovingDraft draft) =>
+        draft.textsOf(use).firstWhere((one) => one.key == text.text).target;
+    expect(target(draft), const ToNewCategory('Jardin'));
+    expect(target(await again(draft)), const ToNewCategory('Jardin'));
+  });
+
+  test(
+    'a bill that is here is ticked once its account is another one',
+    () async {
+      final bank = (await store.accounts.all()).firstWhere(
+        (one) => one.name == 'Compte courant',
+      );
+      await remindedBill(
+        store,
+        bank.id!,
+        Day(2027, 1, 2),
+        payee: 'Loyer',
+        price: Money(64000, Currency.of('EUR')),
+      );
+      final draft = await draftOf(store);
+      expect(draft.repeats.first.isHere, isTrue);
+      expect(draft.choices.repeats, isEmpty);
+      // Wanted all the same, it stays.
+      final twice = draft.withRepeat('rent', isOn: true);
+      expect((await again(twice)).choices.repeats, {'rent'});
+      final apart = draft.withAccount('bank', null);
+      expect(apart.choices.repeats, {'rent'});
+      expect((await again(apart)).choices.repeats, {'rent'});
+      final back = apart.withAccount('bank', draft.choices.accounts['bank']);
+      expect(back.choices.repeats, isEmpty);
+    },
+  );
+
+  test('what comes back and is lent is no bill', () async {
+    final draft = await draftOf(store);
+    final rent = draft.repeats.first.repeat;
+    final lent = draft.withText((
+      use: (categoryId: rent.categoryId, isIncome: false),
+      text: formerKey(rent.text),
+    ), const ToLoans());
+    expect(lent.repeats.first.fault, RepeatFault.loan);
+    expect(lent.plan.repeats, isEmpty);
   });
 
   test('what an account holds was true of that backup only', () async {

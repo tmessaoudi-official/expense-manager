@@ -60,6 +60,7 @@ void main() {
       'exportCsv',
       'exportJson',
       'hijriDate',
+      'movingSpan',
       'hijriMonthOf',
       'hijriArabic1',
       'hijriArabic2',
