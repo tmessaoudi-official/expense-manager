@@ -177,7 +177,10 @@ String _cut(String line) =>
 const _widest = 200;
 
 /// ">> EPICERIE" is the title of a shelf, and keeps its mark.
-final _noise = RegExp(r'^(?!\W*>>)[^\p{L}\p{N}€.,-]+', unicode: true);
+final _noise = RegExp(
+  r'^(?!\W*>>)(?!\|\d([./-])\d{1,2}\1\d)[^\p{L}\p{N}€.,-]+',
+  unicode: true,
+);
 final _spaces = RegExp(r'\s+');
 
 /// A minus that was drawn, or read, as another dash.
@@ -482,8 +485,8 @@ final class _Reading {
   static const _milli = 1000; // not money: a quantity in thousandths
 
   /// "A 1X LAIT 1,50" over "A 5,50% ...": the letter of the tax stands before
-  /// each name. One that begins most names and heads a tax is such a letter, and
-  /// so is one that begins three when a number of pieces follows it somewhere.
+  /// each name. One that begins most names and heads a tax is such a letter,
+  /// and so is one that begins three when a number of pieces follows it in one.
   /// "M PROPRE" and three "T SHIRT" keep their own.
   void _dropCodes() {
     final end = lines.indexWhere(
@@ -510,11 +513,32 @@ final class _Reading {
             counted.contains(code) && all.where((it) => it == code).length > 2)
           code,
     };
-    if (all.where(codes.contains).length * 2 <= things.length) return;
-    for (final line in things) {
-      if (!codes.contains(_codeOf(line))) continue;
+    final coded = [
+      for (final line in things)
+        if (codes.contains(_codeOf(line))) line,
+    ];
+    if (coded.length * 2 <= things.length) return;
+    // "T SHIRT 10,00 T": the letter stands after the price.
+    final after = coded.where(
+      (line) => codes.contains(_codeAfter.firstMatch(line.words)?[1]),
+    );
+    if (after.length * 2 > coded.length) return;
+    // What was taken off one is told under the total, by the same name.
+    final told = [
+      if (end >= 0)
+        for (final line in lines.skip(end + 1))
+          if ((line.kind == _Kind.item || line.kind == _Kind.other) &&
+              codes.contains(_codeOf(line)))
+            line,
+    ];
+    for (final line in [...coded, ...told]) {
       if (line.name case final name?) {
-        line.name = name.replaceFirst(_letterFirst, '');
+        final plain = name
+            .replaceFirst(_letterFirst, '')
+            .replaceFirst(_wornOne, '1X ');
+        line
+          ..name = plain
+          ..quantityMilli ??= _quantityIn(plain);
       } else {
         line.plain = _read(
           line.text
@@ -534,6 +558,7 @@ final class _Reading {
   static final _codeBeforeCount = RegExp(
     r'^([A-Z])\s(?:\d{1,2}\s?[X×]|[1IL|]\s?[%Y]|[ILT|]\s?X)\s+[A-Z]{2}',
   );
+  static final _codeAfter = RegExp(r'\d\s?(?:€|EUR)?\s([A-Z])$');
   static final _letterFirst = RegExp(r'^\p{L}\s+', unicode: true);
 
   /// "1X" before a name, when it was misread: "IX", "1%", "TX".
@@ -1007,7 +1032,7 @@ final class _Reading {
       final own = _namesakes(rows, unread, _labelOf(line));
       final some = own.isNotEmpty || under == null || under.amount != null
           ? own
-          : _namesakes(rows, unread, under.text);
+          : _namesakes(rows, unread, (under.plain ?? under).text);
       final off = -line.amount!.abs();
       if (some.isEmpty || (_leftOf(some) + off).isNegative) continue;
       final parts = off.split(some.length);
@@ -1108,7 +1133,10 @@ final class _Reading {
 
   /// "2 x 1,50", "0,350 kg x 12,90".
   static int? _quantity(_Line line) {
-    final text = (line.plain ?? line).text;
+    return _quantityIn((line.plain ?? line).text);
+  }
+
+  static int? _quantityIn(String text) {
     final match = _times.firstMatch(text) ?? _timesName.firstMatch(text);
     if (match == null) return null;
     final whole = int.parse(match[1]!);
@@ -1155,7 +1183,9 @@ final class _Reading {
   /// The words before the amounts, or between them: "2 x 1,50 PAIN 3,00".
   static String _labelOf(_Line of) {
     final line = of.plain ?? of;
-    if (line.name case final name?) return name.trim();
+    if (line.name case final name?) {
+      return name.trim().replaceFirst(_timesName, '');
+    }
     if (_timesName.firstMatch(line.text) case final match?) {
       final sum = line.amounts.where((it) => it.start >= match.end).firstOrNull;
       return line.text
@@ -1457,7 +1487,6 @@ final class _Reading {
       final isNews =
           _isPartly(line) ||
           line.holds(besideTotal) ||
-          _isVersion(line) ||
           line.holds(const {'SOLDE'}) && line.holds(accountWords) ||
           // Whether a reward was won or used is told by what was paid, and so
           // is the part that meal vouchers paid.
@@ -1472,16 +1501,18 @@ final class _Reading {
     });
   }
 
-  /// "TillSoft version Store-Pos :8.27Z": the program of the till. A tip beside
-  /// it, or an amount before it, is none of its.
-  static bool _isVersion(_Line line) {
+  /// "TillSoft version Store-Pos :8.27Z": the program of the till. Its number
+  /// is the first after the word, with a point, and nothing else in that line
+  /// is its. Where a tip is named, it may be the tip.
+  static bool _isVersion(_Line line, _Printed one) {
     final match = _version.firstMatch(line.text);
-    return match != null &&
-        !line.holds(tipWords) &&
-        line.amounts.every((it) => it.start > match.end);
+    return match != null && one.start == match.end && !line.holds(tipWords);
   }
 
-  static final _version = RegExp(r'\bversion\b', caseSensitive: false);
+  static final _version = RegExp(
+    r'\bversion\b\D*(?=\d+\.\d)',
+    caseSensitive: false,
+  );
 
   /// "1 5,00 1,00 6,00": the price without tax, the tax and the price, under a
   /// head that names them.
@@ -1516,7 +1547,8 @@ final class _Reading {
   /// Every amount of a line, wherever it stands: "50 €" too.
   Iterable<Money> _allIn(_Line line) => [
     for (final one in line.amounts)
-      if (!_perUnit.hasMatch(line.text.substring(one.end)) &&
+      if (!_isVersion(line, one) &&
+          !_perUnit.hasMatch(line.text.substring(one.end)) &&
           !_measure.hasMatch(line.text.substring(one.end)))
         one.amount,
     for (final match in _round.allMatches(line.text))
@@ -1844,7 +1876,7 @@ final class _Reading {
         final isYearFirst = first.length == 4;
         if (isYearFirst ? last.length != 2 : last.length == 3) continue;
         // "t4/12/2026": a figure was read as a letter, and the day is another.
-        // "O4" is 04.
+        // "O4" is 04, and "Le4" is the 4th.
         if (first.length == 1 &&
             _letterBefore.hasMatch(match.input.substring(0, match.start))) {
           continue;
@@ -1863,7 +1895,7 @@ final class _Reading {
     return null;
   }
 
-  static final _letterBefore = RegExp(r'(?:[A-NP-Z]|[A-Z]O)$');
+  static final _letterBefore = RegExp(r'(?:(?<![A-Z])[A-NP-Z]|[A-Z]O|\|)$');
 
   /// "31/DEC/26", "31 DECEMBRE 2026".
   static String _inFigures(String words) => words.replaceAllMapped(
