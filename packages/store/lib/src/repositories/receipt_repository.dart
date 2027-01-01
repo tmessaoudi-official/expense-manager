@@ -70,13 +70,39 @@ final class KeptReceipt {
   final DateTime begunAt;
 }
 
+/// The line is a part of the entry: what it cost is corrected there. Nothing
+/// was written.
+final class LineInEntry implements Exception {
+  const new();
+
+  @override
+  String toString() => 'LineInEntry';
+}
+
 /// A line that was printed, and the category it was moved to.
 typedef KeptLine = ({
+  /// The name the user gave it, or else the one that was read.
   String label,
+
+  /// The name as it was read, without and with what cannot be one.
+  String read,
+  String printed,
   Money amount,
+
+  /// What was read, when the user said another amount.
+  Money? amountRead,
   int? quantityMilli,
+
+  /// What is counted, and the price of one: null once the amount is another.
+  ReceiptUnit? unit,
+  Decimal? unitPrice,
   String? categoryId,
 });
+
+const ItemSaid _nothingSaid = (name: null, amount: null);
+
+/// What the user said of a line that prints this, and was read as that.
+typedef _Said = ({String printed, Money read, ItemSaid said});
 
 /// The receipts that were photographed (`CAP-007`, `CAP-011`). A draft holds
 /// the photo and what was read of it, so that it outlives the app; the entry is
@@ -132,7 +158,9 @@ final class ReceiptRepository {
       });
 
   /// Keeps the [lines] that a reader gave for the draft [id], and the [draft]
-  /// that was made of them, in place of those of an earlier try.
+  /// that was made of them, in place of those of an earlier try. What the user
+  /// said of a line stays with the one that prints the same: its name, and its
+  /// amount when the same was read.
   Future<void> keepRead(
     String id, {
     required List<String> lines,
@@ -170,9 +198,12 @@ final class ReceiptRepository {
         updatedAt: Value(change.at),
       ),
     );
+    final said = await _saidOf(row);
     await _dropLines(id, change);
     await _db.batch((batch) {
       for (final (order, item) in draft.items.indexed) {
+        final own = _takeSaid(said, item);
+        final amount = own?.amount;
         batch.insert(
           _lines,
           ReceiptLineRow(
@@ -182,9 +213,17 @@ final class ReceiptRepository {
             updatedAt: change.at,
             receiptId: id,
             sortOrder: order,
-            labelRaw: item.label,
+            labelRaw: item.printed,
+            label: item.label == item.printed ? null : item.label,
+            labelSaid: own?.name,
             quantityMilli: item.quantityMilli,
-            amountMinor: item.amount.minor,
+            amountMinor: (amount ?? item.amount).minor,
+            amountReadMinor: amount == null ? null : item.amount.minor,
+            unit: switch (item.unit) {
+              final unit? => ReceiptLineUnit.values[unit.index],
+              null => null,
+            },
+            unitPrice: item.unitPrice?.toString(),
             kind: item.amount.isNegative
                 ? ReceiptLineKind.discount
                 : ReceiptLineKind.item,
@@ -193,6 +232,159 @@ final class ReceiptRepository {
       }
     });
   });
+
+  /// What the user said of the lines of [receipt], in their order.
+  Future<List<_Said>> _saidOf(ReceiptRow receipt) async => [
+    if (receipt.currency case final code?)
+      for (final row in await _linesIn(receipt.id))
+        (
+          printed: row.labelRaw,
+          read: Money(
+            row.amountReadMinor ?? row.amountMinor,
+            Currency.of(code),
+          ),
+          said: (
+            name: row.labelSaid,
+            amount: row.amountReadMinor == null
+                ? null
+                : Money(row.amountMinor, Currency.of(code)),
+          ),
+        ),
+  ];
+
+  /// The first of [some] that prints what [item] does, which is then taken:
+  /// the next line of that name has its own.
+  static ItemSaid? _takeSaid(List<_Said> some, ReceiptItem item) {
+    final at = some.indexWhere((one) => one.printed == item.printed);
+    if (at < 0) return null;
+    final (printed: _, :read, :said) = some.removeAt(at);
+    return read == item.amount ? said : (name: said.name, amount: null);
+  }
+
+  Future<List<ReceiptLineRow>> _linesIn(String id) =>
+      (_db.select(_lines)
+            ..where((row) => row.receiptId.equals(id) & row.deletedAt.isNull())
+            ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]))
+          .get();
+
+  /// What the user said of the lines of [id], each by its order.
+  Future<Map<int, ItemSaid>> saidOf(String id) => _db.transaction(() async {
+    final receipt = await (_db.select(
+      _receipts,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+    return {
+      if (receipt != null)
+        for (final (order, one) in (await _saidOf(receipt)).indexed)
+          if (one.said != _nothingSaid) order: one.said,
+    };
+  });
+
+  /// Keeps what the user [said] of the line of that [order], in place of what
+  /// they said before: a draft or not. Throws [LineInEntry], and writes
+  /// nothing, where the entry holds what it cost.
+  Future<void> say(String id, int order, ItemSaid said, Change change) =>
+      _db.transaction(() async {
+        final receipt =
+            await (_db.select(_receipts)
+                  ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
+                .getSingleOrNull();
+        final row = (await _linesIn(id))
+            .where((row) => row.sortOrder == order)
+            .firstOrNull;
+        if (receipt == null || row == null) throw const ReceiptGone();
+        final read = row.amountReadMinor ?? row.amountMinor;
+        final amount = said.amount?.minor ?? read;
+        if (amount != row.amountMinor && row.categoryId != null) {
+          throw const LineInEntry();
+        }
+        await (_db.update(
+          _lines,
+        )..where((line) => line.id.equals(row.id))).write(
+          ReceiptLineTableCompanion(
+            labelSaid: Value(said.name),
+            amountMinor: Value(amount),
+            amountReadMinor: Value(amount == read ? null : read),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
+  /// The names that the user gave to lines that print one of [printed], on
+  /// earlier receipts of the payee [payeeId]. The last one said wins.
+  Future<Map<String, String>> namesAt(
+    String payeeId,
+    Iterable<String> printed,
+  ) async {
+    final entries = _db.transactionTable;
+    final query =
+        _db.select(_lines).join([
+            innerJoin(
+              _receipts,
+              _receipts.id.equalsExp(_lines.receiptId) &
+                  _receipts.deletedAt.isNull() &
+                  _receipts.state.equalsValue(ReceiptState.saved),
+              useColumns: false,
+            ),
+            innerJoin(
+              entries,
+              entries.id.equalsExp(_receipts.transactionId) &
+                  entries.deletedAt.isNull() &
+                  entries.payeeId.equals(payeeId),
+              useColumns: false,
+            ),
+          ])
+          ..where(_lines.deletedAt.isNull() & _lines.labelSaid.isNotNull())
+          ..orderBy([OrderingTerm.asc(_lines.updatedAt)]);
+    final known = {
+      for (final result in await query.get())
+        printedKey(result.readTable(_lines).labelRaw): result
+            .readTable(_lines)
+            .labelSaid!,
+    };
+    return {for (final one in printed) one: ?known[printedKey(one)]};
+  }
+
+  /// The payee of the shop that prints [keys], as the user named it on an
+  /// earlier receipt (`ENG-025` rule 18).
+  Future<String?> payeeOf(List<ShopKey> keys, {required bool isNamed}) =>
+      _db.transaction(() async {
+        if (keys.isEmpty) return null;
+        const digits =
+            "instr(replace(replace(replace(replace(r.text_raw, ' ', ''), "
+            "char(160), ''), '.', ''), '-', ''), ?)";
+        final rows = await _db
+            .customSelect(
+              'SELECT r.text_raw, r.payee_text, p.id, '
+              'p.display_name AS name '
+              'FROM receipt r '
+              'JOIN "transaction" t ON t.id = r.transaction_id '
+              'AND t.deleted_at IS NULL '
+              'JOIN payee p ON p.id = t.payee_id AND p.deleted_at IS NULL '
+              "WHERE r.state = 'saved' AND r.deleted_at IS NULL AND ("
+              "${List.filled(keys.length, '$digits > 0').join(' OR ')}) "
+              'ORDER BY r.created_at DESC, r.id DESC',
+              variables: [
+                // "+33 4 67" and "04 67" are one telephone.
+                for (final key in keys)
+                  Variable(
+                    key.kind == ShopKeyKind.phone && key.digits.startsWith('0')
+                        ? key.digits.substring(1)
+                        : key.digits,
+                  ),
+              ],
+              readsFrom: {_receipts, _db.transactionTable, _db.payeeTable},
+            )
+            .get();
+        return shopSaidBefore(keys, [
+          for (final row in rows)
+            (
+              keys: shopKeysOf(row.read<String>('text_raw').split('\n')),
+              read: row.read<String?>('payee_text'),
+              payeeId: row.read<String>('id'),
+              payee: row.read<String>('name'),
+            ),
+        ], isNamed: isNamed);
+      });
 
   Future<void> _dropLines(String id, Change change) =>
       (_db.update(_lines)..where(
@@ -248,15 +440,29 @@ final class ReceiptRepository {
     )..where((row) => row.id.equals(id))).getSingleOrNull();
     if (receipt?.currency case final code?) {
       final currency = Currency.of(code);
-      final query = _db.select(_lines)
-        ..where((row) => row.receiptId.equals(id) & row.deletedAt.isNull())
-        ..orderBy([(row) => OrderingTerm(expression: row.sortOrder)]);
       return [
-        for (final row in await query.get())
+        for (final row in await _linesIn(id))
           (
-            label: row.labelRaw,
+            label: row.labelSaid ?? row.label ?? row.labelRaw,
+            read: row.label ?? row.labelRaw,
+            printed: row.labelRaw,
             amount: Money(row.amountMinor, currency),
+            amountRead: switch (row.amountReadMinor) {
+              final minor? => Money(minor, currency),
+              null => null,
+            },
             quantityMilli: row.quantityMilli,
+            unit: switch (row.unit) {
+              final unit? when row.amountReadMinor == null =>
+                ReceiptUnit.values[unit.index],
+              _ => null,
+            },
+            unitPrice: switch (row.unitPrice) {
+              final price? when row.amountReadMinor == null => Decimal.parse(
+                price,
+              ),
+              _ => null,
+            },
             categoryId: row.categoryId,
           ),
       ];
@@ -363,6 +569,7 @@ final class ReceiptRepository {
             ),
           );
     }
+    await _nameLines(id, entry.id!, change);
     return await _bind(
       row,
       entry,
@@ -371,6 +578,35 @@ final class ReceiptRepository {
       day: day ?? row.receiptDate ?? entry.day,
     );
   });
+
+  /// Gives the lines that the user said nothing of the names they gave at the
+  /// same shop before: those that were shown.
+  Future<void> _nameLines(String id, String entryId, Change change) async {
+    final entry = await (_db.select(
+      _db.transactionTable,
+    )..where((row) => row.id.equals(entryId))).getSingle();
+    final payeeId = entry.payeeId;
+    if (payeeId == null) return;
+    final lines = [
+      for (final line in await _linesIn(id))
+        if (line.labelSaid == null) line,
+    ];
+    final names = await namesAt(payeeId, [
+      for (final one in lines) one.labelRaw,
+    ]);
+    for (final line in lines) {
+      if (names[line.labelRaw] case final name?) {
+        await (_db.update(
+          _lines,
+        )..where((row) => row.id.equals(line.id))).write(
+          ReceiptLineTableCompanion(
+            labelSaid: Value(name),
+            updatedAt: Value(change.at),
+          ),
+        );
+      }
+    }
+  }
 
   /// Throws the draft [id] away, and gives its photo to delete. Does nothing
   /// when it is no draft any more.

@@ -89,6 +89,7 @@ export 'src/receipts/receipt.dart';
 export 'src/receipts/receipt_before.dart';
 export 'src/receipts/receipt_match.dart';
 export 'src/receipts/receipt_names.dart' show repairedName;
+export 'src/receipts/receipt_said.dart';
 export 'src/receipts/receipt_shop.dart'
     show ShopKey, ShopKeyKind, looksLikeName, shopKeysOf;
 export 'src/reminders/reminder_plan.dart';

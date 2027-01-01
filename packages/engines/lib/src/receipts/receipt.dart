@@ -145,22 +145,28 @@ final class ReceiptDraft {
   final int unread;
 
   /// The same one, of the payee that its shop is known by.
-  ReceiptDraft ofPayee(String id) => ReceiptDraft._(
-    currency: currency,
-    isCurrencyPrinted: isCurrencyPrinted,
-    payeeId: id,
-    shop: shop,
-    shopKeys: shopKeys,
-    day: day,
-    total: total,
-    isAmbiguous: isAmbiguous,
-    proof: proof,
-    stampDuty: stampDuty,
-    vat: vat,
-    payments: payments,
-    items: items,
-    unread: unread,
-  );
+  ReceiptDraft ofPayee(String id) => _with(payeeId: id);
+
+  /// The same one, its [items] as the user put them right.
+  ReceiptDraft withItems(List<ReceiptItem> items) => _with(items: items);
+
+  ReceiptDraft _with({String? payeeId, List<ReceiptItem>? items}) =>
+      ReceiptDraft._(
+        currency: currency,
+        isCurrencyPrinted: isCurrencyPrinted,
+        payeeId: payeeId ?? this.payeeId,
+        shop: shop,
+        shopKeys: shopKeys,
+        day: day,
+        total: total,
+        isAmbiguous: isAmbiguous,
+        proof: proof,
+        stampDuty: stampDuty,
+        vat: vat,
+        payments: payments,
+        items: items ?? this.items,
+        unread: unread,
+      );
 }
 
 /// Whether it was paid in cash: "ESPECES", of which a reader may have misread
