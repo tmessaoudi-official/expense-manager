@@ -206,7 +206,9 @@ FROM last l LEFT JOIN (
     t.date = c.counted_on AND t.created_at > c.created_at
       AND t.created_at < ?2 AS is_open
   FROM last c JOIN "transaction" t ON t.account_id = c.account_id
-  WHERE t.deleted_at IS NULL AND (t.date <= c.counted_on OR EXISTS (
+  WHERE t.deleted_at IS NULL AND (t.date <= c.counted_on
+      -- It says no more than what follows, and spares reading every count.
+      OR t.created_at < c.created_at AND EXISTS (
       SELECT 1 FROM cash_count o
       WHERE o.account_id = c.account_id AND o.deleted_at IS NULL
         AND o.counted_on >= t.date AND o.counted_on <= ?1
