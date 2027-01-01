@@ -7388,4 +7388,259 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loanGiftMany => 'They cannot all be gifts. Untick at least one.';
+
+  @override
+  String get eventsTitle => 'Events';
+
+  @override
+  String get eventsOpenHelp => 'A trip, a party, a move: what each one costs';
+
+  @override
+  String get eventsEmpty => 'No event yet';
+
+  @override
+  String get eventsHelp =>
+      'An event keeps the expenses of a trip, a party or a move together, and says what it cost. It is proposed for the new expenses of its dates.';
+
+  @override
+  String get eventsNow => 'Going on';
+
+  @override
+  String get eventsAhead => 'To come';
+
+  @override
+  String get eventsOver => 'Over';
+
+  @override
+  String get eventNew => 'New event';
+
+  @override
+  String get eventChange => 'Change the event';
+
+  @override
+  String get eventDelete => 'Delete the event';
+
+  @override
+  String get eventDeleted => 'Event deleted. Its expenses stay.';
+
+  @override
+  String get eventSaved => 'Event saved';
+
+  @override
+  String get eventGone => 'This event is not here any more';
+
+  @override
+  String get eventTrip => 'Trip';
+
+  @override
+  String get eventParty => 'Party';
+
+  @override
+  String get eventMove => 'Move';
+
+  @override
+  String get eventOther => 'Other';
+
+  @override
+  String get eventName => 'Name';
+
+  @override
+  String get gapEventName => 'Give the event a name';
+
+  @override
+  String get eventFirst => 'First day';
+
+  @override
+  String get gapEventFirst => 'Choose the first day';
+
+  @override
+  String get eventLast => 'Last day';
+
+  @override
+  String get gapEventLast => 'Choose the last day';
+
+  @override
+  String get eventCurrency => 'Currency of the total';
+
+  @override
+  String get eventPlanned => 'Planned amount';
+
+  @override
+  String get eventPlannedNone => 'None';
+
+  @override
+  String get eventPlannedHelp =>
+      'It is optional. It is not set aside: what you can spend takes no account of it.';
+
+  @override
+  String get eventPropose => 'Propose it for the expenses of its dates';
+
+  @override
+  String get eventProposeHelp =>
+      'Turn it off for a party or a move during which everyday shopping goes on.';
+
+  @override
+  String eventDay(int day, int days) {
+    return 'Day $day of $days';
+  }
+
+  @override
+  String eventOf(String planned) {
+    return 'out of $planned planned';
+  }
+
+  @override
+  String get eventSpent => 'Spent';
+
+  @override
+  String get eventSpentAbout => 'Spent, about';
+
+  @override
+  String eventAbove(String amount) {
+    return '$amount more than planned';
+  }
+
+  @override
+  String eventLeftPerDay(String left, String perDay, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$left left, which is $perDay a day for $days days',
+      one: '$left left for the last day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventComing(String amount) {
+    return 'Still to come: $amount';
+  }
+
+  @override
+  String get tickAll => 'Tick all';
+
+  @override
+  String get untickAll => 'Untick all';
+
+  @override
+  String get eventPaid => 'Paid in';
+
+  @override
+  String eventRate(String rate) {
+    return 'at $rate';
+  }
+
+  @override
+  String get eventRates => 'at several rates';
+
+  @override
+  String get eventWhere => 'Where it went';
+
+  @override
+  String get eventExpenses => 'Its expenses';
+
+  @override
+  String get eventNoExpense => 'No expense in this event';
+
+  @override
+  String get eventOutOfUsual => 'Leave out of what is usual';
+
+  @override
+  String get eventOutOfUsualHelp =>
+      'Its expenses count apart, without changing their own mark.';
+
+  @override
+  String get eventAgain => 'Do a similar one again';
+
+  @override
+  String eventLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses of these dates are in no event',
+      one: '1 expense of these dates is in no event',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventLeftOutHelp => 'Choose the ones to add';
+
+  @override
+  String get eventGather => 'Add expenses';
+
+  @override
+  String eventGatherHelp(String name) {
+    return 'Tick what is a part of “$name”.';
+  }
+
+  @override
+  String get eventIsOfIt => 'Is a part of the event';
+
+  @override
+  String eventAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count expenses',
+      one: 'Add 1 expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gapEventExpense => 'Tick at least one expense';
+
+  @override
+  String eventGathered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses added',
+      one: '1 expense added',
+      zero: 'Nothing changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventNoneLeftOut =>
+      'Every expense of these dates is in an event already';
+
+  @override
+  String get eventIn => 'Event';
+
+  @override
+  String get eventProposed =>
+      'Proposed because the date is in the event. Touch the cross to remove it.';
+
+  @override
+  String get insightsStays => 'A stay to keep together';
+
+  @override
+  String get insightsStaysHelp =>
+      'Expenses close to each other in another currency than yours, which could be an event.';
+
+  @override
+  String insightStay(String currency, String day, int count) {
+    return 'You have been paying in $currency since $day: $count expenses. Keep them together as an event?';
+  }
+
+  @override
+  String insightStayOver(
+    String currency,
+    String first,
+    String last,
+    int count,
+  ) {
+    return 'You paid in $currency from $first to $last: $count expenses. Keep them together as an event?';
+  }
+
+  @override
+  String get insightStayAction => 'Make the event';
+
+  @override
+  String saveInEvent(String name) {
+    return 'in “$name”';
+  }
 }

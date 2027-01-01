@@ -229,6 +229,30 @@ final Map<String, _Case> _cases = {
       plannedEndOn: isEnough ? Day(2026, 12, 28) : null,
     ),
   ),
+  'INS-017': _case((ledger, {required isEnough}) async {
+    for (var day = 20; day < 40; day++) {
+      await ledger.pay(testDay.addDays(-day), 1200 + day, 'Primeur $day');
+    }
+    final tunis = await ledger.account('Tunis', .current, currency: _tnd);
+    for (final (age, minor) in [
+      (4, 8500),
+      (3, 12000),
+      (2, 43700),
+      (1, 9000),
+      if (isEnough) (0, 15000),
+    ]) {
+      final day = testDay.addDays(-age);
+      await ledger.store.entries.save([
+        Payment(
+          accountId: tunis,
+          day: day,
+          amount: Money(-minor, _tnd),
+          splits: [Split(amount: Money(-minor, _tnd))],
+          payee: 'Café $age',
+        ),
+      ], testChange(on: day));
+    }
+  }),
   'SUG-003': _case((ledger, {required isEnough}) async {
     if (isEnough) await ledger.pay(Day(2026, 11, 10), 1599, 'Ciné+');
     await ledger.pay(Day(2026, 12, 10), 1799, 'Ciné+');
@@ -332,6 +356,7 @@ String? _itemOf(Insight insight) => switch (insight) {
   SubscriptionsInsight() => 'INS-009',
   UncategorisedInsight() => 'INS-011',
   UncountedInsight() => 'INS-011 cash',
+  StayInsight() => 'INS-017',
   // `SAV-004`: the proof of a saving says it, and has its own tests.
   BackInsight() => null,
 };

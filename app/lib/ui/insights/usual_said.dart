@@ -22,7 +22,7 @@ class UsualSaidView extends ConsumerWidget {
     final entry = this.entry;
     if (entry is! Payment ||
         !entry.amount.isNegative ||
-        entry.isOccasional ||
+        entry.isOutOfUsual ||
         isHistory(entry.day, recordedOn: ref.watch(todayProvider)) ||
         ref.watch(quietKindsProvider).contains(InsightKind.unusual)) {
       return const SizedBox.shrink();

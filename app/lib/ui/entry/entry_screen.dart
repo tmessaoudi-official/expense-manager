@@ -4,6 +4,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
+import 'package:expense_manager/ledger/events.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/loans.dart';
 import 'package:expense_manager/ledger/moved.dart';
@@ -29,6 +30,8 @@ import 'package:expense_manager/ui/entry/repayment.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:expense_manager/ui/entry/which_card.dart';
 import 'package:expense_manager/ui/entry/why.dart';
+import 'package:expense_manager/ui/events/event_picker.dart';
+import 'package:expense_manager/ui/events/event_words.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/hijri.dart';
@@ -204,6 +207,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         !form.fee.isEmpty ||
         form.isExpectedBack ||
         form.isOccasional ||
+        // A new one has it above.
+        (form.saved?.id != null && form.event != null) ||
         form.method.isNotEmpty;
     if (form.currency != null) _askRates();
   }
@@ -572,7 +577,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// Saves what nothing else of the entry depends on: no statement and no count
   /// is asked about.
-  Future<void> _saveSaid(EntryForm form, ({bool mark, bool card}) said) async {
+  Future<void> _saveSaid(
+    EntryForm form,
+    ({bool mark, bool card, bool event}) said,
+  ) async {
     final messenger = undoMessenger(context);
     final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
     final id = form.saved!.id!;
@@ -586,6 +594,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         if (said.card) {
           await store.cards.answer(id, change(), isByCard: form.isByCard);
         }
+        if (said.event) await store.events.put({id: form.event?.id}, change());
       }),
     );
     if (isSaved) withdrawUndo(messenger, id);
@@ -620,7 +629,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final awaited = _awaited(form);
     // Before the category is agreed to: a mark says nothing of it.
     final only = form.onlySaid;
-    if ((only.mark || only.card) &&
+    if ((only.mark || only.card || only.event) &&
         awaited == null &&
         _review == null &&
         widget.after == null) {
@@ -995,7 +1004,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     // From the start, and not only while the amounts add up: the line follows
     // each key, and a save knows what it crosses.
     final limits = ref.watch(runningLimitsProvider).value;
-    if (form == null || all == null || categories == null) {
+    // None is proposed once they cannot be read.
+    final heldEvents = ref.watch(eventsProvider);
+    if (form == null ||
+        all == null ||
+        categories == null ||
+        (heldEvents.isLoading && !heldEvents.hasValue)) {
       return Scaffold(
         appBar: AppBar(leading: const CloseButton()),
         body: heldAccounts.hasError || heldCategories.hasError
@@ -1035,6 +1049,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         (form.isEmpty || !known.containsKey(form.accountId))) {
       current = current.withAccount(accounts.values.first);
     }
+    final today = ref.watch(todayProvider);
+    final events = heldEvents.value;
+    if (events != null) {
+      current = withEventOf(
+        current,
+        events: events,
+        proposed: _proposedEvent(current, events, current.day ?? today),
+      );
+    }
     _form = current;
     final account = known[current.accountId]!;
     // The keyboard can close and leave the field as it was.
@@ -1043,7 +1066,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _noteFocus.hasFocus ||
             _methodFocus.hasFocus) &&
         MediaQuery.viewInsetsOf(context).bottom > 0;
-    final today = ref.watch(todayProvider);
     final day = current.day ?? today;
     final to = known[current.toAccountId];
     final isExchange =
@@ -1299,6 +1321,21 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           cards: cards,
           isShared: ways != null,
         ),
+        if (_isNew && current.isForSomeone)
+          if (current.event case final event?) ...[
+            const SizedBox(height: 8),
+            Chips(children: [_eventChip(event, events ?? const [], day: day)]),
+            if (!current.isEventSaid)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  texts.eventProposed,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
         if (card case (:final isByCard, isAsked: true, isRead: _)) ...[
           FormTitle(texts.cardAsk),
           Chips(
@@ -1424,11 +1461,16 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   : () => writes,
             )
           : null,
-      also: switch (card == null ? null : writes) {
-        true => texts.saveByCard,
-        false => texts.saveNotByCard,
-        null => null,
-      },
+      also: [
+        ?switch (card == null ? null : writes) {
+          true => texts.saveByCard,
+          false => texts.saveNotByCard,
+          null => null,
+        },
+        // One that the user picked is known.
+        if (_isNew && current.isForSomeone && !current.isEventSaid)
+          if (current.event case final event?) texts.saveInEvent(event.name),
+      ].join(' · '),
       label: switch (gap) {
         null => waits,
         FormGap.amount => texts.gapAmount,
@@ -2096,6 +2138,61 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (_form!.currency != null) _askRates();
   }
 
+  /// What a new expense of [day] is a part of, as far as the app can tell
+  /// (`LED-021` acceptance 3). Null too while the series are read.
+  InEvent? _proposedEvent(EntryForm form, List<Event> events, Day day) {
+    if (!_isNew ||
+        !form.isForSomeone ||
+        widget.settles != null ||
+        widget.after != null) {
+      return null;
+    }
+    final found = eventOn(day, events.where((one) => one.facts.isProposed));
+    if (found == null) return null;
+    final series = ref.watch(seriesProvider).value;
+    if (series == null) return null;
+    final name = foldName(form.payee);
+    final payeeId = (ref.watch(payeesProvider).value ?? const [])
+        .where((payee) => foldName(payee.name) == name)
+        .firstOrNull
+        ?.id;
+    return mayPaySeries(series, payeeId: payeeId, day: day)
+        ? null
+        : found.inEntry;
+  }
+
+  /// The event the expense is in. A touch picks another one.
+  Widget _eventChip(InEvent event, List<Event> events, {required Day day}) {
+    final kind = events
+        .where((one) => one.id == event.id)
+        .firstOrNull
+        ?.facts
+        .kind;
+    return InputChip(
+      avatar: Icon(lookOf(kind ?? .other).icon, size: 18),
+      label: ChipText(event.name),
+      deleteButtonTooltipMessage: context.texts.removeTag(event.name),
+      onDeleted: () =>
+          _change(_form!.copyWith(event: () => null, isEventSaid: true)),
+      onPressed: () => _pickEvent(events, day: day, selected: event.id),
+    );
+  }
+
+  Future<void> _pickEvent(
+    List<Event> events, {
+    required Day day,
+    String? selected,
+  }) async {
+    final picked = await pickEvent(
+      context,
+      events: events,
+      day: day,
+      selected: selected,
+    );
+    if (picked == null) return;
+    _change(_form!.copyWith(event: () => picked.inEntry, isEventSaid: true));
+  }
+
   /// The account, the other account of a transfer, and the day.
   Widget _where(
     BuildContext context,
@@ -2558,6 +2655,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final currency = form.currencyOn(account);
     final fee = form.fee.money(account.currency);
     final place = Place.of(form.country ?? account.country);
+    final events = ref.watch(eventsProvider).value ?? const <Event>[];
+    final today = ref.watch(todayProvider);
+    final day = form.day ?? today;
     final toReview = FilterChip(
       avatar: const Icon(Icons.flag_outlined, size: 18),
       showCheckmark: false,
@@ -2669,6 +2769,15 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 onSelected: (isOn) =>
                     _change(_form!.copyWith(isOccasional: isOn)),
               ),
+              if (form.event case final event?) ...[
+                // That of a new one is above.
+                if (!_isNew) _eventChip(event, events, day: day),
+              ] else if (events.isNotEmpty)
+                ActionChip(
+                  avatar: const Icon(Icons.luggage_outlined, size: 18),
+                  label: ChipText(texts.eventIn),
+                  onPressed: () => _pickEvent(events, day: day),
+                ),
             ],
             for (final tag in form.tags)
               InputChip(

@@ -7,6 +7,7 @@ import 'package:store/src/repositories/card_use_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/event_repository.dart';
 import 'package:store/src/repositories/expiry_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/guess_repository.dart';
@@ -49,6 +50,7 @@ final class Store {
   late final GuessRepository guesses = GuessRepository(_db);
   late final TagRepository tags = TagRepository(_db);
   late final PeopleRepository people = PeopleRepository(_db);
+  late final EventRepository events = EventRepository(_db);
   late final ExpiryRepository expiries = ExpiryRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
   late final LoanRepository loans = LoanRepository(_db);

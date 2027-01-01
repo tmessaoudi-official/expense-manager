@@ -65,7 +65,7 @@ final class InsightRepository {
       '(SELECT id FROM (SELECT b.id, count(*) FILTER (WHERE '
       'b.amount_minor <> 0 AND NOT EXISTS (SELECT 1 FROM "transaction" r '
       'WHERE r.repays_transaction_id = b.id)'
-      '${isWithout ? ' AND b.is_occasional = 0' : ''}) '
+      '${isWithout ? ' AND NOT ${isOccasional('b')}' : ''}) '
       'OVER (PARTITION BY b.payee_id, b.currency '
       'ORDER BY b.date DESC, b.created_at DESC, b.id DESC '
       'ROWS UNBOUNDED PRECEDING) AS place FROM "transaction" b '
@@ -121,7 +121,8 @@ final class InsightRepository {
     final rows = await _db
         .customSelect(
           'SELECT t.id, t.date, t.currency, t.amount_minor AS amount, '
-          't.payee_id, t.account_id, t.is_history, t.is_occasional '
+          't.payee_id, t.account_id, t.is_history, '
+          '${isOccasional('t')} AS is_occasional '
           'FROM "transaction" t WHERE t.household_id = ? '
           "AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} AND $which "
           'ORDER BY t.date, t.created_at, t.id',

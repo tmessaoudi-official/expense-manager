@@ -422,3 +422,10 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   currency: what was given, what came back, what is owed. What is owed can be settled, be owed still, or be said to have been a
   gift, which is then an expense. The names are those of "For whom". A loan and its return cancel each other when that
   is certain, and every entry stays, so that the user can check later. What is owed is never part of what the user has.
+
+### DCN-042 — Events, and a stay that is noticed
+- **Status:** Ruled
+- **Ruling:** 2026-12-31. A trip, a wedding, a move: an event has a name, its dates and, if wanted, a planned amount. A new expense of these dates is
+  proposed for it and can be left out; a planned bill never falls in it by itself. It says one total, what was paid in each currency,
+  what is left and how much that is for each day. When the user pays in another currency for some days, the app
+  notices it and offers the event.

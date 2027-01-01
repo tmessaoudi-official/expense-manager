@@ -63,17 +63,18 @@ part 'database.g.dart';
     ReceiptLineTable,
     PaymentNameTable,
     LoanChangeTable,
+    EventTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 25;
+  static const newestVersion = 26;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -844,6 +845,24 @@ CREATE TABLE "loan_change" ("household_id" TEXT NOT NULL REFERENCES household (i
       await customStatement(
         'CREATE INDEX loan_change_person '
         'ON loan_change (household_id, person_id, currency)',
+      );
+    },
+    25: (_) async {
+      await customStatement(
+        '''
+CREATE TABLE "event" ("household_id" TEXT NOT NULL REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, "name" TEXT NOT NULL, "kind" TEXT NOT NULL CHECK("kind" IN ('trip', 'party', 'move', 'other')), "first_day" TEXT NOT NULL CHECK("first_day" LIKE '____-__-__'), "last_day" TEXT NOT NULL CHECK("last_day" LIKE '____-__-__'), "currency" TEXT NOT NULL REFERENCES currency (code), "planned_minor" INTEGER NULL CHECK("planned_minor" > 0), "is_out_of_usual" INTEGER NOT NULL DEFAULT 1 CHECK ("is_out_of_usual" IN (0, 1)), "is_proposed" INTEGER NOT NULL DEFAULT 1 CHECK ("is_proposed" IN (0, 1)), PRIMARY KEY ("id"), CHECK (last_day >= first_day)) STRICT''',
+      );
+      await customStatement(
+        'CREATE INDEX event_first_day ON event (household_id, first_day)',
+      );
+      await customStatement(
+        'ALTER TABLE "transaction" '
+        'ADD COLUMN "event_id" TEXT NULL REFERENCES event (id)',
+      );
+      await customStatement(
+        'CREATE INDEX transaction_event '
+        'ON "transaction" (event_id) '
+        'WHERE event_id IS NOT NULL',
       );
     },
   };

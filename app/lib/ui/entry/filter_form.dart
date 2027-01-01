@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/events.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/ui/entry/period_chips.dart';
@@ -80,6 +81,14 @@ List<({String words, EntryFilter without})> filterWords(
             if (one.id == id) texts.forName(one.name),
         ].join(),
         without: filter.copyWith(personId: () => null),
+      ),
+    if (filter.eventId case final id?)
+      (
+        words: [
+          for (final one in ref.watch(eventsProvider).value ?? <Event>[])
+            if (one.id == id) one.facts.name,
+        ].join(),
+        without: filter.copyWith(eventId: () => null),
       ),
     if (filter.tag case final tag?)
       (words: tag, without: filter.copyWith(tag: () => null)),
@@ -169,6 +178,7 @@ class _FilterFormState extends ConsumerState<FilterForm> {
     final texts = context.texts;
     final tags = ref.watch(tagNamesProvider).value ?? const [];
     final people = ref.watch(peopleProvider).value ?? const [];
+    final events = ref.watch(eventsProvider).value ?? const [];
     final accounts = ref.watch(accountsProvider).value ?? const [];
     // The one that is chosen is offered, even once nothing is in it.
     final currencies = {
@@ -208,6 +218,14 @@ class _FilterFormState extends ConsumerState<FilterForm> {
               {for (final one in people) one.id: one.name},
               _filter.personId,
               (id) => _filter.copyWith(personId: () => id),
+            ),
+          ],
+          if (events.isNotEmpty) ...[
+            FormTitle(texts.eventsTitle),
+            _choices(
+              {for (final one in events) one.id: one.facts.name},
+              _filter.eventId,
+              (id) => _filter.copyWith(eventId: () => id),
             ),
           ],
           if (tags.isNotEmpty) ...[

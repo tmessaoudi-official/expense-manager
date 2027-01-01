@@ -10,6 +10,7 @@ import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/backup/drive_screen.dart';
 import 'package:expense_manager/ui/budget/limits_card.dart';
+import 'package:expense_manager/ui/events/event_card.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
 import 'package:expense_manager/ui/foresight/safe_figure.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -73,6 +74,7 @@ class HomeView extends ConsumerWidget {
         const ToCheckCard(),
         const MissedCard(),
         const LimitsCard(),
+        const EventCard(),
         for (final pocket in pockets)
           Card.filled(
             margin: const EdgeInsets.only(bottom: 16),

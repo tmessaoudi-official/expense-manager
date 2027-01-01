@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/budgets.dart';
+import 'package:expense_manager/ledger/events.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/rates/rates.dart';
@@ -37,6 +38,9 @@ enum InsightKind {
 
   /// What a rate changed, and what conversions cost.
   currencies('currencies'),
+
+  /// A stay in another currency, which could be an event.
+  stays('stays'),
 
   /// What the figures do without.
   missing('missing');
@@ -253,6 +257,20 @@ final class UncountedInsight extends Insight {
   String get key => ['count', account.id, since].join('|');
 }
 
+/// Expenses in another currency, close to each other (`INS-017`).
+final class StayInsight extends Insight {
+  const new(this.stay);
+
+  final Stay stay;
+
+  @override
+  InsightKind get kind => .stays;
+
+  /// Another expense of it says nothing more.
+  @override
+  String get key => [kind.name, stay.currency, stay.first].join('|');
+}
+
 /// Something the user ended is charged again (`ENG-019` rule 3).
 final class BackInsight extends Insight {
   const new(this.of, this.endedOn);
@@ -388,9 +406,10 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
       final conversions = ref.watch(lastConversionsProvider);
       final uncategorised = ref.watch(uncategorisedProvider);
       final accounts = ref.watch(accountsProvider);
+      final stay = ref.watch(stayProvider);
       final parts = [
         settings, budget, odd, series, savings, //
-        conversions, uncategorised, accounts,
+        conversions, uncategorised, accounts, stay,
       ];
       for (final part in parts) {
         if (part.hasError) return AsyncError(part.error!, part.stackTrace!);
@@ -422,6 +441,7 @@ final Provider<AsyncValue<List<Insight>>> everyInsightProvider =
                 when !effect.on.paidBy!.isHistory &&
                     effect.on.paidBy!.day > today.addDays(-daysTold))
               RateInsight(of, effect),
+          if (stay.requireValue case final stay?) StayInsight(stay),
           ?conversionsOf(conversions.requireValue),
           if (uncategorised.requireValue case final count
               when count >= UncategorisedInsight.fewest)

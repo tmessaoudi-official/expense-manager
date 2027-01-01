@@ -19,6 +19,7 @@ final class EntryFilter {
     this.accountId,
     this.categoryId,
     this.personId,
+    this.eventId,
     this.tag,
     this.status,
     this.currency,
@@ -47,6 +48,9 @@ final class EntryFilter {
 
   /// Only the parts that were paid for this one (`LED-016`).
   final String? personId;
+
+  /// Only the expenses of this event (`LED-021`).
+  final String? eventId;
 
   final String? tag;
   final EntryStatus? status;
@@ -88,6 +92,7 @@ final class EntryFilter {
     String? Function()? accountId,
     String? Function()? categoryId,
     String? Function()? personId,
+    String? Function()? eventId,
     String? Function()? tag,
     EntryStatus? Function()? status,
     Currency? Function()? currency,
@@ -105,6 +110,7 @@ final class EntryFilter {
     accountId: accountId == null ? this.accountId : accountId(),
     categoryId: categoryId == null ? this.categoryId : categoryId(),
     personId: personId == null ? this.personId : personId(),
+    eventId: eventId == null ? this.eventId : eventId(),
     tag: tag == null ? this.tag : tag(),
     status: status == null ? this.status : status(),
     currency: currency == null ? this.currency : currency(),
@@ -119,7 +125,7 @@ final class EntryFilter {
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
 
   Object get _others => (
-    from, to, least, most, accountId, categoryId, personId, //
+    from, to, least, most, accountId, categoryId, personId, eventId, //
     tag, status, currency?.code, isAwaited, figure, line, ids?.join(' '), //
     isUncategorised, isToReview,
   );

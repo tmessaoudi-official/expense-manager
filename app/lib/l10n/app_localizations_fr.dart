@@ -7472,4 +7472,260 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get loanGiftMany =>
       'Ils ne peuvent pas être tous des cadeaux. Décochez-en au moins un.';
+
+  @override
+  String get eventsTitle => 'Événements';
+
+  @override
+  String get eventsOpenHelp =>
+      'Un voyage, une fête, un déménagement : ce que chacun coûte';
+
+  @override
+  String get eventsEmpty => 'Aucun événement';
+
+  @override
+  String get eventsHelp =>
+      'Un événement réunit les dépenses d’un voyage, d’une fête ou d’un déménagement, et dit ce qu’il a coûté. Il est proposé pour les nouvelles dépenses de ses dates.';
+
+  @override
+  String get eventsNow => 'En cours';
+
+  @override
+  String get eventsAhead => 'À venir';
+
+  @override
+  String get eventsOver => 'Terminés';
+
+  @override
+  String get eventNew => 'Nouvel événement';
+
+  @override
+  String get eventChange => 'Modifier l’événement';
+
+  @override
+  String get eventDelete => 'Supprimer l’événement';
+
+  @override
+  String get eventDeleted => 'Événement supprimé. Ses dépenses restent.';
+
+  @override
+  String get eventSaved => 'Événement enregistré';
+
+  @override
+  String get eventGone => 'Cet événement n’est plus là';
+
+  @override
+  String get eventTrip => 'Voyage';
+
+  @override
+  String get eventParty => 'Fête';
+
+  @override
+  String get eventMove => 'Déménagement';
+
+  @override
+  String get eventOther => 'Autre';
+
+  @override
+  String get eventName => 'Nom';
+
+  @override
+  String get gapEventName => 'Donnez un nom à l’événement';
+
+  @override
+  String get eventFirst => 'Premier jour';
+
+  @override
+  String get gapEventFirst => 'Choisissez le premier jour';
+
+  @override
+  String get eventLast => 'Dernier jour';
+
+  @override
+  String get gapEventLast => 'Choisissez le dernier jour';
+
+  @override
+  String get eventCurrency => 'Devise du total';
+
+  @override
+  String get eventPlanned => 'Montant prévu';
+
+  @override
+  String get eventPlannedNone => 'Aucun';
+
+  @override
+  String get eventPlannedHelp =>
+      'Il est facultatif. Il n’est pas mis de côté : ce que vous pouvez dépenser n’en tient pas compte.';
+
+  @override
+  String get eventPropose => 'Le proposer pour les dépenses de ses dates';
+
+  @override
+  String get eventProposeHelp =>
+      'À couper pour une fête ou un déménagement où les courses de tous les jours continuent.';
+
+  @override
+  String eventDay(int day, int days) {
+    return 'Jour $day sur $days';
+  }
+
+  @override
+  String eventOf(String planned) {
+    return 'sur $planned prévus';
+  }
+
+  @override
+  String get eventSpent => 'Dépensé';
+
+  @override
+  String get eventSpentAbout => 'Dépensé, environ';
+
+  @override
+  String eventAbove(String amount) {
+    return '$amount de plus que prévu';
+  }
+
+  @override
+  String eventLeftPerDay(String left, String perDay, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Reste $left, soit $perDay par jour pendant $days jours',
+      one: 'Reste $left pour le dernier jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventComing(String amount) {
+    return 'À venir : $amount';
+  }
+
+  @override
+  String get tickAll => 'Tout cocher';
+
+  @override
+  String get untickAll => 'Tout décocher';
+
+  @override
+  String get eventPaid => 'Payé en';
+
+  @override
+  String eventRate(String rate) {
+    return 'à $rate';
+  }
+
+  @override
+  String get eventRates => 'à plusieurs taux';
+
+  @override
+  String get eventWhere => 'Où c’est parti';
+
+  @override
+  String get eventExpenses => 'Ses dépenses';
+
+  @override
+  String get eventNoExpense => 'Aucune dépense dans cet événement';
+
+  @override
+  String get eventOutOfUsual => 'Laisser hors des dépenses habituelles';
+
+  @override
+  String get eventOutOfUsualHelp =>
+      'Ses dépenses comptent à part, sans que leur marque change.';
+
+  @override
+  String get eventAgain => 'Refaire un événement semblable';
+
+  @override
+  String eventLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dépenses de ces dates ne sont dans aucun événement',
+      one: '1 dépense de ces dates n’est dans aucun événement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventLeftOutHelp => 'Choisir celles à ajouter';
+
+  @override
+  String get eventGather => 'Ajouter des dépenses';
+
+  @override
+  String eventGatherHelp(String name) {
+    return 'Cochez ce qui fait partie de « $name ».';
+  }
+
+  @override
+  String get eventIsOfIt => 'Fait partie de l’événement';
+
+  @override
+  String eventAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ajouter $count dépenses',
+      one: 'Ajouter 1 dépense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gapEventExpense => 'Cochez au moins une dépense';
+
+  @override
+  String eventGathered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dépenses ajoutées',
+      one: '1 dépense ajoutée',
+      zero: 'Rien n’a changé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventNoneLeftOut =>
+      'Toutes les dépenses de ces dates sont déjà dans un événement';
+
+  @override
+  String get eventIn => 'Événement';
+
+  @override
+  String get eventProposed =>
+      'Proposé car la date est dans l’événement. Touchez la croix pour l’enlever.';
+
+  @override
+  String get insightsStays => 'Un séjour à réunir';
+
+  @override
+  String get insightsStaysHelp =>
+      'Des dépenses rapprochées dans une autre devise que la vôtre, qui pourraient former un événement.';
+
+  @override
+  String insightStay(String currency, String day, int count) {
+    return 'Vous payez en $currency depuis le $day : $count dépenses. Les réunir dans un événement ?';
+  }
+
+  @override
+  String insightStayOver(
+    String currency,
+    String first,
+    String last,
+    int count,
+  ) {
+    return 'Vous avez payé en $currency du $first au $last : $count dépenses. Les réunir dans un événement ?';
+  }
+
+  @override
+  String get insightStayAction => 'Créer l’événement';
+
+  @override
+  String saveInEvent(String name) {
+    return 'dans « $name »';
+  }
 }

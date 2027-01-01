@@ -17,6 +17,8 @@ final class Parted {
     this._sides,
     this._words,
     this._conversions,
+    this._persons,
+    this._events,
     this._held,
     this._at,
   );
@@ -26,6 +28,11 @@ final class Parted {
   /// The note and the tags that each had as a transfer.
   final Map<String, ({String? note, Set<String> tags})> _words;
   final List<String> _conversions;
+
+  /// For whom the parts of each were paid, and the event each was in: one that
+  /// is money in since its transfer was turned round loses them.
+  final Map<String, String> _persons;
+  final Map<String, String> _events;
 
   /// What each already had that a transfer has no place for.
   final Set<(String, int)> _held;
@@ -68,6 +75,7 @@ final class TransferRepository {
     _db.occurrenceTable,
     _db.seriesTable,
     _db.seriesTermsTable,
+    _db.eventTable,
   };
 
   /// The engine chooses. Here only what can be of use to it is read.
@@ -284,6 +292,16 @@ final class TransferRepository {
     final words = {
       for (final side in sides.keys) side: await _db.wordsOf(side),
     };
+    final parts =
+        await (_db.select(_db.transactionSplitTable)..where(
+              (part) =>
+                  part.transactionId.isIn(sides.keys) &
+                  part.personId.isNotNull(),
+            ))
+            .get();
+    final inEvents = await (_db.select(
+      _rows,
+    )..where((row) => row.id.isIn(sides.keys) & row.eventId.isNotNull())).get();
     await _db.partRows(sides.keys.toSet(), change, isUndo: isUndo);
     if (!isUndo) {
       final row = await (_db.select(
@@ -298,6 +316,8 @@ final class TransferRepository {
       sides,
       words,
       [for (final row in conversions) row.id],
+      {for (final part in parts) part.id: part.personId!},
+      {for (final row in inEvents) row.id: row.eventId!},
       await _heldBy(sides.keys),
       change.at,
     );
@@ -325,53 +345,69 @@ final class TransferRepository {
 
   /// Undoes a [part]. False, and nothing is done, when one of the two was
   /// changed since, or got what a transfer has no place for.
-  Future<bool> joinAgain(Parted parted, Change change) =>
-      _db.transaction(() async {
-        final (sides, at) = (parted._sides, parted._at);
-        final rows =
-            await (_db.select(_rows)..where(
-                  (row) =>
-                      row.id.isIn(sides.keys) &
-                      row.deletedAt.isNull() &
-                      row.transferPeerId.isNull() &
-                      row.updatedAt.equals(at.millisecondsSinceEpoch),
-                ))
-                .get();
-        final now = await _heldBy(sides.keys);
-        if (rows.length != sides.length || !parted._held.containsAll(now)) {
-          return false;
-        }
-        for (final MapEntry(key: side, value: peer) in sides.entries) {
-          final merge =
-              (await (_db.select(_db.importMergeTable)..where(
-                        (row) =>
-                            row.transactionId.equals(side) &
-                            row.deletedAt.equals(at.millisecondsSinceEpoch),
-                      ))
-                      .get())
-                  .singleWhere((merge) => peerJoinedBy(merge) == peer);
-          await (_db.update(
-            _db.importMergeTable,
-          )..where((row) => row.id.equals(merge.id))).write(
-            ImportMergeTableCompanion(
-              deletedAt: const Value(null),
-              updatedAt: Value(change.at),
-            ),
-          );
-          await _db.putPartsAside(side, change);
-          await _db.setPeer(side, peer, change);
-          final (:note, :tags) = parted._words[side]!;
-          await _db.writeWords(side, note, tags, change);
-        }
+  Future<bool> joinAgain(Parted parted, Change change) => _db.transaction(
+    () async {
+      final (sides, at) = (parted._sides, parted._at);
+      final rows =
+          await (_db.select(_rows)..where(
+                (row) =>
+                    row.id.isIn(sides.keys) &
+                    row.deletedAt.isNull() &
+                    row.transferPeerId.isNull() &
+                    row.updatedAt.equals(at.millisecondsSinceEpoch),
+              ))
+              .get();
+      final now = await _heldBy(sides.keys);
+      if (rows.length != sides.length || !parted._held.containsAll(now)) {
+        return false;
+      }
+      for (final MapEntry(key: side, value: peer) in sides.entries) {
+        final merge =
+            (await (_db.select(_db.importMergeTable)..where(
+                      (row) =>
+                          row.transactionId.equals(side) &
+                          row.deletedAt.equals(at.millisecondsSinceEpoch),
+                    ))
+                    .get())
+                .singleWhere((merge) => peerJoinedBy(merge) == peer);
         await (_db.update(
-          _db.conversionTable,
-        )..where((row) => row.id.isIn(parted._conversions))).write(
-          ConversionTableCompanion(
+          _db.importMergeTable,
+        )..where((row) => row.id.equals(merge.id))).write(
+          ImportMergeTableCompanion(
             deletedAt: const Value(null),
             updatedAt: Value(change.at),
           ),
         );
-        await _forget(sides.keys.toSet(), change);
-        return true;
-      });
+        await _db.putPartsAside(side, change);
+        await _db.setPeer(side, peer, change);
+        final (:note, :tags) = parted._words[side]!;
+        await _db.writeWords(side, note, tags, change);
+      }
+      for (final MapEntry(key: id, value: person) in parted._persons.entries) {
+        await (_db.update(
+          _db.transactionSplitTable,
+        )..where((part) => part.id.equals(id) & part.personId.isNull())).write(
+          TransactionSplitTableCompanion(
+            personId: Value(person),
+            updatedAt: Value(change.at),
+          ),
+        );
+      }
+      for (final MapEntry(key: id, value: event) in parted._events.entries) {
+        await (_db.update(_rows)..where((row) => row.id.equals(id))).write(
+          TransactionTableCompanion(eventId: Value(event)),
+        );
+      }
+      await (_db.update(
+        _db.conversionTable,
+      )..where((row) => row.id.isIn(parted._conversions))).write(
+        ConversionTableCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(change.at),
+        ),
+      );
+      await _forget(sides.keys.toSet(), change);
+      return true;
+    },
+  );
 }

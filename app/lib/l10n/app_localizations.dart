@@ -11229,6 +11229,390 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ils ne peuvent pas être tous des cadeaux. Décochez-en au moins un.'**
   String get loanGiftMany;
+
+  /// Title of the page with trips, parties and moves, and of the filter by one of them
+  ///
+  /// In fr, this message translates to:
+  /// **'Événements'**
+  String get eventsTitle;
+
+  /// Under the way to the page of the events
+  ///
+  /// In fr, this message translates to:
+  /// **'Un voyage, une fête, un déménagement : ce que chacun coûte'**
+  String get eventsOpenHelp;
+
+  /// The page of the events when there is none
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun événement'**
+  String get eventsEmpty;
+
+  /// What an event is for, when there is none
+  ///
+  /// In fr, this message translates to:
+  /// **'Un événement réunit les dépenses d’un voyage, d’une fête ou d’un déménagement, et dit ce qu’il a coûté. Il est proposé pour les nouvelles dépenses de ses dates.'**
+  String get eventsHelp;
+
+  /// Title above the events that go on today
+  ///
+  /// In fr, this message translates to:
+  /// **'En cours'**
+  String get eventsNow;
+
+  /// Title above the events that start later
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get eventsAhead;
+
+  /// Title above the events that ended
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminés'**
+  String get eventsOver;
+
+  /// Button that opens the form of a new event, and its title
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel événement'**
+  String get eventNew;
+
+  /// Button that opens the form of an event, and its title
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l’événement'**
+  String get eventChange;
+
+  /// Button that deletes an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer l’événement'**
+  String get eventDelete;
+
+  /// Said after an event was deleted, with a way to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'Événement supprimé. Ses dépenses restent.'**
+  String get eventDeleted;
+
+  /// Said after an event was written or changed, with a way to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'Événement enregistré'**
+  String get eventSaved;
+
+  /// The page of an event that was deleted meanwhile
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet événement n’est plus là'**
+  String get eventGone;
+
+  /// A kind of event
+  ///
+  /// In fr, this message translates to:
+  /// **'Voyage'**
+  String get eventTrip;
+
+  /// A kind of event: a wedding, a birthday
+  ///
+  /// In fr, this message translates to:
+  /// **'Fête'**
+  String get eventParty;
+
+  /// A kind of event: moving house
+  ///
+  /// In fr, this message translates to:
+  /// **'Déménagement'**
+  String get eventMove;
+
+  /// A kind of event: none of the others
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get eventOther;
+
+  /// Label of the field with the name of an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get eventName;
+
+  /// On the button that saves an event, while its name is missing
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un nom à l’événement'**
+  String get gapEventName;
+
+  /// The day an event starts
+  ///
+  /// In fr, this message translates to:
+  /// **'Premier jour'**
+  String get eventFirst;
+
+  /// On the button that saves an event, while its first day is missing
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez le premier jour'**
+  String get gapEventFirst;
+
+  /// The day an event ends
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier jour'**
+  String get eventLast;
+
+  /// On the button that saves an event, while its last day is missing
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez le dernier jour'**
+  String get gapEventLast;
+
+  /// The currency the cost of an event is told in
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise du total'**
+  String get eventCurrency;
+
+  /// What the user means to spend on an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant prévu'**
+  String get eventPlanned;
+
+  /// No planned amount
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun'**
+  String get eventPlannedNone;
+
+  /// Under the planned amount of an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Il est facultatif. Il n’est pas mis de côté : ce que vous pouvez dépenser n’en tient pas compte.'**
+  String get eventPlannedHelp;
+
+  /// Switch in the form of an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Le proposer pour les dépenses de ses dates'**
+  String get eventPropose;
+
+  /// Under the switch that proposes an event for new expenses
+  ///
+  /// In fr, this message translates to:
+  /// **'À couper pour une fête ou un déménagement où les courses de tous les jours continuent.'**
+  String get eventProposeHelp;
+
+  /// How far an event is
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour {day} sur {days}'**
+  String eventDay(int day, int days);
+
+  /// After what an event cost: what was planned
+  ///
+  /// In fr, this message translates to:
+  /// **'sur {planned} prévus'**
+  String eventOf(String planned);
+
+  /// Above what an event cost so far
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé'**
+  String get eventSpent;
+
+  /// Above what an event cost so far, when a rate of it is a guess
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé, environ'**
+  String get eventSpentAbout;
+
+  /// An event cost more than what was planned
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} de plus que prévu'**
+  String eventAbove(String amount);
+
+  /// What is left of the planned amount of an event, and for each of its days that are left, today included
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =1{Reste {left} pour le dernier jour} other{Reste {left}, soit {perDay} par jour pendant {days} jours}}'**
+  String eventLeftPerDay(String left, String perDay, int days);
+
+  /// Expenses of an event that are dated later than today
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir : {amount}'**
+  String eventComing(String amount);
+
+  /// Button that ticks every line of a list
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout cocher'**
+  String get tickAll;
+
+  /// Button that takes every tick of a list away
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout décocher'**
+  String get untickAll;
+
+  /// Title above what was paid in each currency during an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé en'**
+  String get eventPaid;
+
+  /// The rate that a part of the cost of an event rests on
+  ///
+  /// In fr, this message translates to:
+  /// **'à {rate}'**
+  String eventRate(String rate);
+
+  /// The cost of an event rests on more than one rate
+  ///
+  /// In fr, this message translates to:
+  /// **'à plusieurs taux'**
+  String get eventRates;
+
+  /// Title above the categories of what an event cost
+  ///
+  /// In fr, this message translates to:
+  /// **'Où c’est parti'**
+  String get eventWhere;
+
+  /// Title above the expenses of an event; the list says how many
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses dépenses'**
+  String get eventExpenses;
+
+  /// The list of the expenses of an event when it has none
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune dépense dans cet événement'**
+  String get eventNoExpense;
+
+  /// Switch on the page of an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Laisser hors des dépenses habituelles'**
+  String get eventOutOfUsual;
+
+  /// Under the switch that leaves an event out of what is usual
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses dépenses comptent à part, sans que leur marque change.'**
+  String get eventOutOfUsualHelp;
+
+  /// Button that opens a new event filled like this one, without dates
+  ///
+  /// In fr, this message translates to:
+  /// **'Refaire un événement semblable'**
+  String get eventAgain;
+
+  /// On the page of an event: the expenses of its dates that could be added
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 dépense de ces dates n’est dans aucun événement} other{{count} dépenses de ces dates ne sont dans aucun événement}}'**
+  String eventLeftOut(int count);
+
+  /// Under the number of expenses that are in no event
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir celles à ajouter'**
+  String get eventLeftOutHelp;
+
+  /// Title of the page where the expenses of the dates of an event are ticked
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des dépenses'**
+  String get eventGather;
+
+  /// Above the expenses to tick
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez ce qui fait partie de « {name} ».'**
+  String eventGatherHelp(String name);
+
+  /// What the box of an expense says to a screen reader
+  ///
+  /// In fr, this message translates to:
+  /// **'Fait partie de l’événement'**
+  String get eventIsOfIt;
+
+  /// Button that puts the ticked expenses in an event
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ajouter 1 dépense} other{Ajouter {count} dépenses}}'**
+  String eventAdd(int count);
+
+  /// On the button that adds expenses to an event, while none is ticked
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez au moins une dépense'**
+  String get gapEventExpense;
+
+  /// Said after expenses were put in an event, with a way to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien n’a changé} =1{1 dépense ajoutée} other{{count} dépenses ajoutées}}'**
+  String eventGathered(int count);
+
+  /// The page where expenses are ticked, when there is none left
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les dépenses de ces dates sont déjà dans un événement'**
+  String get eventNoneLeftOut;
+
+  /// Button in the form of an expense that puts it in an event
+  ///
+  /// In fr, this message translates to:
+  /// **'Événement'**
+  String get eventIn;
+
+  /// Under the event that is proposed for a new expense
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposé car la date est dans l’événement. Touchez la croix pour l’enlever.'**
+  String get eventProposed;
+
+  /// Name of a kind of thing the app points out
+  ///
+  /// In fr, this message translates to:
+  /// **'Un séjour à réunir'**
+  String get insightsStays;
+
+  /// What that kind is about
+  ///
+  /// In fr, this message translates to:
+  /// **'Des dépenses rapprochées dans une autre devise que la vôtre, qui pourraient former un événement.'**
+  String get insightsStaysHelp;
+
+  /// A stay in another currency that goes on
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous payez en {currency} depuis le {day} : {count} dépenses. Les réunir dans un événement ?'**
+  String insightStay(String currency, String day, int count);
+
+  /// A stay in another currency that ended
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez payé en {currency} du {first} au {last} : {count} dépenses. Les réunir dans un événement ?'**
+  String insightStayOver(String currency, String first, String last, int count);
+
+  /// Button that opens the form of an event for a stay
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer l’événement'**
+  String get insightStayAction;
+
+  /// On the save button, under its word: the event that is proposed for the expense, which may be out of sight
+  ///
+  /// In fr, this message translates to:
+  /// **'dans « {name} »'**
+  String saveInEvent(String name);
 }
 
 class _AppLocalizationsDelegate

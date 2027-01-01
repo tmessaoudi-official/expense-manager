@@ -250,6 +250,7 @@ const _loans = <Object>[
   Icons.account_balance_outlined,
   (named: ['Prêts et emprunts', 'Lent and borrowed']),
 ];
+const Object _events = (named: ['Événements', 'Events']);
 const Object _loan = (named: ['Prêt', 'Loan']);
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
@@ -668,6 +669,32 @@ final List<ScreenUnderTest> _ledgerScreens = [
     _loan,
   ], ledger: fillPaidBack),
   _filled('no loan', _loans),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('events', [_plan, _events]),
+    ('an event that goes on', [_plan, _events, 'Tunis en famille']),
+    ('an event above its plan', [_plan, _events, 'Déménagement']),
+    ('an event to come', [_plan, _events, 'Mariage de Leïla']),
+    ('a new event', [_plan, _events, Icons.add]),
+    (
+      'an event to change',
+      [_plan, _events, 'Tunis en famille', Icons.edit_outlined],
+    ),
+    (
+      'expenses for an event',
+      [_plan, _events, 'Tunis en famille', Icons.playlist_add],
+    ),
+    ('home, an event that goes on', []),
+    ('an expense in an event', [_transactions, 'Hôtel Carthage']),
+    (
+      'events to pick',
+      [_transactions, 'Épicerie Barbès', Icons.luggage_outlined],
+    ),
+    ('a new expense in an event', [Icons.add, (key: '9')]),
+    ('events in the list', [_transactions]),
+  ])
+    _filled(name, path, ledger: fillEvents),
+  _filled('no event', [_plan, _events]),
+  _filled('insights, a stay', [_advice], ledger: fillStay),
   _filled('a first name', [Icons.add, Icons.person_outline]),
   _filled('what was paid for each, no name', _people),
   _filled('money to get back', [_transactions, 'Chez Nadia'], ledger: fillLent),

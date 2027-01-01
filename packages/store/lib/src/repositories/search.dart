@@ -157,11 +157,14 @@ GROUP BY currency ORDER BY currency""",
           // A loan has no payee: its person is who it is with.
           'OR ${isLoan('t')} AND t.id IN (SELECT s.transaction_id '
           'FROM transaction_split s WHERE s.deleted_at IS NULL '
-          'AND s.person_id IN (SELECT value FROM json_each(?))))',
+          'AND s.person_id IN (SELECT value FROM json_each(?))) '
+          'OR t.event_id IN (SELECT value FROM json_each(?)) '
+          'AND ${isInEvent('t')})',
           [
             Variable(word),
             Variable(await _payeesWith(word)),
             Variable(await _peopleWith(word)),
+            Variable(await _eventsWith(word)),
           ],
         ),
       if (filter.from case final day?)
@@ -194,6 +197,8 @@ GROUP BY currency ORDER BY currency""",
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...(await awaited()).keys])),
         ]),
+      if (filter.eventId case final id?)
+        _Condition('(t.event_id = ? AND ${isInEvent('t')})', [Variable(id)]),
       if (filter.isToReview) const _Condition('+t.is_to_review = 1'),
       if (filter.isUncategorised) ...[
         // What moves money, pays it back or is a fee needs none.
@@ -249,6 +254,14 @@ GROUP BY currency ORDER BY currency""",
       for (final row in await query.get())
         if (foldName(row.read(personTable.name)!).contains(word))
           row.read(personTable.id),
+    ]);
+  }
+
+  Future<String> _eventsWith(String word) async {
+    final query = select(eventTable)..where((row) => row.deletedAt.isNull());
+    return jsonEncode([
+      for (final row in await query.get())
+        if (foldName(row.name).contains(word)) row.id,
     ]);
   }
 

@@ -193,7 +193,12 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
             onDismissed: (_) {
               unawaited(_delete(entry));
             },
-            child: EntryTile(entry, accountId: widget.accountId),
+            child: EntryTile(
+              entry,
+              accountId: widget.accountId,
+              // The page of an event has its name already.
+              saysEvent: widget.filter.eventId == null,
+            ),
           ),
           final header => header as Widget,
         };
@@ -275,11 +280,15 @@ class EntryTile extends ConsumerWidget {
     this.accountId,
     this.box,
     this.first = const [],
+    this.saysEvent = true,
     this.onTap,
     super.key,
   });
 
   final Entry entry;
+
+  /// Whether the name of its event is written.
+  final bool saysEvent;
 
   /// Opens the entry when null.
   final VoidCallback? onTap;
@@ -373,6 +382,7 @@ class EntryTile extends ConsumerWidget {
               context.money(foreign.original.abs()),
             if (isWaiting) texts.unconverted,
             if (foreign?.status == FxStatus.estimated) texts.estimated,
+            if (saysEvent) ?entry.event?.name,
             if (entry.isOccasional) texts.occasional,
             if (entry.isToReview) texts.toReviewMark,
             if (ref.watch(withReceiptProvider).value?.contains(entry.id) ??

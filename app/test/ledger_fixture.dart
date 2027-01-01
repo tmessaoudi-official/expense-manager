@@ -467,6 +467,150 @@ Future<void> fillLoans(Store store) async {
   );
 }
 
+/// A trip that goes on, paid in two currencies, a wedding to come, and a move
+/// that cost more than what was planned.
+Future<void> fillEvents(Store store) async {
+  await fillLedger(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  await store.rates.keep([
+    DatedRate(
+      day: Day(2026, 12, 18),
+      rate: FxRate(
+        base: eur,
+        quote: tnd,
+        value: Decimal.parse('3.3353'),
+        day: Day(2026, 12, 18),
+        provider: FxProvider.bct,
+      ),
+    ),
+  ], testChange());
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  final categories = {
+    for (final category in await store.categories.watch().first)
+      ?category.nameKey: category.id!,
+  };
+  for (final (name, kind, first, last, planned, isProposed) in [
+    (
+      'Déménagement',
+      EventKind.move,
+      Day(2026, 12, 2),
+      Day(2026, 12, 4),
+      40000,
+      false,
+    ),
+    (
+      'Tunis en famille',
+      EventKind.trip,
+      Day(2026, 12, 19),
+      Day(2027, 1, 3),
+      90000,
+      true,
+    ),
+    (
+      'Mariage de Leïla',
+      EventKind.party,
+      Day(2027, 2, 12),
+      Day(2027, 2, 14),
+      null,
+      true,
+    ),
+  ]) {
+    await store.events.save((
+      name: name,
+      kind: kind,
+      first: first,
+      last: last,
+      currency: eur,
+      planned: planned == null ? null : Money(planned, eur),
+      isOutOfUsual: true,
+      isProposed: isProposed,
+    ), testChange());
+  }
+  final events = {
+    for (final event in await store.events.all())
+      event.facts.name: event.inEntry,
+  };
+  final (trip, move) = (events['Tunis en famille'], events['Déménagement']);
+  await store.entries.save([
+    for (final (day, payee, amount, category, event) in [
+      (
+        Day(2026, 12, 3),
+        'Location camion',
+        Money(-45400, eur),
+        'housing.repairs',
+        move,
+      ),
+      (
+        Day(2026, 12, 4),
+        'Vols vers Tunis',
+        Money(-21200, eur),
+        'leisure.travel',
+        trip,
+      ),
+      (
+        Day(2026, 12, 20),
+        'Hôtel Carthage',
+        Money(-310000, tnd),
+        'leisure.travel',
+        trip,
+      ),
+      (Day(2026, 12, 21), 'Taxi', Money(-25500, tnd), 'transport.taxi', trip),
+      (
+        Day(2026, 12, 28),
+        'Musée du Bardo',
+        Money(-39000, tnd),
+        'leisure.outings',
+        trip,
+      ),
+    ])
+      Payment(
+        accountId:
+            accounts[amount.currency.code == 'EUR'
+                ? 'Compte courant'
+                : 'Compte à Tunis']!,
+        day: day,
+        amount: amount,
+        splits: [Split(amount: amount, categoryId: categories[category])],
+        payee: payee,
+        event: event,
+      ),
+  ], testChange());
+}
+
+/// Dinars paid since 17 December, after months in euro: a stay that no event
+/// holds (`INS-017`).
+Future<void> fillStay(Store store) async {
+  await fillLedger(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final accounts = {
+    for (final account in await store.accounts.watch().first)
+      account.name: account.id!,
+  };
+  await store.entries.save([
+    for (final (day, payee, amount) in [
+      for (var week = 0; week < 24; week++)
+        (Day(2026, 7, 1).addDays(week * 6), 'Primeur', Money(-2150, eur)),
+      (Day(2026, 12, 17), 'Café des Nattes', Money(-8500, tnd)),
+      (Day(2026, 12, 18), 'Taxi', Money(-12000, tnd)),
+      (Day(2026, 12, 19), 'Marché central', Money(-43700, tnd)),
+      (Day(2026, 12, 21), 'Taxi', Money(-9000, tnd)),
+    ])
+      Payment(
+        accountId:
+            accounts[amount.currency.code == 'EUR'
+                ? 'Compte courant'
+                : 'Compte à Tunis']!,
+        day: day,
+        amount: amount,
+        splits: [Split(amount: amount)],
+        payee: payee,
+      ),
+  ], testChange());
+}
+
 /// The same life since June, a month of each kind: about even in June, nothing
 /// in July, only a transfer in August, nothing that came in in September, a
 /// repair in October that cost more than the rest, money saved in November.

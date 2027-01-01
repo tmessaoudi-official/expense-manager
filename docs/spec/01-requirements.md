@@ -472,6 +472,37 @@ later are at feature level: a title, a phase and a short description.
      it. The totals of a search leave it out, and say so. An export says what it is (`ENG-028` rule 2).
 - **Source:** DCN-041
 
+### LED-021 — Events
+- **Phase:** MVP-1
+- **Depends:** LED-013, CUR-004
+- **Data:** `Event`, `Transaction.event_id`
+- **Android:** An event has a name, one of four kinds (trip, party, move, other), a first and a last day, a currency and, if wanted, a planned amount. The form of a new
+  expense of these dates shows it, with a cross. The page of the event says what it cost.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-042` passes.
+  2. An expense is in an event only because the user saved it with it, or ticked it on the page of the event. What a file, a payment noticed or a
+     series brings is in none until then.
+  3. The form of a new expense proposes the event whose dates hold its day, and says why. The save button names it, as it can be out of sight. Of two, the one that began last; of two that began together,
+     the one that was written last. The proposal follows the day, until the user chose or removed one. None is proposed for an expense that
+     pays a date of a series, or whose shop is that of a series with a date that waits near its day (`ENG-008` rule 4), nor while the switch of the
+     event "Propose it for the expenses of its dates", on at first, is off. A draft keeps whether the event was proposed, chosen or removed.
+  4. The form of an expense that exists proposes nothing. Any event can be chosen there, the nearest dates first, so that what was paid before the first day can be added,
+     a bill too. Settling a date of a series later takes nothing out of its event.
+  5. The page of an event says how many expenses of its dates are in no event, leaving out those that settle a date of a series, and opens them with ticks. All are ticked
+     while the event has none, and none later. One that settles a date by itself is left out too (`ENG-008` rule 4).
+  6. Only an expense has an event: no income, transfer, loan or fee, and not the leg by which another account covers its part. A fee follows what it was taken for: that of a withdrawal or an exchange is in
+     none. An expense that becomes another kind leaves its event, and the undo brings it back. One that is in an event is not offered as a side of a transfer.
+  7. An event changes no balance, month, limit or estimate. Its switch, on at first, makes each of its expenses occasional in the sense of `LED-013`,
+     without changing the mark of the expense itself; the three switches of `LED-013` say what that does. A week of a trip is then not one in which
+     little was bought (`ENG-016` rule 3).
+  8. An event that is deleted leaves its expenses where they are, in no event. The undo brings all of it back, with the expenses that were changed meanwhile.
+  9. The first page shows the event that goes on, and only then: what was spent, out of the planned amount when there is one. Of two, the one of acceptance 3.
+  10. An entry of a list says the name of its event. A search by that name finds it. An export has its name (`ENG-028`).
+  11. "Do it again" opens the form of a new event with the name, the kind, the currency and the planned amount of this one, without dates.
+  12. What is planned for an event is not set aside from what can be spent (`FOR-001`), and its form says so.
+- **Source:** DCN-042
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.

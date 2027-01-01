@@ -203,6 +203,8 @@ final class EntryForm {
     this.country,
     this.isExpectedBack = false,
     this.isOccasional = false,
+    this.event,
+    this.isEventSaid = false,
     this.isToReview = false,
     this.isByCard,
     this.cardOf,
@@ -275,6 +277,7 @@ final class EntryForm {
     tags: entry.tags,
     isExpectedBack: entry.isExpectedBack,
     isOccasional: entry.isOccasional,
+    event: entry.event,
     isToReview: entry.isToReview,
     isByCard: entry.isByCard,
     expiresOn: entry.expiresOn,
@@ -323,6 +326,16 @@ final class EntryForm {
         tags: {...(json['tags']! as List).cast<String>()},
         isExpectedBack: json['back'] == true,
         isOccasional: json['occasional'] == true,
+        event: switch (json['event']) {
+          // The form finds its name, and whether it is still there.
+          final String id when json['event_said'] == true => (
+            id: id,
+            name: '',
+            isOutOfUsual: false,
+          ),
+          _ => null,
+        },
+        isEventSaid: json['event_said'] == true,
         isToReview: json['review'] == true,
         isByCard: json['card'] as bool?,
         cardOf: json['cardOf'] as String?,
@@ -428,6 +441,13 @@ final class EntryForm {
   /// The user calls this expense occasional (`LED-013`).
   final bool isOccasional;
 
+  /// What the expense is a part of (`LED-021`). Of a new one, the one of its
+  /// day until the user chose: see [isEventSaid].
+  final InEvent? event;
+
+  /// The user chose [event], or said that there is none.
+  final bool isEventSaid;
+
   /// The user wants to come back to it (`LED-017`).
   final bool isToReview;
 
@@ -480,6 +500,7 @@ final class EntryForm {
       country == null &&
       !isExpectedBack &&
       !isOccasional &&
+      !isEventSaid &&
       !isToReview &&
       link == null &&
       expiresOn == null &&
@@ -502,22 +523,28 @@ final class EntryForm {
     return saved == null || typed(saved!) == typed(now);
   }
 
-  /// Whether nothing else was touched than the mark of a saved entry, and the
-  /// answer about its card: what no figure and no statement depends on. Each is
-  /// told when it changed.
-  ({bool mark, bool card}) get onlySaid {
+  /// Whether nothing else was touched than the mark of a saved entry, the
+  /// answer about its card, and its event: what no balance and no statement
+  /// depends on. Each is told when it changed.
+  ({bool mark, bool card, bool event}) get onlySaid {
     final before = saved;
-    const none = (mark: false, card: false);
+    const none = (mark: false, card: false, event: false);
     if (before == null || link != null || repaid.isNotEmpty) return none;
     final was = EntryForm.of(before);
     final isSame =
         copyWith(
           isToReview: was.isToReview,
           isByCard: () => was.isByCard,
+          event: () => was.event,
+          isEventSaid: false,
         ).toDraft(today: before.day) ==
         was.toDraft(today: before.day);
     return isSame
-        ? (mark: isToReview != was.isToReview, card: isByCard != was.isByCard)
+        ? (
+            mark: isToReview != was.isToReview,
+            card: isByCard != was.isByCard,
+            event: event?.id != was.event?.id,
+          )
         : none;
   }
 
@@ -555,6 +582,8 @@ final class EntryForm {
     'tags': [...tags]..sort(),
     'back': isExpectedBack,
     'occasional': isOccasional,
+    'event': event?.id,
+    'event_said': isEventSaid,
     'review': isToReview,
     'card': isByCard,
     'cardOf': isByCard == null ? null : cardOf,
@@ -859,6 +888,7 @@ final class EntryForm {
       isLoan: isLoan,
       isExpectedBack: isExpectedBack && kind == EntryKind.expense,
       isOccasional: isOccasional && kind == EntryKind.expense,
+      event: isForSomeone ? event : null,
       isToReview: isToReview,
       isByCard: isForSomeone ? isByCard : null,
       rawText: before?.rawText,
@@ -978,9 +1008,9 @@ final class EntryForm {
 
   /// Another kind of entry. A refund goes to the category of the purchase, so
   /// an expense keeps the ones that were picked when it becomes an income; the
-  /// reverse makes no sense. What is expected back, occasional, shared or
-  /// repaid is of one kind only: it waits behind the others, for the one who
-  /// only looked at them.
+  /// reverse makes no sense. What is expected back, occasional, of an event,
+  /// shared or repaid is of one kind only: it waits behind the others, for the
+  /// one who only looked at them.
   EntryForm withKind(
     EntryKind kind, {
     required Set<String> incomeCategories,
@@ -1137,6 +1167,8 @@ final class EntryForm {
     String? Function()? country,
     bool? isExpectedBack,
     bool? isOccasional,
+    InEvent? Function()? event,
+    bool? isEventSaid,
     bool? isToReview,
     bool? Function()? isByCard,
     String? cardOf,
@@ -1167,6 +1199,8 @@ final class EntryForm {
     country: country == null ? this.country : country(),
     isExpectedBack: isExpectedBack ?? this.isExpectedBack,
     isOccasional: isOccasional ?? this.isOccasional,
+    event: event == null ? this.event : event(),
+    isEventSaid: isEventSaid ?? this.isEventSaid,
     isToReview: isToReview ?? this.isToReview,
     isByCard: isByCard == null ? this.isByCard : isByCard(),
     cardOf: isByCard == null ? this.cardOf : cardOf,
@@ -1205,7 +1239,7 @@ final class EntryForm {
   /// The same thing again, today. The rate of the day is another one, so the
   /// second amount of an exchange is not copied. Neither is what is expected
   /// back: that was about the first one. Nor is the mark to come back to it, or
-  /// how the first one was paid.
+  /// how the first one was paid. Its event is that of its own day.
   EntryForm duplicate() => EntryForm(
     kind: kind,
     isGiven: isGiven,

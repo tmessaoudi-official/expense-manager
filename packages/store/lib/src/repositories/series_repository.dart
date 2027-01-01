@@ -1378,6 +1378,21 @@ Terms termsOfRow(SeriesTermsRow row) {
   );
 }
 
+/// The entries that paid a date of one of these series.
+extension SettledEntries on Iterable<Followed> {
+  Set<String> get settling => {
+    for (final one in this) ...[
+      for (final date in one.dates) ?date.paidBy?.id,
+      for (final said in one.series.said.values)
+        ...switch (said) {
+          PaidBy(:final paymentId) ||
+          SettledBefore(:final paymentId) => [paymentId],
+          Skipped() => const [],
+        },
+    ],
+  };
+}
+
 /// What the amounts to check do to what is ahead, as [pocketFlows] takes it.
 extension AmountsToCheck on Iterable<Followed> {
   Iterable<(String, ToCheck)> get _incomes => [

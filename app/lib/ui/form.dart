@@ -145,17 +145,21 @@ class SaveBar extends StatelessWidget {
               ),
         onPressed: onSave,
         child: switch ((label, also)) {
-          (null, final also?) => Column(
+          (null, final also?) when also.isNotEmpty => Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(context.texts.save, textAlign: TextAlign.center),
-              Text(
-                also,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: onSave == null
-                      ? null
-                      : Theme.of(context).colorScheme.onPrimary,
+              // Larger still, the amount that is typed has no room left.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3,
+                child: Text(
+                  also,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: onSave == null
+                        ? null
+                        : Theme.of(context).colorScheme.onPrimary,
+                  ),
                 ),
               ),
             ],

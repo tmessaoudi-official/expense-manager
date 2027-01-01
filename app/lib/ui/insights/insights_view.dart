@@ -219,6 +219,7 @@ class _InsightCard extends ConsumerWidget {
             SubscriptionsInsight() ||
             RateInsight() ||
             ConversionsInsight() ||
+            StayInsight() ||
             UncategorisedInsight() ||
             UncountedInsight() => texts.insightPutAway,
           }),
@@ -238,6 +239,7 @@ class _InsightCard extends ConsumerWidget {
             RateInsight() => texts.insightSeeDates,
             SubscriptionsInsight() => texts.insightSeeSubscriptions,
             ConversionsInsight() => texts.insightSeeConversions,
+            StayInsight() => texts.insightStayAction,
             UncategorisedInsight() => texts.insightSeeEntries,
             UncountedInsight() => texts.countAction,
           }),

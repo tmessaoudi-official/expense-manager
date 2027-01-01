@@ -36,6 +36,7 @@ final class RateRepository {
               'WHERE deleted_at IS NULL '
               'UNION SELECT original_currency FROM "transaction" '
               'WHERE original_currency IS NOT NULL AND deleted_at IS NULL '
+              'UNION SELECT currency FROM event WHERE deleted_at IS NULL '
               // What is planned is shown in the money that will pay it.
               'UNION SELECT t.charge_currency FROM series_terms t '
               'JOIN series s ON s.id = t.series_id '
@@ -52,7 +53,10 @@ final class RateRepository {
               'SELECT min(date) AS day FROM (SELECT date FROM "transaction" '
               "WHERE deleted_at IS NULL AND (fx_status <> 'none' OR id IN "
               '(SELECT leg_out_id FROM conversion WHERE deleted_at IS NULL)) '
-              'UNION ALL SELECT r.date $_repaidAbroad)',
+              'UNION ALL SELECT r.date $_repaidAbroad '
+              'UNION ALL SELECT t.date FROM "transaction" t JOIN event v '
+              'ON v.id = t.event_id AND v.currency <> t.currency '
+              'AND v.deleted_at IS NULL WHERE t.deleted_at IS NULL)',
             )
             .getSingle();
         final bought = switch (first.read<String?>('day')) {

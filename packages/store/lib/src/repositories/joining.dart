@@ -36,13 +36,16 @@ const _covered =
     'EXISTS (SELECT 1 FROM "transaction" c WHERE c.rest_of_id = t.id '
     'AND c.deleted_at IS NULL)';
 
+final String _inEvent = isInEvent('t');
+
 const _takesOff = '(t.expires_on IS NOT NULL AND t.amount_minor < 0)';
 
 /// What the row `t` may have that a transfer can not hold: a fee, a repayment,
 /// a count of the cash that wrote it, a date of a series, given by the user or
-/// that it can settle by itself, another account that covers a part of it, or
-/// money that nobody used in time and that it takes off (`ENG-006` rule 8).
-const List<String> held = [
+/// that it can settle by itself, another account that covers a part of it,
+/// money that nobody used in time and that it takes off (`ENG-006` rule 8), or
+/// an event.
+final List<String> held = [
   _fee,
   _repays,
   _repaid,
@@ -51,6 +54,7 @@ const List<String> held = [
   _mayBeOfSeries,
   _covered,
   _takesOff,
+  _inEvent,
 ];
 
 /// Whether the row `t` has something of [held].
@@ -290,6 +294,7 @@ extension JoinedRows on StoreDatabase {
             ? former[_card] as bool?
             : null,
       );
+      if (row.amountMinor > 0) await _forNobody(side, change);
       await _giveBackWords(merge, change);
       // Those deleted with the row too: they must not come back with it.
       await (update(
@@ -309,6 +314,26 @@ extension JoinedRows on StoreDatabase {
         ),
       );
     }
+  }
+
+  /// The expense [id] is money that came in since its transfer was turned
+  /// round: it was paid for no one (`LED-016`), and is in no event (`LED-021`).
+  Future<void> _forNobody(String id, Change change) async {
+    await (update(transactionSplitTable)..where(
+          (part) =>
+              part.transactionId.equals(id) &
+              part.personId.isNotNull() &
+              part.deletedAt.isNull(),
+        ))
+        .write(
+          TransactionSplitTableCompanion(
+            personId: const Value(null),
+            updatedAt: Value(change.at),
+          ),
+        );
+    await (update(transactionTable)..where((row) => row.id.equals(id))).write(
+      const TransactionTableCompanion(eventId: Value(null)),
+    );
   }
 
   /// Its own note, and its own tags, unless the user changed that of the

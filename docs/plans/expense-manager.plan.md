@@ -529,6 +529,13 @@
 - [2027-01-01 04:20] ASSUMED (review): WPK-058: a loan is not offered while a receipt is read or a bill is paid, and the first loan does not start the history of the months - because neither is a purchase or a habit. Alternatives: offer it everywhere.
 - [2027-01-01 04:20] ASSUMED (review): WPK-058: in French a loan that came back says Vous a rendu, never Revenu - because Revenu is the word for income in the same app. Alternatives: Rembourse.
 - [2027-01-01 04:20] ASSUMED (review): WPK-057: the fourth review found five small faults (P3): the two that could write or read something wrong are fixed with the loans (an answer about a card kept on another account; two bank texts about the fee of a card), three are accepted - because none can lose or miscount money. Alternatives: a fifth review.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: an event has a last day, which can be moved - because its daily pace and its proposals need one. Alternatives: an event without an end.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: each event has a switch for being proposed (on at first) and one for staying out of what is usual (on at first) - because a wedding or a move at home would be proposed for each loaf of bread, and because a trip is no habit (LED-013). Alternatives: one rule for all kinds.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: what is planned for an event is shown with what is left of it, and not taken off what can be spent - because the ruling asks for a total and a pace only, and a reserve changes a figure the user trusts. Alternatives: set it aside from the day it is planned.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: a usual week is made of the weeks before a long trip when those of the trip say nothing - because the reviewer of the design recommended it (a month away would empty the estimate). Alternatives: weeks at zero; no estimate until a month after the return.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: a stay is told from five expenses on three days in one other currency, once half a year of twenty expenses says which one is usual; those of a bill are no stay - because less would be said after one purchase on a foreign site. Alternatives: the country of the phone, which the app does not read.
+- [2027-01-01 06:27] ASSUMED (review): WPK-059: a deleted event leaves its expenses where they are, and two events are never joined - because nothing an event says may change an account. Alternatives: ask what to do with them.
+- [2027-01-01 08:27] ASSUMED (review): WPK-059: the save button names the event that is proposed, and its second line grows with the text size up to 1.3 only - because the chip can be out of sight when the button is touched (reviewer), and a larger line hides the amount that is typed. Alternatives: scroll the form to the chip.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -653,7 +660,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | done | f76c3ef | app/lib/ui/settings_screen.dart, app/lib/ui/calendar.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
 | 59 | FOR-008 The calendar of the month, Hijri months in Arabic letters | M | done | f6b487c | app/lib/ui/entry/calendar_view.dart, packages/store/lib/src/repositories/month_repository.dart |
 | 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
-| 61 | WPK-058 Money lent and borrowed | L | doing | - | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
+| 61 | WPK-058 Money lent and borrowed | L | done | d17f132 | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
+| 62 | WPK-059 Events, and a stay that is noticed | L | doing | - | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -886,7 +894,7 @@ and an APK must be signed with the key they have.** A version of the tables that
 is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`).
-**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 is for the loans (`WPK-058`). Left, in this order:
+**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 is for the events (`WPK-059`). Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all

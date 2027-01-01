@@ -46,6 +46,7 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.usual => texts.insightsUsual,
                   InsightKind.review => texts.insightsReview,
                   InsightKind.currencies => texts.insightsCurrencies,
+                  InsightKind.stays => texts.insightsStays,
                   InsightKind.missing => texts.insightsMissing,
                 }),
                 subtitle: Text(switch (kind) {
@@ -66,6 +67,7 @@ class InsightSettings extends ConsumerWidget {
                   InsightKind.usual => texts.insightsUsualHelp,
                   InsightKind.review => texts.insightsReviewHelp,
                   InsightKind.currencies => texts.insightsCurrenciesHelp,
+                  InsightKind.stays => texts.insightsStaysHelp,
                   InsightKind.missing => texts.insightsMissingHelp,
                 }),
                 value: !quiet.contains(kind),

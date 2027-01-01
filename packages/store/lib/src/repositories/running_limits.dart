@@ -157,7 +157,7 @@ final class RunningLimits {
       isEstimated: foreign?.status == FxStatus.estimated,
       // A fee has the mark of what it was taken for: the form does not know it.
       isOccasional: payment.feeOfId == null
-          ? payment.isOccasional
+          ? payment.isOutOfUsual
           : before?.isOccasional ?? false,
       original: foreign?.original,
       repaid: repaid == null

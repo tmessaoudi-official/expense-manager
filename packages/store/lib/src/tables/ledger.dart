@@ -214,6 +214,11 @@ class PayeeAliasTable extends SyncedTable {
   'ON "transaction" (repays_transaction_id) '
   'WHERE repays_transaction_id IS NOT NULL',
 )
+@TableIndex.sql(
+  'CREATE INDEX transaction_event '
+  'ON "transaction" (event_id) '
+  'WHERE event_id IS NOT NULL',
+)
 class TransactionTable extends SyncedTable {
   @override
   String get tableName => 'transaction';
@@ -307,6 +312,10 @@ class TransactionTable extends SyncedTable {
   TextColumn get expiresOn =>
       text().check(isDay(expiresOn)).map(const DayConverter()).nullable()();
 
+  /// The event this expense is in (`LED-021`). It stays when the event is
+  /// deleted, and counts only while the event is there.
+  TextColumn get eventId => text().nullable().references(EventTable, #id)();
+
   /// On money that came in: the purchase it repays (`LED-011`).
   TextColumn get repaysTransactionId =>
       text().nullable().references(TransactionTable, #id)();
@@ -372,6 +381,35 @@ enum LoanReason {
 
   /// The user said that nothing is owed any more.
   settled,
+}
+
+/// A trip, a party, a move: expenses that belong together (`LED-021`).
+@DataClassName('EventRow')
+@TableIndex(name: 'event_first_day', columns: {#householdId, #firstDay})
+class EventTable extends SyncedTable {
+  @override
+  String get tableName => 'event';
+
+  TextColumn get name => text()();
+  TextColumn get kind => text()
+      .check(kind.isIn(const ['trip', 'party', 'move', 'other']))
+      .map(const EnumConverter(EventKind.values))();
+  TextColumn get firstDay =>
+      text().check(isDay(firstDay)).map(const DayConverter())();
+  TextColumn get lastDay =>
+      text().check(isDay(lastDay)).map(const DayConverter())();
+  TextColumn get currency => text().references(CurrencyTable, #code)();
+  IntColumn get plannedMinor =>
+      integer().check(plannedMinor.isBiggerThanValue(0)).nullable()();
+
+  /// Its expenses are occasional (`LED-013`).
+  BoolColumn get isOutOfUsual => boolean().withDefault(const Constant(true))();
+
+  /// It is proposed for the new expenses of its dates.
+  BoolColumn get isProposed => boolean().withDefault(const Constant(true))();
+
+  @override
+  List<String> get customConstraints => const ['CHECK (last_day >= first_day)'];
 }
 
 /// What changed what a person owes, and is no entry of an account (`LED-020`).

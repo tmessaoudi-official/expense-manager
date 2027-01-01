@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/level_bar.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -189,8 +190,6 @@ class _Figures extends StatelessWidget {
   final List<String> notes;
   final VoidCallback? onTap;
 
-  static const _steps = 500;
-
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
@@ -237,11 +236,10 @@ class _Figures extends StatelessWidget {
                     child: Text(left, style: theme.textTheme.headlineMedium),
                   ),
                 const SizedBox(height: 8),
-                _Bar(
+                LevelBar(
                   length: remaining.isNegative
-                      ? _steps
-                      : barOf(spent, available, steps: _steps),
-                  steps: _steps,
+                      ? LevelBar.most
+                      : barOf(spent, available, steps: LevelBar.most),
                   colour: colour,
                 ),
                 const SizedBox(height: 8),
@@ -276,33 +274,4 @@ class _Figures extends StatelessWidget {
             ),
     );
   }
-}
-
-class _Bar extends StatelessWidget {
-  const new({required this.length, required this.steps, required this.colour});
-
-  final int length;
-  final int steps;
-  final Color colour;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 8,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (length > 0)
-          Expanded(
-            flex: length,
-            child: ColoredBox(color: colour),
-          ),
-        if (length < steps) Spacer(flex: steps - length),
-      ],
-    ),
-  );
 }
