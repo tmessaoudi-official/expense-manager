@@ -12583,5 +12583,163 @@
         "example": "10 janv."
       }
     }
+  },
+  "receiptByPiece": "{count} × {price}",
+  "@receiptByPiece": {
+    "description": "Under a printed line of several articles: how many, and the price of one",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "3"
+      },
+      "price": {
+        "type": "String",
+        "example": "0,99 €"
+      }
+    }
+  },
+  "receiptByKilo": "{weight} kg × {price}/kg",
+  "@receiptByKilo": {
+    "description": "Under a printed line that was weighed",
+    "placeholders": {
+      "weight": {
+        "type": "String",
+        "example": "0,175"
+      },
+      "price": {
+        "type": "String",
+        "example": "6,99 €"
+      }
+    }
+  },
+  "receiptByLitre": "{volume} L × {price}/L",
+  "@receiptByLitre": {
+    "description": "Under a printed line of a liquid, such as fuel",
+    "placeholders": {
+      "volume": {
+        "type": "String",
+        "example": "32,5"
+      },
+      "price": {
+        "type": "String",
+        "example": "1,859 €"
+      }
+    }
+  },
+  "receiptFix": "Corriger {name}",
+  "@receiptFix": {
+    "description": "Name of the pencil beside a printed line",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "HUILE OLIVE"
+      }
+    }
+  },
+  "receiptFixTitle": "Corriger cette ligne",
+  "@receiptFixTitle": {
+    "description": "Title of the page that puts a printed line right"
+  },
+  "receiptFixPrinted": "Lu sur le ticket\u00a0: «\u00a0{printed}\u00a0», {amount}",
+  "@receiptFixPrinted": {
+    "description": "What was read of a printed line, above its correction",
+    "placeholders": {
+      "printed": {
+        "type": "String",
+        "example": "HU(LE OLIVE"
+      },
+      "amount": {
+        "type": "String",
+        "example": "12,90 €"
+      }
+    }
+  },
+  "receiptFixName": "Nom",
+  "@receiptFixName": {
+    "description": "The name of something bought, on the page that puts a printed line right"
+  },
+  "receiptFixKept": "Le nom est retenu pour les prochains tickets de ce magasin.",
+  "@receiptFixKept": {
+    "description": "Under the name of a printed line that is being corrected"
+  },
+  "receiptFixPrice": "Prix",
+  "@receiptFixPrice": {
+    "description": "What a printed line cost, on the page that puts it right"
+  },
+  "receiptFixDiscount": "Montant de la remise",
+  "@receiptFixDiscount": {
+    "description": "What a printed discount took off, on the page that puts it right"
+  },
+  "receiptFixInEntry": "Cette ligne a sa propre catégorie\u00a0: son prix se change dans l’opération.",
+  "@receiptFixInEntry": {
+    "description": "Why the price of a printed line of a saved entry cannot be corrected here"
+  },
+  "receiptFixTotalStays": "Le total de l’opération ne change pas.",
+  "@receiptFixTotalStays": {
+    "description": "Under the price of a printed line of a saved entry, on the page that puts it right"
+  },
+  "receiptFixAsRead": "Remettre comme sur le ticket",
+  "@receiptFixAsRead": {
+    "description": "Button: takes back what the user corrected of a printed line"
+  },
+  "receiptFixGapName": "Donnez un nom à cette ligne",
+  "@receiptFixGapName": {
+    "description": "On the button that saves a corrected line, while its name is missing"
+  },
+  "receiptFixGapPrice": "Donnez un montant à cette ligne",
+  "@receiptFixGapPrice": {
+    "description": "On the button that saves a corrected line, while its amount is zero"
+  },
+  "receiptFixGapDiscount": "Remise plus grande que l’article",
+  "@receiptFixGapDiscount": {
+    "description": "On the button that saves a corrected line, when a discount would be worth more than what it was given on"
+  },
+  "receiptFixHint": "Touchez une ligne pour corriger son nom ou son prix.",
+  "@receiptFixHint": {
+    "description": "Above the printed lines of a receipt that is saved"
+  },
+  "receiptPricesLost": "Les prix que vous aviez corrigés sont de nouveau ceux du ticket\u00a0: il est lu dans une autre devise.",
+  "@receiptPricesLost": {
+    "description": "Above the printed lines, after the currency of the receipt changed"
+  },
+  "receiptShare": "Partager pour vérifier",
+  "@receiptShare": {
+    "description": "Button on a receipt: opens what would be shared with whoever helps when it was misread"
+  },
+  "receiptShareTitle": "Partager ce ticket",
+  "@receiptShareTitle": {
+    "description": "Title of the page that shows what would be shared"
+  },
+  "receiptShareWhy": "Pour faire vérifier une erreur de lecture\u00a0: un seul fichier, avec la photo et le texte lu. L’application n’envoie rien\u00a0: vous choisissez à qui le donner.",
+  "@receiptShareWhy": {
+    "description": "Top of the page that shows what would be shared"
+  },
+  "receiptShareLook": "Regardez avant de partager\u00a0: un ticket peut porter un nom, une adresse ou la fin d’un numéro de carte.",
+  "@receiptShareLook": {
+    "description": "Warning on the page that shows what would be shared"
+  },
+  "receiptSharePhoto": "La photo",
+  "@receiptSharePhoto": {
+    "description": "Part of the page that shows what would be shared"
+  },
+  "receiptShareSmaller": "C’est la copie gardée, parfois plus petite que celle qui a été lue.",
+  "@receiptShareSmaller": {
+    "description": "Under the photo that would be shared"
+  },
+  "receiptShareText": "Le texte lu",
+  "@receiptShareText": {
+    "description": "Part of the page that shows what would be shared"
+  },
+  "receiptShareHidden": "Masqué avec les montants. Il sera dans le fichier.",
+  "@receiptShareHidden": {
+    "description": "In the place of the text that would be shared, while amounts are hidden"
+  },
+  "receiptShareSend": "Choisir à qui l’envoyer",
+  "@receiptShareSend": {
+    "description": "Button: opens the sheet of the phone that gives a file to another app"
+  },
+  "receiptShareFailed": "Le fichier n’a pas pu être partagé. Réessayez.",
+  "@receiptShareFailed": {
+    "description": "The sheet of the phone did not open"
   }
 }

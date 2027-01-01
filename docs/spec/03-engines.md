@@ -1252,7 +1252,8 @@ them uses a model, a network request or a paid service.
   12. Item lines: every remaining line above the total that ends with an amount and has at least 2 letters before
       it. A line holding `SOUS`, `HT`, `TVA`, a row of the table of taxes, a line that begins with a total word, a payment line
       and the stamp-duty line are not item lines. A quantity written as `2 x 1,50` or `0,350 kg x 12,90`, in the
-      line or in the line just above, is kept; so is the number between a price and an amount that is their
+      line or in the line just above, is kept. It is of the line above it when it makes that amount and not the one of the line
+      under it, and of none when it makes both. So is the number between a price and an amount that is their
       product (`0,80 6 4,80`). When only that product was misread, it is worked out. A negative amount, or a label
       holding `REMISE`, `REDUCTION` or `RABAIS`, or a first word `PROMO`, `PROMOTION` or `DISCOUNT`, makes the line a
       discount. A pump prints the
@@ -1373,6 +1374,7 @@ them uses a model, a network request or a paid service.
   41. `HU(LE TOURNESOL` → `HUILE TOURNESOL`; `OLÎVES` → `OLIVES`; `(hocolat noir` → `Chocolat noir`. `DÎNER`, `CAROTTES (KG`,
       `H2O` and `1664 BLONDE` stay.
   42. `OLIVES 1,22€ / 0,175kg X 6,99Eur/kg` → 6.99 a kilogram. `3 x 0,99 / YAOURT 2,97` → 0.99 a piece; with `3 x 0,89` → none.
+      `YAOURT 2,97 / 3 x 0,99 / PAIN 1,00` → 3000 and 0.99 for the yogurt, no quantity for the bread. With `PAIN 2,97` → none for both.
   43. A receipt with a SIRET was read `W LE JARD` and saved as `Le Jardin vert` → the next one with that SIRET is of `Le Jardin vert`,
       whatever is read at its top. Had it been saved as it was read → only when the next one gives no name.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are

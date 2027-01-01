@@ -21,7 +21,8 @@ final class ReceiptAtHand {
     required this.id,
     required this.form,
     this.photo,
-    this.draft,
+    this.read,
+    this.said = const {},
     this.accounts = const {},
     this.opened,
     this.pays,
@@ -42,8 +43,15 @@ final class ReceiptAtHand {
 
   bool get isOfPdf => isPdf(photo ?? Uint8List(0));
 
-  /// Null when nothing could be read.
-  final ReceiptDraft? draft;
+  /// As it was read. Null when nothing could be.
+  final ReceiptDraft? read;
+
+  /// What the user put right of its lines, by their order.
+  final Map<int, ItemSaid> said;
+
+  /// What was [read], with its lines as the user put them right.
+  ReceiptDraft? get draft =>
+      said.isEmpty ? read : read?.withItems(itemsSaid(read!.items, said));
 
   /// The account of each way to pay that is known, by its order: two cards can
   /// print the same name.
@@ -67,6 +75,26 @@ final class ReceiptAtHand {
   /// for the amounts of the first one.
   final bool isReadAgain;
 
+  /// The same receipt once the user [said] that of the line of [order].
+  ReceiptAtHand saying(int order, ItemSaid said) => _with(
+    said: {...this.said, order: said}
+      ..removeWhere((_, one) => one == (name: null, amount: null)),
+  );
+
+  ReceiptAtHand _with({required Map<int, ItemSaid> said}) => ReceiptAtHand(
+    id: id,
+    form: form,
+    photo: photo,
+    read: read,
+    said: said,
+    accounts: accounts,
+    opened: opened,
+    pays: pays,
+    areWaysUnsure: areWaysUnsure,
+    isPhotoKept: isPhotoKept,
+    isReadAgain: isReadAgain,
+  );
+
   /// The same receipt for [entry], which paid [part] of it: the entry becomes
   /// the whole purchase, and another account pays the rest (`CAP-007`
   /// acceptance 6 and 11).
@@ -83,7 +111,8 @@ final class ReceiptAtHand {
       id: id,
       form: EntryForm.of(entry).copyWith(amount: form.amount),
       photo: photo,
-      draft: draft,
+      read: read,
+      said: said,
       accounts: {
         for (var order = 0; order < ways.length; order++)
           order: ?(order == paid
@@ -263,12 +292,18 @@ final class ReceiptDesk {
   }) => _store.receipts.alreadyPaid(
     day: day,
     total: total,
-    shop: hand.draft?.shop,
+    // One that is known is written in the ledger under its own name.
+    shop: hand.draft?.payeeId == null ? hand.draft?.shop : hand.form.payee,
     ways: [
       for (final way in hand.draft?.paidWith ?? const <ReceiptPayment>[])
         way.amount,
     ],
   );
+
+  /// Keeps what the user [said] of the line of [order] at once: it outlives
+  /// the page (`CAP-007` acceptance 13).
+  Future<void> say(String id, int order, ItemSaid said) =>
+      _store.receipts.say(id, order, said, _ref.read(changeProvider)());
 
   /// Gives the receipt to [entry], which is in the ledger already and stays as
   /// it is.
@@ -389,7 +424,18 @@ final class ReceiptDesk {
     // A drawing is read as words too: a name alone is nothing.
     final isRead =
         read.total != null || read.day != null || read.items.isNotEmpty;
-    final draft = isRead ? read : null;
+    // A shop that the user named before keeps that name (`ENG-025` rule 18).
+    final payeeId = !isRead
+        ? null
+        : await _store.receipts.payeeOf(
+            read.shopKeys,
+            isNamed: read.shop != null || read.payeeId != null,
+          );
+    final draft = !isRead
+        ? null
+        : payeeId == null
+        ? read
+        : read.ofPayee(payeeId);
     final (accounts, last) = await _accounts();
     final known = await _store.receipts.accountsOf([
       for (final way in read.paidWith) way.label,
@@ -401,7 +447,8 @@ final class ReceiptDesk {
     return ReceiptAtHand(
       id: id,
       photo: photo,
-      draft: draft,
+      read: draft,
+      said: draft == null ? const {} : await _store.receipts.saidOf(id),
       accounts: {
         // One account is not two ways to pay: only the user can say which.
         for (final (order, id) in given.indexed)
@@ -490,6 +537,25 @@ final receiptLinesProvider = FutureProvider.autoDispose
       (ref, id) => ref.watch(storeProvider).receipts.linesOf(id),
       retry: (_, _) => null,
     );
+
+/// The names that the user gave to the lines of the receipt `id` on earlier
+/// ones of the shop `payee`, each by what is printed.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final namesAtShopProvider = FutureProvider.autoDispose
+    .family<Map<String, String>, ({String id, String payee})>((ref, of) async {
+      final (:id, :payee) = of;
+      final store = ref.watch(storeProvider);
+      final folded = foldName(payee);
+      final known = (await ref.watch(payeesProvider.future))
+          .where((one) => foldName(one.name) == folded)
+          .firstOrNull;
+      if (known == null) return const {};
+      final lines = await store.receipts.linesOf(id);
+      return await store.receipts.namesAt(known.id, [
+        for (final line in lines) line.printed,
+      ]);
+    }, retry: (_, _) => null);
 
 /// Whether this phone has a photo: a file that leaves it says that it has none.
 // The type of a provider that is let go is not exported.

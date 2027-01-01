@@ -23,6 +23,7 @@ final class ReceiptReview {
     this.isShared = true,
     this.isDaySaid = false,
     this.keepsPhoto,
+    this.arePricesLost = false,
   });
 
   factory of(ReceiptAtHand hand) => ReceiptReview(
@@ -51,6 +52,10 @@ final class ReceiptReview {
   /// Null while the user said nothing: the setting says it.
   final bool? keepsPhoto;
 
+  /// It was read again in another currency: the prices that the user had put
+  /// right were of the first one.
+  final bool arePricesLost;
+
   List<ReceiptItem> get items => hand.draft?.items ?? const [];
 
   /// The day was not read, and that of today stands for it until the user says
@@ -66,8 +71,8 @@ final class ReceiptReview {
   ReceiptReview readAgain(ReceiptAtHand hand) {
     final now = hand.draft?.items ?? const <ReceiptItem>[];
     final areSame = listEquals(
-      [for (final item in now) item.label],
-      [for (final item in items) item.label],
+      [for (final item in now) item.printed],
+      [for (final item in items) item.printed],
     );
     return ReceiptReview(
       hand,
@@ -77,10 +82,19 @@ final class ReceiptReview {
       isShared: isShared,
       isDaySaid: isDaySaid,
       keepsPhoto: keepsPhoto,
+      arePricesLost: arePricesLost || _prices(this.hand) > _prices(hand),
     );
   }
 
+  static int _prices(ReceiptAtHand hand) =>
+      hand.said.values.where((one) => one.amount != null).length;
+
+  /// The same once the line of [order] was put right.
+  ReceiptReview saying(int order, ItemSaid said) =>
+      copyWith(hand: hand.saying(order, said));
+
   ReceiptReview copyWith({
+    ReceiptAtHand? hand,
     Map<int, String>? accounts,
     Set<int>? ticked,
     Map<int, String>? moved,
@@ -88,13 +102,14 @@ final class ReceiptReview {
     bool? isDaySaid,
     bool? keepsPhoto,
   }) => ReceiptReview(
-    hand,
+    hand ?? this.hand,
     accounts: accounts ?? this.accounts,
     ticked: ticked ?? this.ticked,
     moved: moved ?? this.moved,
     isShared: isShared ?? this.isShared,
     isDaySaid: isDaySaid ?? this.isDaySaid,
     keepsPhoto: keepsPhoto ?? this.keepsPhoto,
+    arePricesLost: arePricesLost,
   );
 
   /// The two ways that paid what is typed in [form], the account that the

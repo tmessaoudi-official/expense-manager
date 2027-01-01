@@ -8606,4 +8606,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String accountCountedNoMore(String day) {
     return 'no longer agrees with the count of $day';
   }
+
+  @override
+  String receiptByPiece(String count, String price) {
+    return '$count × $price';
+  }
+
+  @override
+  String receiptByKilo(String weight, String price) {
+    return '$weight kg × $price/kg';
+  }
+
+  @override
+  String receiptByLitre(String volume, String price) {
+    return '$volume L × $price/L';
+  }
+
+  @override
+  String receiptFix(String name) {
+    return 'Correct $name';
+  }
+
+  @override
+  String get receiptFixTitle => 'Correct this line';
+
+  @override
+  String receiptFixPrinted(String printed, String amount) {
+    return 'Read on the receipt: “$printed”, $amount';
+  }
+
+  @override
+  String get receiptFixName => 'Name';
+
+  @override
+  String get receiptFixKept =>
+      'The name is remembered for the next receipts of this shop.';
+
+  @override
+  String get receiptFixPrice => 'Price';
+
+  @override
+  String get receiptFixDiscount => 'Amount of the discount';
+
+  @override
+  String get receiptFixInEntry =>
+      'This line has a category of its own: its price is changed in the transaction.';
+
+  @override
+  String get receiptFixTotalStays =>
+      'The total of the transaction does not change.';
+
+  @override
+  String get receiptFixAsRead => 'Put back as on the receipt';
+
+  @override
+  String get receiptFixGapName => 'Give this line a name';
+
+  @override
+  String get receiptFixGapPrice => 'Give this line an amount';
+
+  @override
+  String get receiptFixGapDiscount => 'Discount larger than the article';
+
+  @override
+  String get receiptFixHint => 'Touch a line to correct its name or its price.';
+
+  @override
+  String get receiptPricesLost =>
+      'The prices that you had corrected are those of the receipt again: it is read in another currency.';
+
+  @override
+  String get receiptShare => 'Share to have it checked';
+
+  @override
+  String get receiptShareTitle => 'Share this receipt';
+
+  @override
+  String get receiptShareWhy =>
+      'To have a reading error checked: one file, with the photo and the text that was read. The app sends nothing: you choose who to give it to.';
+
+  @override
+  String get receiptShareLook =>
+      'Look before you share: a receipt can hold a name, an address or the end of a card number.';
+
+  @override
+  String get receiptSharePhoto => 'The photo';
+
+  @override
+  String get receiptShareSmaller =>
+      'This is the copy that is kept, sometimes smaller than the one that was read.';
+
+  @override
+  String get receiptShareText => 'The text that was read';
+
+  @override
+  String get receiptShareHidden =>
+      'Hidden with the amounts. It will be in the file.';
+
+  @override
+  String get receiptShareSend => 'Choose who to send it to';
+
+  @override
+  String get receiptShareFailed => 'The file could not be shared. Try again.';
 }

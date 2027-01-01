@@ -76,6 +76,9 @@ void main() {
       'hijriArabic12',
       'zakatTitle',
       'partsCount',
+      'receiptByPiece',
+      'receiptByKilo',
+      'receiptByLitre',
     };
     expect({
       for (final key in french.keys)

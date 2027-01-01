@@ -1406,6 +1406,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             if (review.hasLines(current, typedIn))
               ReceiptLines(
                 review: review,
+                payee: current.payee,
                 total: current.amount.money(typedIn),
                 onChanged: _say,
               ),
@@ -1646,7 +1647,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     );
   }
 
-  void _say(ReceiptReview review) => touch(() => _review = review);
+  void _say(ReceiptReview review) {
+    // A line put right is kept at once: leaving the form does not lose it.
+    final isKept = !identical(review.hand, _review?.hand);
+    (isKept ? setState : touch)(() => _review = review);
+  }
 
   /// The payee that is typed, once it is one that is known: another name has
   /// nothing to look up.

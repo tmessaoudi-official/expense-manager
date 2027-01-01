@@ -9,7 +9,10 @@ import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/look.dart';
+import 'package:expense_manager/ui/receipts/receipt_counted.dart';
+import 'package:expense_manager/ui/receipts/receipt_line_form.dart';
 import 'package:expense_manager/ui/receipts/receipt_photo.dart';
+import 'package:expense_manager/ui/receipts/receipt_share_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -214,12 +217,17 @@ class ReceiptWays extends StatelessWidget {
 class ReceiptLines extends ConsumerStatefulWidget {
   const new({
     required this.review,
+    required this.payee,
     required this.total,
     required this.onChanged,
     super.key,
   });
 
   final ReceiptReview review;
+
+  /// The shop as it stands in the form: the lines have the names that the user
+  /// gave them there before.
+  final String payee;
   final Money total;
   final ValueChanged<ReceiptReview> onChanged;
 
@@ -274,10 +282,42 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     widget.onChanged(_review.copyWith(ticked: const {}, moved: all));
   }
 
+  Future<void> _fix(int order, String? known) async {
+    final ReceiptAtHand(:id, :read, :said) = _review.hand;
+    final item = read!.items[order];
+    final desk = ref.read(receiptDeskProvider);
+    await fixLine(
+      context,
+      (
+        printed: item.printed,
+        name: item.label,
+        amount: item.amount,
+        said: said[order] ?? (name: null, amount: null),
+        known: known,
+        isInEntry: false,
+        isSaved: false,
+      ),
+      canCost: (amount) => canCost(_review.items, order, amount),
+      onSaid: (now) async {
+        await desk.say(id, order, now);
+        if (!mounted) return;
+        setState(() => _refusal = null);
+        widget.onChanged(_review.saying(order, now));
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final ReceiptReview(:items, :ticked, :hand) = _review;
+    final ReceiptReview(:items, :ticked, :hand, :arePricesLost) = _review;
+    final names =
+        ref
+            .watch(namesAtShopProvider((id: hand.id, payee: widget.payee)))
+            .value ??
+        const <String, String>{};
+    String? known(int order) =>
+        hand.said[order]?.name == null ? names[items[order].printed] : null;
     final unread = hand.draft!.unread;
     // A discount of an article is a part of its line.
     final lines = [
@@ -304,11 +344,14 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
             onTap: () => setState(() => _isOpen = !_isOpen),
           ),
         ),
+        if (arePricesLost)
+          ReceiptNote(texts.receiptPricesLost, isToLookAt: true),
         if (_isOpen) ...[
           for (final (order, item) in lines) ...[
-            _line(context, order, item),
-            for (final one in items)
-              if (one.discountOf == order) _ownDiscount(context, one),
+            _line(context, order, item, known(order)),
+            for (final (at, one) in items.indexed)
+              if (one.discountOf == order)
+                _ownDiscount(context, at, one, known(at)),
           ],
           if (_refusal case final refusal?)
             Semantics(
@@ -332,10 +375,24 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     );
   }
 
-  Widget _ownDiscount(BuildContext context, ReceiptItem item) => ListTile(
+  /// Beside the line, which is ticked as a whole.
+  Widget _pencil(BuildContext context, int order, String name, String? known) =>
+      IconButton(
+        tooltip: context.texts.receiptFix(name),
+        icon: const Icon(Icons.edit_outlined),
+        onPressed: () => _fix(order, known),
+      );
+
+  Widget _ownDiscount(
+    BuildContext context,
+    int order,
+    ReceiptItem item,
+    String? known,
+  ) => ListTile(
     // Under the text of the line that it is of.
     contentPadding: const EdgeInsetsDirectional.only(start: 56),
-    title: WholeWords(item.label),
+    title: WholeWords(known ?? item.label),
+    trailing: _pencil(context, order, known ?? item.label, known),
     subtitle: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -345,17 +402,30 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
     ),
   );
 
-  Widget _line(BuildContext context, int order, ReceiptItem item) {
+  Widget _line(
+    BuildContext context,
+    int order,
+    ReceiptItem item,
+    String? known,
+  ) {
     final ReceiptReview(:ticked, :moved) = _review;
     final category = (ref.watch(categoriesProvider).value ?? const <Category>[])
         .where((one) => one.id == moved[order])
         .firstOrNull;
-    return CheckboxListTile(
+    final counted = countedSaid(
+      context,
+      quantityMilli: item.quantityMilli,
+      unit: item.unit,
+      unitPrice: item.unitPrice,
+      currency: item.amount.currency,
+      isTyped: true,
+    );
+    final line = CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       controlAffinity: ListTileControlAffinity.leading,
       value: ticked.contains(order) || moved.containsKey(order),
       onChanged: (isOn) => _tick(order, isOn: isOn!),
-      title: WholeWords(item.label),
+      title: WholeWords(known ?? item.label),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,6 +435,7 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
             isTyped: true,
             withSign: item.amount.isNegative,
           ),
+          if (counted != null) Text(counted),
           if (category != null)
             Text(category.nameIn(context.language))
           else if (item.amount.isNegative)
@@ -377,6 +448,12 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
               icon: LookIcon.of(category.icon),
               colour: LookColour.of(category.colour),
             ),
+    );
+    return Row(
+      children: [
+        Expanded(child: line),
+        _pencil(context, order, known ?? item.label, known),
+      ],
     );
   }
 }
@@ -434,6 +511,7 @@ class ReceiptFoot extends StatelessWidget {
             value: keepsPhoto,
             onChanged: onKept,
           ),
+        ShareReceipt(review.hand.id),
       ],
     );
   }

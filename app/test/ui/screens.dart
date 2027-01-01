@@ -1508,6 +1508,10 @@ const ({List<String> named}) _lines = (
   named: ['3 lignes lues', '3 lines read'],
 );
 
+const ({List<String> named}) _toShare = (
+  named: ['Partager pour vérifier', 'Share to have it checked'],
+);
+
 final List<ScreenUnderTest> _receiptScreens = [
   _filled('receipt: where from', [
     Icons.add,
@@ -1524,6 +1528,18 @@ final List<ScreenUnderTest> _receiptScreens = [
     find.byType(ReceiptTop),
     then: [_lines, 'VIN ROUGE'],
   ),
+  _photographed(
+    'read, with weights',
+    find.byType(ReceiptTop),
+    lines: someReceiptOfWeights,
+    then: [_lines],
+  ),
+  _photographed(
+    'a line to put right',
+    find.byType(ReceiptTop),
+    then: [_lines, Icons.edit_outlined],
+  ),
+  _photographed('to share', find.byType(ReceiptTop), then: [_toShare]),
   _photographed(
     'read, with discounts',
     find.byType(ReceiptTop),
@@ -1580,6 +1596,12 @@ final List<ScreenUnderTest> _receiptScreens = [
     _transactions,
     'Chez Lea',
     (named: ['Ticket', 'Receipt']),
+  ], ledger: (store) => _receipts.fillKept(store)),
+  _filled('receipt: of an entry, a line', [
+    _transactions,
+    'Chez Lea',
+    (named: ['Ticket', 'Receipt']),
+    'PAIN',
   ], ledger: (store) => _receipts.fillKept(store)),
 ];
 
