@@ -737,6 +737,20 @@ void main() {
       expect(await checks(), ['2026-04-03', '2026-05-03']);
     });
 
+    test('is told of one whose first entries make nothing', () async {
+      await store.accounts.archive(bank, change());
+      await store.entries.save([
+        for (final amount in [Money(100, eur), Money(-100, eur)])
+          Payment(
+            accountId: young,
+            day: Day(2026, 3, 30),
+            amount: amount,
+            splits: [Split(amount: amount)],
+          ),
+      ], change());
+      expect(await checks(), contains('2026-04-03'));
+    });
+
     test('is not told of accounts that hold nothing', () async {
       await store.accounts.archive(bank, change());
       expect(await checks(), isEmpty);

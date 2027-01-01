@@ -823,11 +823,12 @@ final class ReminderRepository {
     }
     final checks = CheckRepository(_db);
     final all = await checks.on(today);
-    if (all.every((one) => one.state == .still && one.held.balance.isZero)) {
-      return const [];
-    }
     final month = Month.of(today);
     final next = await checks.on(month.next.first.addDays(dayToCheck - 1));
+    if (all.every((one) => one.state == .still && one.held.balance.isZero) &&
+        next.every((one) => one.state != .toCheck)) {
+      return const [];
+    }
     final putOff = await SettingRepository(_db).read(.checkPutOff);
     return [
       for (final one in [
