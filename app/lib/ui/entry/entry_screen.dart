@@ -495,7 +495,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (_form!.saved case Payment(:final id?, isLoan: false)
         when kind == EntryKind.loan) {
       try {
-        bars = await ref.read(storeProvider).loans.whyNot(id);
+        bars = await ref
+            .read(storeProvider)
+            .loans
+            .whyNot(id, ref.read(todayProvider));
       } on StoreFailure {
         // The save meets it too, and says so.
       }
@@ -1404,7 +1407,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                       // What was said of the account it was moved from goes.
                       ? current.cardOf == null &&
                             (card?.isAsked ?? false) &&
-                            current.accountId ==
+                            // The one that pays, whichever was picked.
+                            payers.first.id ==
                                 switch (current.saved) {
                                   Payment(:final accountId) => accountId,
                                   _ => null,

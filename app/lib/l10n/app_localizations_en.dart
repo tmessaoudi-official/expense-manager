@@ -7278,21 +7278,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loanGiftAsk => 'What was a gift';
 
   @override
-  String get loanGiftMany => 'This is more than what is owed. Untick one.';
-
-  @override
-  String loanGiftMonths(int count, String months) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'They will be expenses, each on its day. These months change: $months.',
-      one: 'It will be an expense, on its day. This month changes: $months.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String loanGiftDone(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7383,4 +7368,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get peopleHelp =>
       'What you noted for each person. Who owes money to whom is in “Lent and borrowed”, on the accounts page.';
+
+  @override
+  String get gapLoan => 'Choose a loan';
+
+  @override
+  String get loanStartDone => 'Written down';
+
+  @override
+  String get loanGiftMany =>
+      'They cannot all be gifts: more would have come back than was lent. Untick one.';
+
+  @override
+  String loanGiftMonths(int count, String months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'They will be expenses, each in its month: $months.',
+      one: 'It will be an expense, on its day. This month changes: $months.',
+    );
+    return '$_temp0';
+  }
 }

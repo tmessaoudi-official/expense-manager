@@ -9,6 +9,7 @@ import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/tables/series.dart';
 
@@ -1190,7 +1191,8 @@ final class SeriesRepository {
     )..where((row) => row.id.equals(paymentId))).getSingleOrNull();
     if (payment == null ||
         payment.deletedAt != null ||
-        payment.feeOfId != null) {
+        payment.feeOfId != null ||
+        await _db.isOfLoan(paymentId)) {
       throw const SeriesRefused(SeriesProblem.noPayment);
     }
     for (final row in await _saidOf(paymentId)) {

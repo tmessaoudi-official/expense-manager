@@ -5,6 +5,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/joining.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -391,6 +392,17 @@ final class EntryRepository {
     final row = await query.getSingleOrNull();
     if (row?.deletedAt == null) return;
     await _mark([row!], was: row.deletedAt, becomes: null, at: change.at);
+    // What became a loan meanwhile is repaid by nothing, and repays nothing.
+    await _db.customUpdate(
+      'UPDATE "transaction" SET repays_transaction_id = NULL, updated_at = ?2 '
+      'WHERE repays_transaction_id IS NOT NULL '
+      'AND (id = ?1 OR repays_transaction_id = ?1) '
+      'AND (${isLoan('"transaction"')} OR EXISTS (SELECT 1 '
+      'FROM "transaction" o WHERE o.id = "transaction".repays_transaction_id '
+      'AND ${isLoan('o')}))',
+      variables: [Variable(whole), Variable(change.at.millisecondsSinceEpoch)],
+      updates: {_rows},
+    );
     await Settling(_db, change).entries([id]);
   });
 

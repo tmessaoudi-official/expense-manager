@@ -1190,7 +1190,7 @@ Future<Map<String, int>> replay(int seed) async {
     };
     if (m != null) {
       expect(
-        await store.loans.whyNot(m.id),
+        await store.loans.whyNot(m.id, today),
         bars,
         reason: 'seed $seed ${log.last}',
       );

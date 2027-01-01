@@ -71,6 +71,7 @@ void main() {
     String? note,
     ForeignAmount? foreign,
     Day? expiresOn,
+    String? rawText,
   }) => Payment(
     id: id,
     accountId: from ?? bank,
@@ -81,6 +82,7 @@ void main() {
     note: note,
     foreign: foreign,
     expiresOn: expiresOn,
+    rawText: rawText,
   );
 
   /// Below zero it was given.
@@ -94,6 +96,7 @@ void main() {
     String? payee = 'Épicerie',
     String? by,
     String? who,
+    String? guessed,
     bool isExpectedBack = false,
     List<Fee> fees = const [],
     Cover? cover,
@@ -105,8 +108,13 @@ void main() {
     splits: [
       Split(
         amount: _euros(minor),
-        categoryId: by ?? (minor < 0 ? groceries : null),
-        source: by == null && minor > 0 ? .none : .user,
+        categoryId: guessed ?? by ?? (minor < 0 ? groceries : null),
+        source: guessed != null
+            ? .starter
+            : by == null && minor > 0
+            ? .none
+            : .user,
+        proposedId: guessed,
         person: who,
       ),
     ],
@@ -236,7 +244,7 @@ void main() {
     });
 
     Future<void> refused(String id, LoanBar why, {int minor = -5000}) async {
-      expect(await store.loans.whyNot(id), {why});
+      expect(await store.loans.whyNot(id, today), {why});
       await expectLater(
         save(loanOf(minor, 0, id: id)),
         throwsA(isA<NoLoan>().having((one) => one.reasons, 'reasons', {why})),
@@ -247,7 +255,7 @@ void main() {
     test('not with a repayment, on either side', () async {
       final paid = await save(spentOf(-5000, 0, isExpectedBack: true));
       final back = await spend(5000, 0);
-      expect(await store.loans.whyNot(paid), isEmpty);
+      expect(await store.loans.whyNot(paid, today), isEmpty);
       await store.repayments.link(paid, back, change());
       await refused(paid, .repayment);
       await refused(back, .repayment, minor: 5000);
@@ -263,7 +271,7 @@ void main() {
       );
       await refused(id, .fee);
       final fee = (await read(id)).fees.single.id!;
-      expect(await store.loans.whyNot(fee), {LoanBar.fee});
+      expect(await store.loans.whyNot(fee, today), {LoanBar.fee});
     });
 
     test('not when another account covers it', () async {
@@ -284,39 +292,109 @@ void main() {
       await refused(id, .counted);
     });
 
+    Future<String> bill({bool isIncome = false}) async =>
+        (await store.series.create(
+          (
+            kind: isIncome ? .income : .bill,
+            name: null,
+            categoryId: null,
+            isAutopay: false,
+            noticeDays: null,
+            commitmentEndsOn: null,
+            plannedEndOn: null,
+            isReminderOn: true,
+            leadDays: 3,
+            isCountedOn: true,
+            isEstimateCounted: true,
+            isUseAsked: true,
+          ),
+          (
+            first: today,
+            recurrence: Yearly(month: today.month, day: today.day),
+            price: _euros(5000),
+            accountId: bank,
+            toAccountId: null,
+            payee: 'Eau',
+            isAmountVariable: false,
+            careful: null,
+            isChargeUnknown: false,
+            trial: null,
+          ),
+          change(),
+        )).id;
+
     test('not when it settles a bill', () async {
-      final series = await store.series.create(
-        (
-          kind: .bill,
-          name: null,
-          categoryId: null,
-          isAutopay: false,
-          noticeDays: null,
-          commitmentEndsOn: null,
-          plannedEndOn: null,
-          isReminderOn: true,
-          leadDays: 3,
-          isCountedOn: true,
-          isEstimateCounted: true,
-          isUseAsked: true,
-        ),
-        (
-          first: today,
-          recurrence: Yearly(month: today.month, day: today.day),
-          price: _euros(5000),
-          accountId: bank,
-          toAccountId: null,
-          payee: 'Eau',
-          isAmountVariable: false,
-          careful: null,
-          isChargeUnknown: false,
-          trial: null,
-        ),
-        change(),
-      );
+      final series = await bill();
       final id = await spend(-5000, 0);
-      await store.series.link(series.id, today, id, change());
+      await store.series.link(series, today, id, change());
       await refused(id, .bill);
+    });
+
+    test('nor when it settles one by itself, until the user says no', () async {
+      final series = await bill();
+      final id = await spend(-5000, 0, payee: 'Eau');
+      expect(await store.loans.whyNot(id, today), {LoanBar.bill});
+      // Another one of the same shop, that no date waited for.
+      final other = await spend(-9900, -60, payee: 'Eau');
+      expect(await store.loans.whyNot(other, today), isEmpty);
+      await store.series.refuse(series, id, change());
+      expect(await store.loans.whyNot(id, today), isEmpty);
+    });
+
+    test('nor when it is the income that was waited for', () async {
+      await bill(isIncome: true);
+      final id = await spend(5000, 0, payee: 'Eau');
+      expect(await store.loans.whyNot(id, today), {LoanBar.bill});
+    });
+
+    test('a loan that was an expense for a moment is one again', () async {
+      await bill();
+      final id = await save(loanOf(-5000, 0));
+      final before = await read(id);
+      await save(spentOf(-5000, 0, id: id, payee: 'Eau'));
+      expect(await store.loans.whyNot(id, today), {LoanBar.bill});
+      await save(before);
+      expect((await read(id)).isLoan, isTrue);
+    });
+
+    test('and no loan settles one later, by hand or by its text', () async {
+      final series = await bill();
+      final id = await save(loanOf(-5000, 0, rawText: 'VIR EAU'));
+      await expectLater(
+        store.series.link(series, today, id, change()),
+        throwsA(isA<SeriesRefused>()),
+      );
+      final water = (await store.payees.watch().first)
+          .singleWhere((one) => one.name == 'Eau')
+          .id;
+      await store.payees.claim(water, 'VIR EAU', change());
+      expect((await read(id)).payee, isNull);
+      final followed = (await store.series.all(today)).single;
+      expect(followed.dates.map((one) => one.paidBy).nonNulls, isEmpty);
+    });
+
+    test('nor is it repaid once what repaid it is brought back', () async {
+      for (final isOwed in [true, false]) {
+        final paid = await save(spentOf(-5000, 0, isExpectedBack: true));
+        final back = await spend(5000, 0);
+        await store.repayments.link(paid, back, change());
+        final (gone, id) = isOwed ? (back, paid) : (paid, back);
+        await store.entries.delete(gone, change());
+        await save(loanOf(isOwed ? -5000 : 5000, 0, id: id));
+        await store.entries.bringBack(gone, change());
+        expect(await store.loans.whyNot(id, today), isEmpty);
+        // It can still be changed.
+        await save(loanOf(isOwed ? -5100 : 5100, 0, id: id));
+      }
+    });
+
+    test('a guess about it is neither kept nor refused', () async {
+      await store.entries.save([
+        spentOf(-5000, 0, guessed: groceries),
+      ], change());
+      final id = (await store.entries.readAll()).single.id!;
+      await save(loanOf(-5000, 0, id: id));
+      expect(await store.guesses.kept(), (kept: 0, all: 0));
     });
   });
 

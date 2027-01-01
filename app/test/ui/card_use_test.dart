@@ -69,6 +69,27 @@ void main() {
     );
   }
 
+  /// The meal card does too.
+  Future<void> eachAsks(Store store) async {
+    await bothAsk(store);
+    final meals = (await store.accounts.watch().first).firstWhere(
+      (one) => one.name == 'Carte resto',
+    );
+    await store.accounts.save(
+      Account(
+        id: meals.id,
+        name: meals.name,
+        type: meals.type,
+        country: meals.country,
+        opening: meals.opening,
+        openingDay: meals.openingDay,
+        limits: meals.limits,
+        monthlyUse: MonthlyUse.purchase,
+      ),
+      testChange(),
+    );
+  }
+
   Future<Account> saved(WidgetTester tester, Store store, String name) async =>
       (await accounts(tester, store)).firstWhere((one) => one.name == name);
 
@@ -413,28 +434,7 @@ void main() {
     testWidgets('nor when the one that paid the rest pays it all', (
       tester,
     ) async {
-      final store = await open(
-        tester,
-        ledger: (store) async {
-          await bothAsk(store);
-          final meals = (await store.accounts.watch().first).firstWhere(
-            (one) => one.name == 'Carte resto',
-          );
-          await store.accounts.save(
-            Account(
-              id: meals.id,
-              name: meals.name,
-              type: meals.type,
-              country: meals.country,
-              opening: meals.opening,
-              openingDay: meals.openingDay,
-              limits: meals.limits,
-              monthlyUse: MonthlyUse.purchase,
-            ),
-            testChange(),
-          );
-        },
-      );
+      final store = await open(tester, ledger: eachAsks);
       await expenseOn(tester, 'Carte resto');
       await type(tester, '32');
       // It is asked of the one that pays first.
@@ -447,6 +447,43 @@ void main() {
       await tapAndSettle(tester, find.text('Compte courant').last);
       await save(tester);
       final paid = await newest<Payment>(tester, store);
+      expect((paid.cover, paid.isByCard), (null, null));
+    });
+
+    testWidgets('nor on a day when the other one pays it all', (tester) async {
+      final store = await open(
+        tester,
+        ledger: (store) async {
+          await eachAsks(store);
+          final ids = {
+            for (final one in await store.accounts.watch().first)
+              one.name: one.id!,
+          };
+          final eur = Currency.of('EUR');
+          await store.entries.save([
+            Payment(
+              accountId: ids['Carte resto']!,
+              day: testDay,
+              amount: Money(-3200, eur),
+              splits: [Split(amount: Money(-3200, eur))],
+              payee: 'Chez Zoubida',
+              isByCard: true,
+              cover: (
+                accountId: ids['Compte courant']!,
+                amount: Money(700, eur),
+              ),
+            ),
+          ], testChange());
+        },
+      );
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Chez Zoubida'));
+      // A Sunday: the meal card pays nothing.
+      await tapAndSettle(tester, find.byIcon(Icons.event_outlined));
+      await tapAndSettle(tester, find.text('20'));
+      await tapAndSettle(tester, find.text('OK'));
+      await save(tester);
+      final paid = await paidTo(tester, store, 'Chez Zoubida');
       expect((paid.cover, paid.isByCard), (null, null));
     });
 

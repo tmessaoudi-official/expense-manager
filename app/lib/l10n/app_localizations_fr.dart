@@ -7361,21 +7361,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loanGiftAsk => 'Ce qui était un cadeau';
 
   @override
-  String get loanGiftMany => 'C’est plus que ce qui est dû. Décochez-en un.';
-
-  @override
-  String loanGiftMonths(int count, String months) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other:
-          'Ce seront des dépenses, chacune à son jour. Ces mois changent : $months.',
-      one: 'Ce sera une dépense, à son jour. Ce mois change : $months.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String loanGiftDone(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7466,4 +7451,25 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get peopleHelp =>
       'Ce que vous avez noté pour chacun. Qui doit de l’argent à qui est dans « Prêts et emprunts », sur la page des comptes.';
+
+  @override
+  String get gapLoan => 'Choisissez un prêt';
+
+  @override
+  String get loanStartDone => 'C’est noté';
+
+  @override
+  String get loanGiftMany =>
+      'Ils ne peuvent pas être tous des cadeaux : on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.';
+
+  @override
+  String loanGiftMonths(int count, String months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ce seront des dépenses, chacune dans son mois : $months.',
+      one: 'Ce sera une dépense, à son jour. Ce mois change : $months.',
+    );
+    return '$_temp0';
+  }
 }

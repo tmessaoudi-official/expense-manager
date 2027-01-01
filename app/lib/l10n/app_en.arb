@@ -1827,8 +1827,6 @@
   "loanWasGift": "It was a gift",
   "loanNoGift": "A part came back: it is no whole gift any more. What is left can be settled.",
   "loanGiftAsk": "What was a gift",
-  "loanGiftMany": "This is more than what is owed. Untick one.",
-  "loanGiftMonths": "{count, plural, =1{It will be an expense, on its day. This month changes: {months}.} other{They will be expenses, each on its day. These months change: {months}.}}",
   "loanGiftDone": "{count, plural, =1{It is a gift now} other{They are gifts now}}",
   "loanGifts": "Given as a gift",
   "loanStart": "Owed before the app",
@@ -1846,5 +1844,9 @@
   "loanGone": "There is nothing here any more",
   "foundLoans": "{count, plural, =1{1 loan or return is not counted in the sum} other{{count} loans or returns are not counted in the sum}}",
   "personInLoans": "{name} is in what you lent and borrowed: this name cannot be removed. You can change it.",
-  "peopleHelp": "What you noted for each person. Who owes money to whom is in “Lent and borrowed”, on the accounts page."
+  "peopleHelp": "What you noted for each person. Who owes money to whom is in “Lent and borrowed”, on the accounts page.",
+  "gapLoan": "Choose a loan",
+  "loanStartDone": "Written down",
+  "loanGiftMany": "They cannot all be gifts: more would have come back than was lent. Untick one.",
+  "loanGiftMonths": "{count, plural, =1{It will be an expense, on its day. This month changes: {months}.} other{They will be expenses, each in its month: {months}.}}"
 }
