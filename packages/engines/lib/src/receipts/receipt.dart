@@ -1922,7 +1922,7 @@ final class _Reading {
   );
 
   static final _date = RegExp(
-    r'(?<![\d./-])(\d{4}|\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-]|\.\d)',
+    r'(?<![\d./-])(\d{4}|\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-]|\.\d|,\d{2,3}(?![\d:]))',
   );
 
   static Day? _dayOf(int year, int month, int day) {
