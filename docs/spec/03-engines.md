@@ -836,8 +836,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Weekly variable spending of a pocket: the last 8 complete weeks. Typical = median; low = the 2nd smallest;
      high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest. Weeks count from the
      first entry of the ledger, those without a purchase too. A week in which more came back than was spent is zero.
-     A week is none of them when more than half of its purchases, fees not counted, are in an event that is out of what is usual (`LED-021`), while the switch of
-     rule 8 is on: an earlier one takes its place, up to 26 weeks back.
+     A week is none of them when more than half of what was bought in it, whatever the currency and the account, is in an event
+     that is out of what is usual (`LED-021`), while the switch of rule 8 is on: an earlier one takes its place, up to 26 weeks
+     back. A fee or a bill is no purchase here. So a trip paid in dinars is no week in which little was spent in euros.
   4. Enough data: at least 4 complete weeks **and** at least 20 variable transactions for a pocket's weekly
      figure; at least 3 complete periods for a category; at least 6 earlier occurrences for a payee.
   5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".
@@ -854,6 +855,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Three complete weeks → "not enough data, 3 of 4 weeks".
   4. Earlier amounts 10, 10, 10, 10, 10, 10, then 12 → MAD 0; 12 differs by 20 % → not unusual; 16 would be.
   5. Ten weeks of 200,00 each, all that was bought in the last three of them in an event out of what is usual → typical 200,00, based on 7 weeks.
+  6. Ten weeks of 200,00 € in three purchases each, but for the last three, with 21 purchases in dinars in such an event and none in euros → typical
+     200,00 €, low 200,00 €, based on 7 weeks. In no event, the last three are weeks without a purchase → "not enough data", 15 of 20 purchases.
 - **Source:** research 08 §B.2 and §B.5. The floors are defaults, listed in [07-delivery.md](07-delivery.md)
 
 ### ENG-017 — Fact registry

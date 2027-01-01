@@ -12,15 +12,23 @@ import 'package:engines/src/time/day.dart';
 
 /// A purchase that no bill explains, above zero. What was paid back is off. One
 /// that is of an event out of what is usual is occasional too.
-typedef FreeSpend = ({
-  String id,
-  Day day,
-  Money amount,
-  bool isOccasional,
+typedef FreeSpend = ({String id, Day day, Money amount, bool isOccasional});
 
-  /// Whether it was paid at an event. Null for a fee, which is no purchase.
-  bool? isOfEvent,
-});
+/// A purchase, in whatever currency and from whatever account: what the user
+/// did that day, and whether that was at an event out of what is usual.
+typedef BoughtOn = ({Day day, bool isOfEvent});
+
+/// What the [entries] hold of purchases. A fee is none, nor is a bill, which
+/// is one of these `settling`: both come wherever the user is.
+List<BoughtOn> boughtOn(
+  Iterable<MonthEntry> entries, {
+  required Set<String> settling,
+}) => [
+  for (final one in entries)
+    if (one.isOfEvent case final isOfEvent?
+        when one.isOut && !settling.contains(one.id))
+      (day: one.day, isOfEvent: isOfEvent),
+];
 
 /// What the [entries] of one [currency] hold of spending that is not planned.
 /// Those in [leftOut] are not: they settled a date of a series, or are of an
@@ -50,7 +58,6 @@ List<FreeSpend> variableOf(
       day: one.day,
       amount: Money.sum(mine, currency),
       isOccasional: one.isOccasional,
-      isOfEvent: one.isOfEvent,
     ));
   }
   return all;
@@ -93,9 +100,10 @@ sealed class Week {
   /// entry of the ledger, on the day [since]. A week begins on [weekStart], 1
   /// for Monday to 7 for Sunday. Occasional expenses are out of it when
   /// [isWithoutOccasional] (rule 8). Under [enough] purchases there is no
-  /// figure.
+  /// figure. What was [bought] tells which weeks were those of an event.
   static Week of(
     Iterable<FreeSpend> variable, {
+    required Iterable<BoughtOn> bought,
     required Currency currency,
     required Day? since,
     required Day today,
@@ -107,7 +115,7 @@ sealed class Week {
       today,
       since: since,
       weekStart: weekStart,
-      variable: isWithoutOccasional ? variable : const [],
+      bought: isWithoutOccasional ? bought : const [],
     );
     final weeks = days.length;
     final totals = {for (final day in days) day: Money.zero(currency)};
@@ -155,28 +163,23 @@ sealed class Week {
   }
 
   /// The weeks that are looked at, each by its first day; the first day of all,
-  /// and that of this week, which is not over. One with more than half of its
-  /// [variable] purchases at an event leaves its place to an earlier one.
+  /// and that of this week, which is not over. One with more than half of what
+  /// was [bought] at an event leaves its place to an earlier one: a trip that
+  /// is paid in another currency is no week in which little was spent.
   static ({Set<Day> weeks, Day first, Day thisWeek}) lookedAtOn(
     Day today, {
     required Day? since,
     required int weekStart,
-    required Iterable<FreeSpend> variable,
+    required Iterable<BoughtOn> bought,
   }) {
     final thisWeek = today.addDays(-((today.weekday - weekStart) % 7));
     // The first week is whole when the ledger begins with it.
     final whole = since == null ? 0 : thisWeek.daysSince(since) ~/ 7;
     final atEvents = <Day, int>{};
-    for (final one in variable) {
-      if (one.day >= thisWeek) continue;
-      final week = _weekOf(one.day, thisWeek);
-      atEvents[week] =
-          (atEvents[week] ?? 0) +
-          switch (one.isOfEvent) {
-            true => 1,
-            false => -1,
-            null => 0,
-          };
+    for (final (:day, :isOfEvent) in bought) {
+      if (day >= thisWeek) continue;
+      final week = _weekOf(day, thisWeek);
+      atEvents[week] = (atEvents[week] ?? 0) + (isOfEvent ? 1 : -1);
     }
     final weeks = <Day>{};
     for (var back = 1; back <= whole && back <= farthestWeek; back++) {

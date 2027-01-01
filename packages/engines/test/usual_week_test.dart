@@ -16,7 +16,6 @@ List<FreeSpend> _weeks(List<int> totals) => [
         day: _monday.addDays(7 * (at - totals.length) + days),
         amount: euros(total * 100 ~/ 4 * (part == 0 ? 2 : 1)),
         isOccasional: false,
-        isOfEvent: false,
       ),
 ];
 
@@ -26,14 +25,22 @@ Week _week(
   int weekStart = 1,
   Day? on,
   bool isWithoutOccasional = true,
+  List<BoughtOn>? bought,
 }) => Week.of(
   variable,
+  bought:
+      bought ?? [for (final one in variable) (day: one.day, isOfEvent: false)],
   currency: eur,
   since: since ?? _monday.addDays(-7 * 8),
   today: on ?? today,
   weekStart: weekStart,
   isWithoutOccasional: isWithoutOccasional,
 );
+
+/// The same purchases, each occasional one at an event.
+List<BoughtOn> _spentAway(List<FreeSpend> all) => [
+  for (final one in all) (day: one.day, isOfEvent: one.isOccasional),
+];
 
 /// The usual week of a pocket (`ENG-016` rules 3, 4, 6 to 8).
 void main() {
@@ -63,18 +70,50 @@ void main() {
           day: one.day,
           amount: one.amount,
           isOccasional: one.day >= trip,
-          isOfEvent: one.day >= trip,
         ),
     ];
     final since = _monday.addDays(-70);
-    final week = _week(away, since: since) as UsualWeek;
+    final week =
+        _week(away, since: since, bought: _spentAway(away)) as UsualWeek;
     expect(
       (week.weeks, week.typical, week.low),
       (7, euros(20000), euros(20000)),
     );
     expect(week.occasional, euros(60000));
-    final counted = _week(away, since: since, isWithoutOccasional: false);
+    final counted = _week(
+      away,
+      since: since,
+      isWithoutOccasional: false,
+      bought: _spentAway(away),
+    );
     expect((counted.weeks, counted.purchases), (8, 24));
+  });
+
+  test('eng_016_v_6', () {
+    // Ten weeks, of which the last three hold nothing in euros.
+    final trip = _monday.addDays(-21);
+    final home = [
+      for (final one in _weeks(List.filled(10, 200)))
+        if (one.day < trip) one,
+    ];
+    final since = _monday.addDays(-70);
+    final week = _week(
+      home,
+      since: since,
+      bought: [
+        for (final one in home) (day: one.day, isOfEvent: false),
+        for (var day = 0; day < 21; day++)
+          (day: trip.addDays(day), isOfEvent: true),
+      ],
+    ) as UsualWeek;
+    expect(
+      (week.weeks, week.typical, week.low),
+      (7, euros(20000), euros(20000)),
+    );
+    // In no event, they are three weeks in which nothing was bought.
+    final learning = _week(home, since: since);
+    expect(learning, isA<Learning>());
+    expect((learning.weeks, learning.purchases), (8, 15));
   });
 
   test('a week of an event leaves its place only when most of it is', () {
@@ -86,15 +125,14 @@ void main() {
           amount: one.amount,
           // The week before the last one.
           isOccasional: index >= 21 && index < 21 + purchases,
-          isOfEvent: index >= 21 && index < 21 + purchases,
         ),
     ];
     final since = _monday.addDays(-63);
-    final one = _week(at(1), since: since);
+    final one = _week(at(1), since: since, bought: _spentAway(at(1)));
     // The one before takes no place: 23 purchases, and 100 is said to be out.
     expect((one.weeks, one.purchases), (8, 23));
     expect(one.occasional, euros(10000));
-    final two = _week(at(2), since: since);
+    final two = _week(at(2), since: since, bought: _spentAway(at(2)));
     // That of nine weeks ago is looked at instead, and the rest is still said.
     expect((two.weeks, two.purchases), (8, 24));
     expect(two.occasional, euros(15000));
@@ -108,10 +146,13 @@ void main() {
           day: one.day,
           amount: one.amount,
           isOccasional: one.day >= _monday.addDays(-7 * 23),
-          isOfEvent: one.day >= _monday.addDays(-7 * 23),
         ),
     ];
-    final week = _week(away, since: _monday.addDays(-7 * 30));
+    final week = _week(
+      away,
+      since: _monday.addDays(-7 * 30),
+      bought: _spentAway(away),
+    );
     expect(week, isA<Learning>());
     expect(week.weeks, 3);
   });
@@ -149,6 +190,7 @@ void main() {
     expect(
       Week.of(
         const [],
+        bought: const [],
         currency: eur,
         since: null,
         today: today,
@@ -167,7 +209,6 @@ void main() {
           day: Day(2026, 3, 1),
           amount: euros(100),
           isOccasional: false,
-          isOfEvent: false,
         ),
     ];
     expect(_week(sunday).purchases, 20);
@@ -186,7 +227,6 @@ void main() {
           day: _monday.addDays(-7 * at),
           amount: euros(-5000),
           isOccasional: false,
-          isOfEvent: false,
         ),
     ]) as UsualWeek;
     expect(week.low, euros(0));
@@ -201,7 +241,6 @@ void main() {
           day: _monday.addDays(days),
           amount: euros(90000),
           isOccasional: true,
-          isOfEvent: false,
         ),
     ];
     final without = _week(variable) as UsualWeek;
@@ -306,7 +345,7 @@ void main() {
           parts: [part(0, 'food')],
           isKnown: false,
         ),
-        // Bought before these days: only what came back of it is known here.
+        // BoughtOn before these days: only what came back of it is known here.
         MonthEntry(
           id: 'before',
           day: today.addDays(-90),
@@ -340,6 +379,43 @@ void main() {
             (one.categoryId, one.cost.minor),
         ],
         [('food', 4000), ('home', 2000), (null, 500)],
+      );
+    });
+
+    test('what was bought is so in any currency, without fee or bill', () {
+      MonthEntry one(String id, int minor, {bool? isOfEvent = false}) =>
+          MonthEntry(
+            id: id,
+            day: today,
+            currency: Currency.of('TND'),
+            parts: [
+              (
+                amount: Money(minor, Currency.of('TND')),
+                kind: CategoryKind.expense,
+                categoryId: 'food',
+                personId: null,
+                original: null,
+              ),
+            ],
+            isOfEvent: isOfEvent,
+          );
+      expect(
+        boughtOn(
+          [
+            entry('lunch', -1250),
+            entry('waits', -300, isKnown: false),
+            entry('bill', -65000),
+            entry('gift', 5000),
+            one('tunis', -300, isOfEvent: true),
+            one('fee', -300, isOfEvent: null),
+          ],
+          settling: {'bill'},
+        ),
+        [
+          (day: today, isOfEvent: false),
+          (day: today, isOfEvent: false),
+          (day: today, isOfEvent: true),
+        ],
       );
     });
 

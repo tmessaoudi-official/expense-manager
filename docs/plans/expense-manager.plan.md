@@ -536,6 +536,7 @@
 - [2027-01-01 06:27] ASSUMED (review): WPK-059: a stay is told from five expenses on three days in one other currency, once half a year of twenty expenses says which one is usual; those of a bill are no stay - because less would be said after one purchase on a foreign site. Alternatives: the country of the phone, which the app does not read.
 - [2027-01-01 06:27] ASSUMED (review): WPK-059: a deleted event leaves its expenses where they are, and two events are never joined - because nothing an event says may change an account. Alternatives: ask what to do with them.
 - [2027-01-01 08:27] ASSUMED (review): WPK-059: the save button names the event that is proposed, and its second line grows with the text size up to 1.3 only - because the chip can be out of sight when the button is touched (reviewer), and a larger line hides the amount that is typed. Alternatives: scroll the form to the chip.
+- [2027-01-01 08:46] ASSUMED (review): ENG-016 rule 3: a week is one of an event when more than half of what was bought in it, in every currency and from every account, was at the event - because a trip paid in dinars left the euro weeks at zero, and after six weeks no estimate was left (reviewer, shown by a test). A bill and a fee are no purchase there. Alternatives: judge each currency alone (the fault); look at the dates of the event only (a wedding of one day would take the whole week).
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
