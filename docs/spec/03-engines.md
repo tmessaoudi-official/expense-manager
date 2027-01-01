@@ -1190,7 +1190,7 @@ them uses a model, a network request or a paid service.
      - *no other payment* stands above it, read or not: then the line of the total itself was not read;
      - *each amount under it*, wherever it stands in its line and `50 €` too, is told again (the total, a discount, a
        payment), a tax, the price without tax, a part of it (`DONT ...`), a row of three amounts of which
-       two make the third, the version of the program of the till, what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
+       two make the third, the version of the program of the till (`version` stands before it, and no word for a tip), what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
        what was paid makes the total: `CAGNOTTE 15,00` alone does not say whether it was won or used. So does the part
        that meal vouchers paid, told again (`TOT. PAIEMENTS PAR TR`);
      - *the payments* are ways of the user: their labels hold only known words, ways to pay and names of banks
@@ -1217,7 +1217,7 @@ them uses a model, a network request or a paid service.
      are given as printed.
   8. Date: the first text that reads as a real day, the day before the month or `yyyy-MM-dd`, with `/`, `-` or
      `.` between the three and a year of two or four digits; the month may be a French or English word, whole or
-     cut (`31/DEC/26`, `3 mars 2026`). One figure that touches a letter is no day (`t4/12/2026`): another was misread. A date after `today`, or more than two years before
+     cut (`31/DEC/26`, `3 mars 2026`). One figure that touches a letter is no day (`t4/12/2026`): another was misread. The letter O is a zero there too. A date after `today`, or more than two years before
      it, is dropped and the next one is tried; with none the field stays empty.
   9. Shop: the longest payee alias found in the first 6 lines. With none, the only one found in the other lines
      that are not item lines, since the name at the top is often a drawing. The label is then, of the 6 lines, the
@@ -1249,9 +1249,11 @@ them uses a model, a network request or a paid service.
       title of a shelf (`>> EPICERIE`) is no name. `3X500G` in a name is no quantity. `DT` in front of a line is `DONT`
       where the money is no dinar. The letter of the tax and a number of pieces may stand before the name (`A 1X LAIT`):
       they are no part of it. That letter is known by the table of the taxes, where it stands before a rate, or by
-      three lines or more that begin with it; more than half of the lines have to begin with such a letter. A weight alone in
-      its line with the price of a kilo (`0,175kg X 6,99Eur/kg`) is of the line under it, or else of the one above,
-      whose amount it makes, to one smallest unit.
+      three lines or more that begin with it when a number of pieces follows it in one of them: three `T SHIRT` keep
+      theirs. More than half of the lines have to begin with such a letter. It is taken off the name alone: what kind of
+      line it is, and its amount, are read with it, so that `A PROMO YAOURT 2,50` is no discount. A weight alone in
+      its line with the price of a kilo (`0,175kg X 6,99Eur/kg`) is of the one of the two lines around it
+      whose amount it makes, to one smallest unit, and of none when it makes both.
   13. A line above the total, after the first item line, that has digits where its amount should be and cannot be
       parsed adds one to the unread count.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through

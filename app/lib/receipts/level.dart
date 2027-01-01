@@ -256,7 +256,7 @@ final class _Page {
 
   /// Between which two places the row [y] is, and how near to the second.
   (int, int, double) _placeOf(int y) {
-    final at = ((y - band / 2) / every).clamp(0, tops.length - 1).toDouble();
+    final at = max(0.0, min((y - band / 2) / every, tops.length - 1.0));
     final before = min(at.floor(), tops.length - 2);
     return (before, before + 1, at - before);
   }
@@ -273,7 +273,7 @@ final class _Page {
       final place = _placeOf(y);
       final row = [for (var at = 0; at < _strips; at++) _moveOf(at, place)];
       for (var x = 0; x < width; x++) {
-        final across = (x / strip - 0.5).clamp(0, _strips - 1).toDouble();
+        final across = max(0.0, min(x / strip - 0.5, _strips - 1.0));
         final left = min(across.floor(), _strips - 2);
         final from =
             y + row[left] + (row[left + 1] - row[left]) * (across - left);

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:expense_manager/receipts/level.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,37 @@ void main() {
     expect((grey.length, width), (width * height, 900));
     final again = (await images.again(kept))!;
     expect((again.grey.length, again.width), (again.width * again.height, 900));
+  });
+
+  test('its print is made level and clear for the reader', () async {
+    // The lines slope, and more so down the paper.
+    final photo = image.Image(width: 900, height: 1200)
+      ..clear(image.ColorRgb8(245, 245, 240));
+    for (var line = 0; line < 24; line++) {
+      for (var mark = 0; mark < 60; mark++) {
+        if ((mark * 7 + line * 5) % 6 == 0) continue;
+        final x = 60 + mark * 13;
+        final y = 80 + line * 42 + x * line ~/ 300;
+        image.fillRect(
+          photo,
+          x1: x,
+          y1: y,
+          x2: x + 7,
+          y2: y + 12,
+          color: image.ColorRgb8(110, 110, 110),
+        );
+      }
+    }
+    final opened = (await images.open(image.encodePng(photo)))!;
+    final cut = await images.cut(opened.pixels, wholePhoto);
+    final paper = straightened(opened.pixels, wholePhoto, width: 900);
+    final (:width, :height) = (width: paper.width, height: paper.height);
+    final grey = forReader(paper);
+    final level = levelled(grey, width, height);
+    expect(level, isNot(grey));
+    expect(sharpened(level, width, height), isNot(level));
+    expect(cut.forReader.grey, sharpened(level, width, height));
+    expect((await images.again(cut.kept))!.grey, isNotEmpty);
   });
 
   test('it is upright, as the camera was held', () async {
