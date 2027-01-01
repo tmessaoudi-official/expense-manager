@@ -8434,31 +8434,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String checkAmountsFirst(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString amounts of this account are to be checked first.',
-      one: 'One amount of this account is to be checked first.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get checkOpenAccount => 'Open the account';
 
   @override
   String get checkBelowZero =>
       'A wallet cannot be below zero: a transaction is missing, or is one too many.';
-
-  @override
-  String checkLaterStatement(String day) {
-    return 'The last statement is dated $day, later than today.';
-  }
 
   @override
   String get unexplainedNote => 'Note the difference as “not explained”';
@@ -8582,4 +8562,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checksNothing => 'Nothing to check this month.';
+
+  @override
+  String checksAsked(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString amounts ask for your answer',
+      one: '$countString amount asks for your answer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkAmountsFirst(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString amounts of this account ask for your answer first.',
+      one: 'One amount of this account asks for your answer first.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkLaterStart(String day) {
+    return 'This account only begins on $day. That day can be changed on its page.';
+  }
+
+  @override
+  String get checkShowFirst =>
+      'Show the amounts to answer that it is the same.';
+
+  @override
+  String accountCountedNoMore(String day) {
+    return 'no longer agrees with the count of $day';
+  }
 }

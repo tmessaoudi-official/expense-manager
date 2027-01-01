@@ -8520,31 +8520,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String checkAmountsFirst(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString montants de ce compte sont à vérifier d’abord.',
-      one: 'Un montant de ce compte est à vérifier d’abord.',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get checkOpenAccount => 'Ouvrir le compte';
 
   @override
   String get checkBelowZero =>
       'Un porte-monnaie ne peut pas être sous zéro : une opération manque ou est en trop.';
-
-  @override
-  String checkLaterStatement(String day) {
-    return 'Le dernier relevé est daté du $day, plus tard qu’aujourd’hui.';
-  }
 
   @override
   String get unexplainedNote => 'Noter l’écart comme « non expliqué »';
@@ -8669,4 +8649,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get checksNothing => 'Rien n’est à vérifier ce mois-ci.';
+
+  @override
+  String checksAsked(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString montants attendent votre réponse',
+      one: '$countString montant attend votre réponse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkAmountsFirst(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString montants de ce compte attendent d’abord votre réponse.',
+      one: 'Un montant de ce compte attend d’abord votre réponse.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkLaterStart(String day) {
+    return 'Ce compte ne commence que le $day. Ce jour se change sur sa page.';
+  }
+
+  @override
+  String get checkShowFirst =>
+      'Affichez les montants pour répondre que c’est pareil.';
+
+  @override
+  String accountCountedNoMore(String day) {
+    return 'ne correspond plus au comptage du $day';
+  }
 }

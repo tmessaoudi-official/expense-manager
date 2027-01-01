@@ -828,8 +828,12 @@ final class ReminderRepository {
     return [
       for (final one in [
         if (all.any((one) => one.state == .toCheck)) month,
-        // For a phone that is not looked at for weeks.
-        month.plus(1),
+        // For a phone that is not looked at for weeks. A check of the last day
+        // of a month is that of the next one too (`ENG-044` rule 2).
+        if (all.any(
+          (one) => one.state != .checked || one.checkedOn != month.last,
+        ))
+          month.plus(1),
         month.plus(2),
       ])
         if ('$one' != putOff) one,

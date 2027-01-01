@@ -2124,7 +2124,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 - **Outputs:** for each one: to check, checked, or nothing to check.
 - **Rules:**
   1. The last check is the later of the last statement and the last count. An opening balance that the user gave is a check of its day.
-  2. An account is checked when its last check is of this month or of the last day of the month before, when most statements close. One that no longer agrees is to be checked all the same.
+  2. An account is checked when its last check is of this month or of the last day of the month before, when most statements close. One that no longer agrees is to be checked all the same: what the
+     statement held was changed, or what was there when the cash was counted, or the opening balance. An entry that was found since, and that the count held, changes nothing of it.
   3. Otherwise it is to be checked when something moved since: an entry dated up to today that no statement holds; for cash, one dated after the last count, or written after it. An
      entry that was history when it was written (`GRD-016`) is no movement, nor one that waits for a rate, nor what the opening balance holds.
   4. An account that was never checked is to be checked too when it holds something. One that was written down this month is not, unless it no longer agrees: what it holds was typed
@@ -2140,6 +2141,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   7. 400 entries of past years brought by a file, the account at zero → nothing to check.
   8. An opening balance of 1 February, 3 expenses since → checked.
   9. The last statement is dated 6 February and the clock of the phone says 5 February → checked.
+  10. Cash counted at 43,00 on 4 January; an expense of 2 December that was there then goes from 5,00 to 9,00 → to check, in January and in February. Back to 5,00 → checked.
 - **Source:** LED-022
 
 ### ENG-045 — What a bill cost through time
@@ -2158,7 +2160,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      has that name, the only one at all, and without a name. Its amount is from half to twice that of the next one. The first period without one ends the search. Nothing is looked for when it comes back
      by weeks: two dates are too near to be told apart. These are said to be found, never to be known.
   5. Of an amount that varies, and of one of which only what the account gave is known (`ENG-008`): the lowest, the highest and the average of the last twelve payments, from three on.
-  6. What it cost in the twelve months up to the one of its last paid date is compared with the twelve before when both hold the same number of paid dates, by the month they were due, and at least one.
+  6. What it cost in the twelve months up to the one of its last paid date is compared with the twelve before when both hold the same number of paid dates, by the month they were due, and at least one. While what was paid
+     for one of them is not known, nothing is compared.
 - **Test vectors:**
   1. 73,36 twice, then 84,20 three times, then 116,83 → three prices; +10,84 and 14,78 %, then +32,63 and 38,75 %.
   2. 9,99, 9,99, 14,99, 9,99 → one price, 9,99, and 14,99 once.

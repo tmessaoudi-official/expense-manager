@@ -624,6 +624,23 @@ void main() {
     goTo(1, 12);
     expect(checks(await settle()), ['accounts 3 9h 2026-03-03', april]);
 
+    // Checked on the last day of a month: that is the check of the next one.
+    goTo(31, 12);
+    final read = await store.checks.on(Day(2026, 3, 31));
+    final made = [
+      for (final one in read)
+        await store.checks.same(
+          one.held.account.id!,
+          shown: one.held.balance,
+          change: change(),
+        ),
+    ];
+    expect(checks(await settle()), ['accounts 3 9h 2026-05-03']);
+    for (final one in made) {
+      await store.checks.undo(one, change());
+    }
+    goTo(1, 12);
+
     // Put off: that month alone.
     await store.settings.write(.checkPutOff, '2026-03', now: now);
     expect(checks(await settle()), [april]);

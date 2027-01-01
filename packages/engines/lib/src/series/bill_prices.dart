@@ -20,7 +20,8 @@ typedef PriceStep = ({
 });
 
 /// A single payment at another price, after which the former one came back.
-typedef PaidOnce = ({Day day, Money price});
+/// Found as a [PriceStep] can be.
+typedef PaidOnce = ({Day day, Money price, bool isFound});
 
 /// How far an amount that varies went, over the last payments.
 typedef PriceRange = ({Money least, Money most, Money average, int count});
@@ -90,7 +91,11 @@ BillPrices billPrices(
     steps: isFixed ? steps : const [],
     once: isFixed ? once : const [],
     range: isFixed ? null : _range(paid),
-    years: _years(paid),
+    years: _years(paid, [
+      for (final date in dates)
+        if (date.paidBy case final by? when !date.isInTrial)
+          if (_known(by, date.price.currency) == null) date.day,
+    ]),
     found: found.length,
   );
 }
@@ -176,7 +181,11 @@ Settlement? _only(List<Settlement> period, {required String? payeeId}) {
     final before = kept.lastOrNull?.first.price;
     final after = at + 1 < runs.length ? runs[at + 1].first.price : null;
     if (run.length == 1 && before != null && before == after) {
-      once.add((day: run.single.day, price: run.single.price));
+      once.add((
+        day: run.single.day,
+        price: run.single.price,
+        isFound: run.single.isFound,
+      ));
     } else if (before != run.first.price) {
       kept.add(run);
     }
@@ -219,12 +228,14 @@ PriceRange? _range(List<_Paid> paid) {
   );
 }
 
-/// Rule 6.
-TwoYears? _years(List<_Paid> paid) {
+/// Rule 6. [unknown] are the dates of which nobody knows what was paid.
+TwoYears? _years(List<_Paid> paid, List<Day> unknown) {
   final end = paid.lastOrNull;
   if (end == null) return null;
   final until = Month.of(end.dueOn);
   final currency = end.price.currency;
+  final from = until.plus(-24).last;
+  if (unknown.any((day) => day > from)) return null;
   List<Money> between(Month after, Month last) => [
     for (final one in paid)
       if (one.price.currency == currency &&

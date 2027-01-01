@@ -17,9 +17,9 @@ int _identifiers = 0;
 
 /// The [minute]th minute after [now]. Identifiers grow in the order they are
 /// asked for, as real ones do.
-Change changeAt(int minute) => Change(
+Change changeAt(int minute, {Day? on}) => Change(
   at: now.add(Duration(minutes: minute)),
-  today: today,
+  today: on ?? today,
   newId: () {
     final number = (++_identifiers).toRadixString(16).padLeft(12, '0');
     return '0198c0de-0000-7000-9000-$number';

@@ -2084,10 +2084,8 @@
   "checkSame": "It is the same",
   "checkOther": "Another amount",
   "checkDone": "{account} is checked",
-  "checkAmountsFirst": "{count, plural, one{One amount of this account is to be checked first.} other{{count} amounts of this account are to be checked first.}}",
   "checkOpenAccount": "Open the account",
   "checkBelowZero": "A wallet cannot be below zero: a transaction is missing, or is one too many.",
-  "checkLaterStatement": "The last statement is dated {day}, later than today.",
   "unexplainedNote": "Note the difference as “not explained”",
   "unexplainedAsk": "Note this difference?",
   "unexplainedYes": "Note it",
@@ -2114,5 +2112,10 @@
   "pricesFound": "{count, plural, one{One payment from before you followed it was found: same account, same category, a close amount.} other{{count} payments from before you followed it were found: same account, same category, close amounts.}}",
   "checkAskOther": "The app says {amount}. And the real balance?",
   "unexplainedBody": "{verdict} One “not explained” transaction of {day} will be added. It counts neither as spent nor as earned, and the statement will be confirmed.",
-  "checksNothing": "Nothing to check this month."
+  "checksNothing": "Nothing to check this month.",
+  "checksAsked": "{count, plural, one{{count} amount asks for your answer} other{{count} amounts ask for your answer}}",
+  "checkAmountsFirst": "{count, plural, one{One amount of this account asks for your answer first.} other{{count} amounts of this account ask for your answer first.}}",
+  "checkLaterStart": "This account only begins on {day}. That day can be changed on its page.",
+  "checkShowFirst": "Show the amounts to answer that it is the same.",
+  "accountCountedNoMore": "no longer agrees with the count of {day}"
 }

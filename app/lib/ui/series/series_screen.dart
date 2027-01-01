@@ -394,7 +394,19 @@ class _PricesState extends ConsumerState<_Prices> {
     final read = of.facts.kind == .transfer
         ? null
         : ref.watch(billPricesProvider(of.id));
-    final prices = read == null || read.hasError ? null : read.value;
+    if (read != null && read.hasError) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Heading(of.isIncome ? texts.pricesReceived : texts.pricesTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text(texts.notRead),
+          ),
+        ],
+      );
+    }
+    final prices = read?.value;
     if (prices == null || !prices.isWorthTelling) {
       return const SizedBox.shrink();
     }
@@ -420,11 +432,12 @@ class _PricesState extends ConsumerState<_Prices> {
             onTap: null,
           ),
         ),
-      for (final (:day, :price) in prices.once)
+      for (final (:day, :price, :isFound) in prices.once)
         (
           day: day,
           tile: LedgerTile(
             title: texts.priceOnce(said(day)),
+            subtitle: isFound ? texts.priceFound : null,
             money: price,
             onTap: null,
           ),

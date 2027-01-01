@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/checks.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
@@ -84,7 +85,9 @@ class _List extends ConsumerWidget {
         ])
           if (some.isNotEmpty) ...[
             padded(FormTitle(title)),
-            for (final one in some) _Tile(one),
+            // The sheet of one may outlive its place in the list.
+            for (final one in some)
+              _Tile(one, key: ValueKey(one.held.account.id)),
             if (some == toDo)
               if (isPutOff) ...[
                 Padding(
@@ -180,14 +183,14 @@ Future<void> putChecksOff(BuildContext context, WidgetRef ref) async {
 /// One account: what the app says of it, and when it was last checked. A touch
 /// asks whether the bank says the same.
 class _Tile extends ConsumerWidget {
-  const new(this.one);
+  const new(this.one, {super.key});
 
   final AccountToCheck one;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final AccountToCheck(:held, :checkedOn) = one;
+    final AccountToCheck(:held, :checkedOn, :agrees) = one;
     final today = ref.watch(todayProvider);
     final asked = ref.watch(askedProvider);
     final toCheck = asked.on(held.account.id).length;
@@ -198,15 +201,19 @@ class _Tile extends ConsumerWidget {
       ),
       title: held.account.title,
       subtitle: [
-        if (held.statement case (:final day, balance: _) when !held.agrees)
+        if (held.statement case (:final day, balance: _) when !agrees)
           toBeginningOfSentenceCase(
             texts.accountReconciledNoMore(context.dayInside(day, today: today)),
+          )
+        else if (held.count case (:final day, counted: _) when !agrees)
+          toBeginningOfSentenceCase(
+            texts.accountCountedNoMore(context.dayInside(day, today: today)),
           )
         else if (checkedOn != null)
           texts.checkedOn(context.dayInside(checkedOn, today: today))
         else
           texts.checkedNever,
-        if (toCheck > 0) texts.toCheckCount(toCheck),
+        if (toCheck > 0) texts.checksAsked(toCheck),
         ...doubtsOf(texts, [held]),
       ].join(' · '),
       money: asked.shownOn(held),
@@ -293,27 +300,30 @@ class _CheckSheet extends ConsumerWidget {
     final asked = ref.watch(askedProvider);
     final toCheck = asked.on(id).length;
     final amount = context.money(asked.shownOn(held));
-    final later = switch (held.statement?.day) {
+    final later = switch (account.since) {
       final day? when day > today => day,
       _ => null,
     };
+    final series = ref.watch(seriesProvider);
     final isBelowZero = isCash && held.balance.isNegative;
     final why = toCheck > 0
         ? texts.checkAmountsFirst(toCheck)
         : later != null
-        ? texts.checkLaterStatement(context.dayInside(later, today: today))
+        ? texts.checkLaterStart(context.dayInside(later, today: today))
         : isBelowZero
         ? texts.checkBelowZero
+        : AmountsScope.hides(context)
+        ? texts.checkShowFirst
         : null;
-    final confirmed = isCash || why != null
-        ? 0
-        : ref
-                  .watch(openLinesProvider((accountId: id, day: today)))
-                  .value
-                  ?.lines
-                  .where((one) => !one.isWaiting)
-                  .length ??
-              0;
+    final open = isCash || why != null
+        ? null
+        : ref.watch(openLinesProvider((accountId: id, day: today)));
+    final confirmed =
+        open?.value?.lines.where((one) => !one.isWaiting).length ?? 0;
+    final isFailed = series.hasError || (open?.hasError ?? false);
+    // What is not read yet may forbid it, or is what it would confirm.
+    final isRead =
+        !isFailed && series.hasValue && (open == null || open.hasValue);
     return ListView(
       shrinkWrap: true,
       padding: const EdgeInsets.only(bottom: 16),
@@ -331,7 +341,7 @@ class _CheckSheet extends ConsumerWidget {
                 _ => texts.checkAsk(amount),
               }, style: Theme.of(context).textTheme.bodyLarge),
               for (final doubt in doubtsOf(texts, [held])) Text(doubt),
-              if (why != null) Text(why),
+              if (isFailed) Text(texts.notRead) else if (why != null) Text(why),
               if (confirmed > 0) Text(texts.checkConfirms(confirmed)),
             ],
           ),
@@ -339,7 +349,7 @@ class _CheckSheet extends ConsumerWidget {
         for (final (icon, label, action)
             in <(IconData, String, Future<void> Function())>[
               // What cannot be read cannot be said to be the same.
-              if (why == null && !AmountsScope.hides(context))
+              if (why == null && isRead)
                 (Icons.check, texts.checkSame, () => onSame(held.balance)),
               if (later == null)
                 (Icons.edit_outlined, texts.checkOther, onOther),
