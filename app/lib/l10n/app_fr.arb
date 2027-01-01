@@ -10478,7 +10478,7 @@
   "@reminderKindCard": {
     "description": "Switch of a kind of reminder"
   },
-  "paidByCardWhy": "{account} demande un paiement par carte chaque mois.",
+  "paidByCardWhy": "{account} compte les paiements par carte du mois.",
   "@paidByCardWhy": {
     "description": "Under the switch: why it is asked",
     "placeholders": {
@@ -10492,8 +10492,16 @@
   "@toReviewMark": {
     "description": "In the line of a marked transaction, among other short facts: no capital"
   },
-  "reminderKindCardNote": "Dans les derniers jours du mois, tant qu’aucun paiement n’est noté",
+  "reminderKindCardNote": "À partir du vingt du mois, puis quelques jours avant la fin, tant qu’aucun paiement n’est noté",
   "@reminderKindCardNote": {
     "description": "Under that switch"
+  },
+  "saveByCard": "payé par carte",
+  "@saveByCard": {
+    "description": "On the save button, under its word: what is written with the expense"
+  },
+  "saveNotByCard": "pas payé par carte",
+  "@saveNotByCard": {
+    "description": "On the save button, under its word: what is written with the expense"
   }
 }

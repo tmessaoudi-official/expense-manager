@@ -61,6 +61,59 @@ void main() {
     expect(says('à revoir'), findsNothing);
   });
 
+  testWidgets('the mark alone asks nothing, and agrees to no category', (
+    tester,
+  ) async {
+    final store = await open(
+      tester,
+      ledger: (store) async {
+        await fillOwner(store);
+        final euro = Currency.of('EUR');
+        final bank = await store.accounts.save(
+          Account(
+            name: 'Banque',
+            type: AccountType.current,
+            country: 'FR',
+            opening: Money(10000, euro),
+            openingDay: Day(2026, 12, 1),
+          ),
+          testChange(),
+        );
+        final category = (await store.categories.watch().first).firstWhere(
+          (one) => one.kind == CategoryKind.expense,
+        );
+        final paid = Money(-1200, euro);
+        await store.entries.save([
+          Payment(
+            accountId: bank,
+            day: testDay,
+            amount: paid,
+            splits: [
+              Split(
+                amount: paid,
+                categoryId: category.id,
+                source: CategorySource.words,
+                evidence: const {'marche'},
+              ),
+            ],
+            payee: 'Marché',
+          ),
+        ], testChange());
+        await store.accounts.reconcile(
+          bank,
+          day: testDay,
+          stated: Money(8800, euro),
+          change: testChange(),
+        );
+      },
+    );
+    await tapAndSettle(tester, find.byType(EntryTile).first);
+    await tapAndSettle(tester, chip('À revoir'));
+    await save(tester);
+    final one = (await marked(tester, store)).single as Payment;
+    expect(one.splits.single.isConfirmed, isFalse);
+  });
+
   testWidgets('the calendar says how many too', (tester) async {
     await open(tester);
     await tapAndSettle(tester, find.text('Calendrier'));

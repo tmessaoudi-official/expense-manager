@@ -52,11 +52,24 @@ bool isSamePlace(Set<String> one, Set<String> other) {
 }
 
 final _withdrawal = RegExp(
-  r'\b(?:dab|gab|atm|withdrawal|retrait (?:d.)?especes|cash advance)\b|^retrait\b',
+  r'\b(?:dab|gab|atm|withdrawal|retrait (?:d.)?especes|cash advance)\b',
 );
 
+/// What a text begins with once the card, its number and the date are out of
+/// it: "CB X1234 RETRAIT 12/12 PARIS".
+final _taken = RegExp(r'^(?:(?:VISA|MASTERCARD) )?RETRAIT\b');
+final _charged = RegExp(
+  r'^(?:(?:VISA|MASTERCARD) )?(?:COTISATION|FRAIS|COMMISSION|FEES?)\b',
+);
+
+/// What the bank takes for the card, or for a withdrawal: nobody paid with it.
+bool _isCharged(String label) => _charged.hasMatch(cleanLabel(label));
+
 /// Money taken from a machine: it changed pocket and was not spent.
-bool isWithdrawal(String label) => _withdrawal.hasMatch(foldName(label));
+bool isWithdrawal(String label) =>
+    !_isCharged(label) &&
+    (_withdrawal.hasMatch(foldName(label)) ||
+        _taken.hasMatch(cleanLabel(label)));
 
 /// How the bank says that a payment was made.
 enum BankWay { card, withdrawal, other }
@@ -69,8 +82,9 @@ final _noCard = RegExp(
 );
 
 /// How a payment was made, when its text tells. A withdrawal is one, whatever
-/// else is in the text.
+/// else is in the text. What the bank takes for itself tells nothing.
 BankWay? wayOf(String label) {
+  if (_isCharged(label)) return null;
   if (isWithdrawal(label)) return .withdrawal;
   final text = foldName(label);
   if (_noCard.hasMatch(text)) return .other;

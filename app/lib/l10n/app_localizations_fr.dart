@@ -7130,7 +7130,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String paidByCardWhy(String account) {
-    return '$account demande un paiement par carte chaque mois.';
+    return '$account compte les paiements par carte du mois.';
   }
 
   @override
@@ -7138,5 +7138,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reminderKindCardNote =>
-      'Dans les derniers jours du mois, tant qu’aucun paiement n’est noté';
+      'À partir du vingt du mois, puis quelques jours avant la fin, tant qu’aucun paiement n’est noté';
+
+  @override
+  String get saveByCard => 'payé par carte';
+
+  @override
+  String get saveNotByCard => 'pas payé par carte';
 }

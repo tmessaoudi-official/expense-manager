@@ -52,7 +52,8 @@ YearEstimate _known(YearEnd end) => end as YearEstimate;
 
 void main() {
   group('ENG-030, the end of the year', () {
-    test('vector 2: at the usual pace', () {
+    // At the usual pace.
+    test('eng_030_v_2', () {
       final end = _known(_year());
       expect(end.daysLeft, 92);
       expect(end.income, _e(6000));
@@ -65,7 +66,8 @@ void main() {
       ));
     });
 
-    test('vector 3: if the budgets are kept', () {
+    // If the budgets are kept.
+    test('eng_030_v_3', () {
       final end = _known(
         _year(
           limits: (
@@ -82,7 +84,8 @@ void main() {
       expect(end.kept!.usual, _e(0));
     });
 
-    test('vector 4: it waits for three whole months', () {
+    // It waits for three whole months.
+    test('eng_030_v_4', () {
       expect(
         _year(months: 2),
         isA<YearWaits>()
@@ -432,6 +435,23 @@ void main() {
       week: week ?? _week(70, 63, 77),
       today: today,
     );
+
+    // The horizon of the first vector of ENG-010: its day 12 ends the month.
+    test('eng_030_v_1', () {
+      final today = Day(2026, 9, 18);
+      final end = Horizon.of(
+        balance: _e(1240),
+        buffer: _e(0),
+        flows: [
+          _flow(.out, today.addDays(4), 650),
+          _flow(.sureIncome, today.addDays(12), 2100),
+        ],
+        week: _week(210, 210, 210),
+        today: today,
+      ).endOfMonth;
+      expect(end.day, Day(2026, 9, 30));
+      expect(end.expected, _e(2330));
+    });
 
     test('is the day of the horizon', () {
       final end = horizon(Day(2026, 9, 10)).endOfMonth;

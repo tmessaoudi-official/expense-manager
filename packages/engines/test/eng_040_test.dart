@@ -78,11 +78,16 @@ String _of(List<PayingAccount> accounts, {Day? day, Day? today, int? amount}) {
   ].join(' ');
 }
 
-List<String> _why(List<PayingAccount> accounts, String id, {int? amount}) => [
+List<String> _why(
+  List<PayingAccount> accounts,
+  String id, {
+  int? amount,
+  Day? today,
+}) => [
   for (final one in whichCard(
     accounts,
     day: _day,
-    today: _day,
+    today: today ?? _day,
     amount: amount == null ? null : _e(amount),
   ))
     if (one.id == id) ...one.reasons.map(_said),
@@ -191,6 +196,17 @@ void main() {
     ]) {
       final why = _why([_meals(until: until)], 'meals');
       expect(why.length, isSoon ? 2 : 1, reason: '$until');
+    }
+  });
+
+  test('money that has passed since the purchase is no reason', () {
+    final meals = _meals(until: Day(2027, 1, 20));
+    for (final (today, isSoon) in [
+      (Day(2027, 1, 20), true),
+      (Day(2027, 1, 21), false),
+    ]) {
+      final why = _why([meals], 'meals', today: today);
+      expect(why.length, isSoon ? 2 : 1, reason: '$today');
     }
   });
 

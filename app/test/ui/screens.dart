@@ -822,6 +822,10 @@ final List<ScreenUnderTest> _ledgerScreens = [
     Icons.edit_outlined,
     (top: CardUseFields),
   ], ledger: fillCards),
+  _filled('an expense of which nobody told the card', [
+    _transactions,
+    'Monoprix',
+  ], ledger: fillCards),
   for (final (name, last) in [
     (
       'a purchase by card',

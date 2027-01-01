@@ -10849,7 +10849,7 @@ abstract class AppLocalizations {
   /// Under the switch: why it is asked
   ///
   /// In fr, this message translates to:
-  /// **'{account} demande un paiement par carte chaque mois.'**
+  /// **'{account} compte les paiements par carte du mois.'**
   String paidByCardWhy(String account);
 
   /// In the line of a marked transaction, among other short facts: no capital
@@ -10861,8 +10861,20 @@ abstract class AppLocalizations {
   /// Under that switch
   ///
   /// In fr, this message translates to:
-  /// **'Dans les derniers jours du mois, tant qu’aucun paiement n’est noté'**
+  /// **'À partir du vingt du mois, puis quelques jours avant la fin, tant qu’aucun paiement n’est noté'**
   String get reminderKindCardNote;
+
+  /// On the save button, under its word: what is written with the expense
+  ///
+  /// In fr, this message translates to:
+  /// **'payé par carte'**
+  String get saveByCard;
+
+  /// On the save button, under its word: what is written with the expense
+  ///
+  /// In fr, this message translates to:
+  /// **'pas payé par carte'**
+  String get saveNotByCard;
 }
 
 class _AppLocalizationsDelegate

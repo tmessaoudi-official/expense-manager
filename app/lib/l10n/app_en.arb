@@ -1785,7 +1785,9 @@
   "reminderCardUnsure": "Was one of the payments of the month by card?",
   "reminderCardCost": "Otherwise, {amount} in fees.",
   "reminderKindCard": "Card to use every month",
-  "paidByCardWhy": "{account} needs a card payment every month.",
+  "paidByCardWhy": "{account} counts the card payments of the month.",
   "toReviewMark": "to review",
-  "reminderKindCardNote": "In the last days of the month, while no payment is noted"
+  "reminderKindCardNote": "On the twentieth of the month, then a few days before its end, while no payment is noted",
+  "saveByCard": "paid by card",
+  "saveNotByCard": "not paid by card"
 }
