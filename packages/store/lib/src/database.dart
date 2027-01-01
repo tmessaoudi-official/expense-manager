@@ -68,11 +68,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 23;
+  static const newestVersion = 24;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -804,6 +804,36 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
         'CREATE INDEX split_person ON transaction_split (person_id) '
         'WHERE person_id IS NOT NULL',
       );
+    },
+    23: (_) async {
+      for (final (table, column) in const [
+        (
+          'account',
+          '"monthly_use" TEXT NULL '
+              'CHECK("monthly_use" IN '
+              "('purchase', 'purchase_or_withdrawal'))",
+        ),
+        (
+          'account',
+          '"monthly_fee_minor" INTEGER NULL CHECK("monthly_fee_minor" > 0)',
+        ),
+        (
+          'account',
+          '"monthly_use_said_on" TEXT NULL '
+              'CHECK("monthly_use_said_on" LIKE \'____-__-__\')',
+        ),
+        (
+          'transaction',
+          '"is_to_review" INTEGER NOT NULL DEFAULT 0 '
+              'CHECK ("is_to_review" IN (0, 1))',
+        ),
+        (
+          'transaction',
+          '"is_by_card" INTEGER NULL CHECK ("is_by_card" IN (0, 1))',
+        ),
+      ]) {
+        await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
+      }
     },
   };
 

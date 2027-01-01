@@ -10605,6 +10605,264 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Seule la page de la zakat montre alors la date hégirienne.'**
   String get hijriOnlyZakat;
+
+  /// Mark the user puts on a transaction to come back to it later, and title of the page with the marked ones
+  ///
+  /// In fr, this message translates to:
+  /// **'À revoir'**
+  String get toReview;
+
+  /// Line above the transactions. A tap shows only them
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération à revoir} other{{count} opérations à revoir}}'**
+  String toReviewCount(int count);
+
+  /// On the page of the marked transactions, once none is left
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus rien à revoir.'**
+  String get toReviewNone;
+
+  /// Switch in the form of an expense
+  ///
+  /// In fr, this message translates to:
+  /// **'Payé par carte'**
+  String get paidByCard;
+
+  /// Button beside the account of an expense, and title of the sheet it opens
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelle carte ?'**
+  String get whichCard;
+
+  /// At the foot of the sheet, when such a card is listed
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application ne sait pas quels magasins acceptent une carte qui ne sert qu’à certains endroits.'**
+  String get whichCardPlaces;
+
+  /// Said of an account, in a list of short facts: no capital
+  ///
+  /// In fr, this message translates to:
+  /// **'un paiement par carte à faire ce mois-ci'**
+  String get cardToUse;
+
+  /// Said of an account, in a list of short facts: no capital
+  ///
+  /// In fr, this message translates to:
+  /// **'un paiement par carte ou un retrait à faire ce mois-ci'**
+  String get cardToUseOr;
+
+  /// One of the two sentences before this one, with what the month costs without it
+  ///
+  /// In fr, this message translates to:
+  /// **'{what} (sinon {amount} de frais)'**
+  String cardToUseCost(String what, String amount);
+
+  /// Said of an account with a most per day, on the day of the purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'paie encore {amount} ce jour-là'**
+  String paysThatDay(String amount);
+
+  /// Said of an account on the day of the purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'ne fonctionne pas ce jour-là'**
+  String get closedThatDay;
+
+  /// Said of an account on the day of the purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'ne fonctionne pas ce jour-là, jour férié'**
+  String get closedThatHoliday;
+
+  /// Said of an account whose most per day is used up
+  ///
+  /// In fr, this message translates to:
+  /// **'plus rien à dépenser ce jour-là'**
+  String get spentThatDay;
+
+  /// Said of an account that holds nothing
+  ///
+  /// In fr, this message translates to:
+  /// **'plus rien dessus'**
+  String get nothingOnIt;
+
+  /// Said of an account with limits, when it never paid such a category
+  ///
+  /// In fr, this message translates to:
+  /// **'pas utilisé pour ce genre d’achat depuis un an'**
+  String get neverPaidSuch;
+
+  /// Said of an account that works in some places only
+  ///
+  /// In fr, this message translates to:
+  /// **'pas utilisé à cet endroit depuis un an'**
+  String get neverPaidThere;
+
+  /// Said of an account that holds or pays less than the purchase
+  ///
+  /// In fr, this message translates to:
+  /// **'ne peut payer que {amount}'**
+  String paysLess(String amount);
+
+  /// Switch in the form of an account that is free only if its card is used
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande un paiement par carte chaque mois'**
+  String get accountCardUse;
+
+  /// Under that switch
+  ///
+  /// In fr, this message translates to:
+  /// **'Un rappel le 20, puis cinq jours avant la fin du mois. Payez quelques jours avant la fin : la banque peut compter le paiement le jour où elle le reçoit.'**
+  String get accountCardUseHelp;
+
+  /// Second switch, once the first one is on
+  ///
+  /// In fr, this message translates to:
+  /// **'Un retrait compte aussi'**
+  String get accountCashCounts;
+
+  /// Amount asked once the switch is on. It may stay unknown
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que coûte un mois sans'**
+  String get accountCardFee;
+
+  /// Under that line while no amount was typed
+  ///
+  /// In fr, this message translates to:
+  /// **'Non indiqué'**
+  String get accountCardFeeUnknown;
+
+  /// On the page of an account, once a payment did it
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement par carte du mois fait : {name}, {day}'**
+  String cardUsedBy(String name, String day);
+
+  /// On the page of an account, once a withdrawal did it
+  ///
+  /// In fr, this message translates to:
+  /// **'Retrait du mois fait le {day}'**
+  String cardUsedCash(String day);
+
+  /// On the page of an account, when the user said so without a transaction
+  ///
+  /// In fr, this message translates to:
+  /// **'Fait ce mois-ci, vous l’avez dit'**
+  String get cardUsedSaid;
+
+  /// Button on the page of an account
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà fait ce mois-ci'**
+  String get cardUsedAlready;
+
+  /// Button that takes back the one before
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore fait'**
+  String get cardUsedNot;
+
+  /// Title above the payments of the month of which the app does not know it
+  ///
+  /// In fr, this message translates to:
+  /// **'Par carte ou non ?'**
+  String get cardAsk;
+
+  /// Answer about one payment
+  ///
+  /// In fr, this message translates to:
+  /// **'Par carte'**
+  String get cardYes;
+
+  /// Answer about one payment
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas par carte'**
+  String get cardNo;
+
+  /// What a screen reader says of the button, which payment included
+  ///
+  /// In fr, this message translates to:
+  /// **'Par carte : {name}, {amount}'**
+  String cardYesOf(String name, String amount);
+
+  /// What a screen reader says of the button, which payment included
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas par carte : {name}, {amount}'**
+  String cardNoOf(String name, String amount);
+
+  /// Message after the answer, with a button to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'Noté : payé par carte'**
+  String get cardSaidYes;
+
+  /// Message after the answer, with a button to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'Noté : pas par carte'**
+  String get cardSaidNo;
+
+  /// Message after the user said so, with a button to undo it
+  ///
+  /// In fr, this message translates to:
+  /// **'Noté : fait ce mois-ci'**
+  String get cardSaidDone;
+
+  /// Reminder. Its title is the name of the account
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun paiement par carte noté en {month}.'**
+  String reminderCardNone(String month);
+
+  /// Reminder. Its title is the name of the account
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun paiement par carte ni retrait noté en {month}.'**
+  String reminderCardNoneOr(String month);
+
+  /// Second sentence of the reminder, when the app does not know it of some
+  ///
+  /// In fr, this message translates to:
+  /// **'L’un des paiements du mois était-il par carte ?'**
+  String get reminderCardUnsure;
+
+  /// Last sentence of the reminder, when the user shows the amounts
+  ///
+  /// In fr, this message translates to:
+  /// **'Sinon, {amount} de frais.'**
+  String reminderCardCost(String amount);
+
+  /// Switch of a kind of reminder
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte à utiliser chaque mois'**
+  String get reminderKindCard;
+
+  /// Under the switch: why it is asked
+  ///
+  /// In fr, this message translates to:
+  /// **'{account} demande un paiement par carte chaque mois.'**
+  String paidByCardWhy(String account);
+
+  /// In the line of a marked transaction, among other short facts: no capital
+  ///
+  /// In fr, this message translates to:
+  /// **'à revoir'**
+  String get toReviewMark;
+
+  /// Under that switch
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans les derniers jours du mois, tant qu’aucun paiement n’est noté'**
+  String get reminderKindCardNote;
 }
 
 class _AppLocalizationsDelegate

@@ -63,6 +63,8 @@ Payment _typed(
   List<Fee> fees = const [],
   bool isExpectedBack = false,
   bool isOccasional = false,
+  bool isToReview = false,
+  bool? isByCard,
 }) => Payment(
   id: id,
   accountId: _bank,
@@ -77,6 +79,8 @@ Payment _typed(
   fees: fees,
   isExpectedBack: isExpectedBack,
   isOccasional: isOccasional,
+  isToReview: isToReview,
+  isByCard: isByCard,
 );
 
 Future<String> _save(Entry entry, {bool evenReconciled = false}) async =>
@@ -1060,6 +1064,21 @@ void main() {
     });
   });
 
+  /// Whether each row is to review, and was paid by card.
+  Future<List<(Object?, Object?)>> marks() async => [
+    for (final row in await _rows(
+      'SELECT is_to_review AS r, is_by_card AS c FROM "transaction" '
+      'WHERE deleted_at IS NULL ORDER BY amount_minor',
+    ))
+      (row['r'], row['c']),
+  ];
+
+  test('a file leaves what the user said of an entry', () async {
+    await _save(_typed(5, -500, 'Café', isToReview: true, isByCard: true));
+    await _import([_line(5, -500, 'CB CAFE')]);
+    expect(await marks(), [(1, 1)]);
+  });
+
   group('two lines that are one transfer', () {
     final left = [_line(3, -20000, 'VIR LIVRET')];
     final came = [_line(4, 20000, 'VIR DE BANQUE')];
@@ -1120,6 +1139,8 @@ void main() {
           3,
           -20000,
           'Livret',
+          isToReview: true,
+          isByCard: false,
           splits: [
             Split(amount: _money(-1), categoryId: _categories[0], memo: 'a'),
             Split(amount: _money(-19999), categoryId: _categories[1]),
@@ -1128,6 +1149,8 @@ void main() {
       );
       final before = await _ledger();
       final batch = await join(came, account: _other);
+      // The mark is of both sides, and the card of none (`LED-017`).
+      expect(await marks(), [(1, null), (1, null)]);
       await _store.imports.undo(batch, _change());
       expect(await _ledger(), before);
       expect(await _said(came, account: _other), ['new']);
@@ -1162,6 +1185,8 @@ void main() {
             3,
             -20000,
             'Livret',
+            isToReview: true,
+            isByCard: true,
             splits: [
               Split(amount: _money(-5000), categoryId: _categories[0]),
               Split(amount: _money(-15000), categoryId: _categories[1]),

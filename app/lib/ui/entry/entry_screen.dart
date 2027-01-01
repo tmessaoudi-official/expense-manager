@@ -26,6 +26,7 @@ import 'package:expense_manager/ui/entry/parts_screen.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/entry/repayment.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
+import 'package:expense_manager/ui/entry/which_card.dart';
 import 'package:expense_manager/ui/entry/why.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -50,6 +51,9 @@ import 'package:store/store.dart';
 /// Where what a discount gave goes.
 const _otherIncome = 'income.other_income'; // not shown: a key
 
+/// What a bank takes for itself is no purchase.
+const _bankFees = 'money.bank_fees'; // not shown: a key
+
 /// Opens the form on a new entry, with the keypad up (`SCR-003`, `SCR-004`).
 /// On a [day], when it is for another one than today.
 Future<void> addEntry(BuildContext context, {Day? day}) =>
@@ -73,6 +77,7 @@ class EntryScreen extends ConsumerStatefulWidget {
     this.day,
     this.isOnDay = false,
     this.after,
+    this.settles,
     this.receipt,
     super.key,
   });
@@ -82,6 +87,9 @@ class EntryScreen extends ConsumerStatefulWidget {
 
   /// What is written with the entry, in the same write.
   final Future<void> Function(Store store, String id, Change change)? after;
+
+  /// What a new entry pays a date of.
+  final Followed? settles;
 
   /// The receipt that [form] was read of. It goes with the entry.
   final ReceiptAtHand? receipt;
@@ -119,6 +127,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   final GlobalKey _sharesKey = GlobalKey();
   final GlobalKey _payeeKey = GlobalKey();
   GlobalKey? _followed;
+
+  /// The accounts that could pay when it was last known, so that the button
+  /// does not blink while they are read again.
+  List<CanPay> _canPay = const [];
 
   /// What the user says of the receipt. Null without one.
   late ReceiptReview? _review = switch (widget.receipt) {
@@ -509,13 +521,36 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     }
   }
 
-  /// [seen] is the form of the frame that the user saw, with its [shares].
+  /// Saves what nothing else of the entry depends on: no statement and no count
+  /// is asked about.
+  Future<void> _saveSaid(EntryForm form, ({bool mark, bool card}) said) async {
+    final messenger = undoMessenger(context);
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    final id = form.saved!.id!;
+    final isSaved = await saveAndClose(
+      () => store.together(() async {
+        final now = await store.entries.read(id);
+        if (now == null || !form.isStill(now)) throw const EntryMoved();
+        if (said.mark) {
+          await store.entries.mark(id, change(), isToReview: form.isToReview);
+        }
+        if (said.card) {
+          await store.cards.answer(id, change(), isByCard: form.isByCard);
+        }
+      }),
+    );
+    if (isSaved) withdrawUndo(messenger, id);
+  }
+
+  /// [seen] is the form of the frame that the user saw, with its [shares], and
+  /// with what its switch said of the card when there was one.
   Future<void> _save(
     EntryForm seen,
     Map<String, Account> accounts,
     List<FxRate> rates,
     Repayment? repayment,
     Shares? shares,
+    bool? isByCard,
   ) async {
     // A second tap that came before a frame: the first one is at work.
     if (isSaving || _isReading) return;
@@ -526,12 +561,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         (shares != null ||
             _review != null ||
             accounts[form.accountId]?.limits != null ||
+            isByCard != null ||
+            accounts[form.accountId]?.monthlyUse != null ||
             (form.saved is Payment &&
                 (form.saved! as Payment).cover != null))) {
       return;
     }
+    if (isByCard != null) form = form.copyWith(isByCard: () => isByCard);
     final awaited = _awaited(form);
     if (awaited == null) form = form.agreed();
+    final only = form.onlySaid;
+    if ((only.mark || only.card) &&
+        awaited == null &&
+        _review == null &&
+        widget.after == null) {
+      return await _saveSaid(form, only);
+    }
     final messenger = undoMessenger(context);
     final asker = AlwaysAsker(context, ref);
     final texts = context.texts;
@@ -974,6 +1019,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             day: day,
             rates: rates ?? const [],
           );
+    // Who pays it, or its rest, and asks for a payment by card each month.
+    final asking = !current.isForSomeone
+        ? null
+        : [shares?.payer ?? account, if (shares?.cover != null) ?shares?.other]
+              .where((one) => one.monthlyUse != null && !one.isArchived)
+              .firstOrNull;
+    final card = asking == null
+        ? null
+        : _cardOf(current, asking, day: day, categories: categories);
+    final cards = ways != null || !current.isForSomeone || accounts.length < 2
+        ? const <CardToPay>[]
+        : _cardsFor(current, account, total: total, day: day, today: today);
     // Null when the lines that were moved are worth more than the total.
     final divided = review == null
         ? current
@@ -1132,7 +1189,21 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             },
           ),
         const SizedBox(height: 8),
-        _where(context, current, accounts, isShared: ways != null),
+        _where(
+          context,
+          current,
+          accounts,
+          cards: cards,
+          isShared: ways != null,
+        ),
+        if (card != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(texts.paidByCard),
+            subtitle: Text(texts.paidByCardWhy(asking!.title)),
+            value: card.isByCard,
+            onChanged: (isOn) => _change(_form!.copyWith(isByCard: () => isOn)),
+          ),
         if (current.kind != EntryKind.transfer) ...[
           const SizedBox(height: 8),
           if (current.parts.isEmpty) ...[
@@ -1201,8 +1272,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               waits == null &&
               rates != null &&
               areLimitsRead &&
+              (card?.isRead ?? true) &&
               !isSaving
-          ? () => _save(current, known, rates, repayment, shares)
+          ? () =>
+                _save(current, known, rates, repayment, shares, card?.isByCard)
           : null,
       label: switch (gap) {
         null => waits,
@@ -1346,6 +1419,106 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }
 
   void _say(ReceiptReview review) => touch(() => _review = review);
+
+  /// The payee that is typed, once it is one that is known: another name has
+  /// nothing to look up.
+  String? _knownPayee(EntryForm form) {
+    final folded = foldName(form.payee);
+    return ref
+        .watch(payeesProvider)
+        .value
+        ?.map((payee) => payee.name)
+        .where((name) => foldName(name) == folded)
+        .firstOrNull;
+  }
+
+  /// Whether the card of [account] pays the expense: what the user said, or
+  /// what is most likely (`LED-018` acceptance 2). Null when the bank says it
+  /// itself: nobody has to.
+  ({bool isByCard, bool isRead})? _cardOf(
+    EntryForm form,
+    Account account, {
+    required Day day,
+    required List<Category> categories,
+  }) {
+    final saved = form.saved;
+    if (saved is Payment && wayOf(saved.rawText ?? '') != null) return null;
+    if (form.isByCard case final isByCard?) {
+      return (isByCard: isByCard, isRead: true);
+    }
+    final isUnread = saved?.id != null && isSeriesUnread(ref);
+    final of =
+        widget.settles ??
+        switch (saved?.id) {
+          final id? => seriesPaidBy(ref, id),
+          null => null,
+        };
+    final payee = _knownPayee(form);
+    final last = of == null && payee == null
+        ? null
+        : ref.watch(
+            lastAnswerProvider((
+              accountId: account.id!,
+              on: day,
+              payee: payee,
+              seriesId: of?.id,
+              but: saved?.id,
+            )),
+          );
+    final ids = form.parts.isEmpty
+        ? {?form.categoryId}
+        : {for (final part in form.parts) ?part.categoryId};
+    final isFee =
+        ids.isNotEmpty &&
+        ids.every(
+          (id) =>
+              categories.any((one) => one.id == id && one.nameKey == _bankFees),
+        );
+    return (
+      isByCard: last?.value ?? !(isFee || (of?.facts.isAutopay ?? false)),
+      // What cannot be read stops nothing.
+      isRead:
+          !(isUnread && ref.watch(seriesProvider).isLoading) &&
+          (last == null || last.hasValue || last.hasError),
+    );
+  }
+
+  /// The accounts to choose from for this purchase, when one has a reason to
+  /// come first (`LED-019`).
+  List<CardToPay> _cardsFor(
+    EntryForm form,
+    Account account, {
+    required Returned? total,
+    required Day day,
+    required Day today,
+  }) {
+    final ids = form.parts.isEmpty
+        ? {?form.categoryId}
+        : {for (final part in form.parts) ?part.categoryId};
+    final read = ref
+        .watch(
+          canPayProvider((
+            accountId: account.id!,
+            day: day,
+            payee: _knownPayee(form),
+            categoryIds: ([...ids]..sort()).join(' '),
+            but: form.saved?.id,
+          )),
+        )
+        .value;
+    if (read != null) _canPay = read;
+    // What is kept was about the same accounts, or it is of no use.
+    if (!_canPay.any((one) => one.account.id == account.id)) return const [];
+    return cardsToPay(
+      _canPay,
+      day: day,
+      today: today,
+      amount: switch (total?.value) {
+        Converted(:final money) => money.abs(),
+        _ => null,
+      },
+    );
+  }
 
   /// What the receipt still asks before the entry can be saved.
   String? _waitsFor(
@@ -1730,11 +1903,27 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     _change(form.copyWith(amount: amount));
   }
 
+  /// The entry is on this [account] now, and no more on the one [before].
+  Future<void> _take(Account account, Account? before) async {
+    final isPrinted = _review?.hand.draft?.isCurrencyPrinted ?? false;
+    await _changeMoney(
+      (form) => form.withAccount(
+        account,
+        printed: before != null && isPrinted ? form.currencyOn(before) : null,
+      ),
+      account,
+    );
+    if (!mounted) return;
+    // What is printed may be in another currency than its own.
+    if (_form!.currency != null) _askRates();
+  }
+
   /// The account, the other account of a transfer, and the day.
   Widget _where(
     BuildContext context,
     EntryForm form,
     Map<String, Account> accounts, {
+    required List<CardToPay> cards,
     required bool isShared,
   }) {
     final texts = context.texts;
@@ -1767,21 +1956,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 accounts: [...accounts.values],
                 selected: form.accountId,
               );
-              if (picked == null) return;
-              final account = accounts[picked]!;
-              final isPrinted = _review?.hand.draft?.isCurrencyPrinted ?? false;
-              await _changeMoney(
-                (form) => form.withAccount(
-                  account,
-                  printed: from != null && isPrinted
-                      ? form.currencyOn(from)
-                      : null,
-                ),
-                account,
+              if (picked != null) await _take(accounts[picked]!, from);
+            },
+          ),
+        if (cards.isNotEmpty)
+          ActionChip(
+            avatar: const Icon(Icons.credit_card_outlined, size: 18),
+            label: ChipText(texts.whichCard),
+            onPressed: () async {
+              final picked = await pickCard(
+                context,
+                cards: cards,
+                selected: form.accountId,
+                today: today,
               );
-              if (!mounted) return;
-              // What is printed may be in another currency than its own.
-              if (_form!.currency != null) _askRates();
+              if (accounts[picked] case final account?) {
+                await _take(account, from);
+              }
             },
           ),
         if (isTransfer)
@@ -2088,14 +2279,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final currency = form.currencyOn(account);
     final fee = form.fee.money(account.currency);
     final place = Place.of(form.country ?? account.country);
+    final toReview = FilterChip(
+      avatar: const Icon(Icons.flag_outlined, size: 18),
+      showCheckmark: false,
+      label: ChipText(texts.toReview),
+      selected: form.isToReview,
+      onSelected: (isOn) => _change(_form!.copyWith(isToReview: isOn)),
+    );
     if (!_showsMore) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          icon: const Icon(Icons.expand_more),
-          label: Text(texts.moreFields),
-          onPressed: () => setState(() => _showsMore = true),
-        ),
+      return Chips(
+        children: [
+          TextButton.icon(
+            icon: const Icon(Icons.expand_more),
+            label: Text(texts.moreFields),
+            onPressed: () => setState(() => _showsMore = true),
+          ),
+          toReview,
+        ],
       );
     }
     return Column(
@@ -2130,6 +2330,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         const SizedBox(height: 8),
         Chips(
           children: [
+            toReview,
             // Each card pays in its own currency: it takes no fee.
             if (!isShared &&
                 (form.kind == EntryKind.transfer || form.isForeignOn(account)))

@@ -23,6 +23,9 @@ final class Account {
     this.isArchived = false,
     this.limits,
     this.openingExpiresOn,
+    this.monthlyUse,
+    this.monthlyFee,
+    this.saidUsedOn,
   });
 
   /// Null until it is saved.
@@ -58,6 +61,21 @@ final class Account {
   /// the account has [limits].
   final Day? openingExpiresOn;
 
+  /// What must happen once in each month for it to cost nothing, and what a
+  /// month without it costs when the user knows it (`LED-018`).
+  final MonthlyUse? monthlyUse;
+  final Money? monthlyFee;
+
+  /// The day the user said that it was done, without an entry. A form of the
+  /// account does not write it: see [AccountRepository.sayUsed].
+  final Day? saidUsedOn;
+
+  /// Whether an account of that [type] can ask for it.
+  static bool canAskUse(AccountType type) => switch (type) {
+    .current || .card || .wallet => true,
+    .cash || .savings || .loan => false,
+  };
+
   /// What it is called wherever it is shown: the same bank may hold one for
   /// each of the family.
   String get title => owner == null ? name : '$name · $owner';
@@ -77,8 +95,17 @@ final class Account {
   Object get _all => (
     (id, name, type, country, opening, openingDay, isOpeningKnown),
     (convertibility, isOnBudget, institution, owner, isArchived),
-    (limits, openingExpiresOn),
+    (limits, openingExpiresOn, monthlyUse, monthlyFee),
   );
+
+  /// Whether a purchase can be paid from it.
+  bool get pays =>
+      !isArchived &&
+      convertibility != Convertibility.blocked &&
+      switch (type) {
+        .cash || .current || .card || .wallet => true,
+        .savings || .loan => false,
+      };
 
   /// Whether it can cover what [other] does not pay.
   bool covers(Account other) =>
@@ -240,6 +267,9 @@ final class AccountRepository {
   Stream<List<Account>> watch() =>
       _db.watching({_accounts}, () async => (await _rows()).map(_of).toList());
 
+  /// What [watch] gives, once.
+  Future<List<Account>> all() async => (await _rows()).map(_of).toList();
+
   /// Null when there is no such account or it was deleted.
   Future<Account?> read(String id) async =>
       (await _rows()).where((row) => row.id == id).map(_of).firstOrNull;
@@ -312,6 +342,71 @@ final class AccountRepository {
     ];
   });
 
+  /// The accounts that can pay on [day] instead of the account [id], itself
+  /// among them when it can: of the same currency and the same person. Each is
+  /// as it stands without the entry [but] and what covers it (`ENG-040`).
+  Future<
+    List<
+      ({
+        Account account,
+        Money? balance,
+        AccountLimits? limits,
+        Money spent,
+        List<({Day until, Money left})> untils,
+      })
+    >
+  >
+  payingOn(String id, Day day, {String? but}) => _db.transaction(() async {
+    final like = await read(id);
+    if (like == null) return const [];
+    final kept = await _keptBy();
+    return [
+      for (final AccountBalance(:account, balance: after) in await balancesOn(
+        day,
+      ))
+        if (account.pays &&
+            account.currency.code == like.currency.code &&
+            account.owner == like.owner)
+          if (but == null || await _isAfter(account, but, day)
+                  ? after
+                  : after - await _ownOf(account.id!, but)
+              case final balance)
+            if (await _spentOn(account, day, but: but) case final spent)
+              (
+                account: account,
+                balance: account.isOpeningKnown ? balance : null,
+                limits: account.limits == null
+                    ? null
+                    : await _holding(account, account.limits!),
+                spent: spent,
+                untils: [
+                  if (account.limits case final limits?)
+                    for (final one in _limited(
+                      account,
+                      balance,
+                      limits,
+                      day,
+                      spent,
+                      moves: await _moves(account, day, but: but),
+                      kept: kept[account.id] ?? const [],
+                      putOff: const {},
+                    ).days.open)
+                      (until: one.on, left: one.left),
+                ],
+              ),
+    ];
+  });
+
+  /// The user says that what the account [id] asks for was done in the month of
+  /// [on], without an entry of it. Null takes that back.
+  Future<void> sayUsed(String id, Day? on, Change change) => _change(
+    id,
+    AccountTableCompanion(
+      monthlyUseSaidOn: Value(on),
+      updatedAt: Value(change.at),
+    ),
+  );
+
   /// What was kept on each account, the newest first.
   Future<Map<String, List<KeptOn>>> _keptBy() async {
     final table = _db.keptAmountTable;
@@ -360,8 +455,9 @@ final class AccountRepository {
     return found;
   }
 
-  /// All that arrived on [account] and left it until [day].
-  Future<List<Moved>> _moves(Account account, Day day) async {
+  /// All that arrived on [account] and left it until [day], but the entry [but]
+  /// and what covers it.
+  Future<List<Moved>> _moves(Account account, Day day, {String? but}) async {
     final Account(:currency, :since) = account;
     final rows = await _db
         .customSelect(
@@ -373,12 +469,14 @@ final class AccountRepository {
           'FROM "transaction" t WHERE t.account_id = ? AND t.currency = ? '
           'AND t.deleted_at IS NULL AND t.date >= ? AND t.date <= ? '
           'AND (t.rest_of_id IS NULL OR t.amount_minor < 0) '
+          'AND ifnull(t.rest_of_id, t.id) IS NOT ? '
           'GROUP BY t.date, t.expires_on, is_out ORDER BY min(t.created_at)',
           variables: [
             Variable(account.id),
             Variable(currency.code),
             Variable('${since ?? ''}'),
             Variable('$day'),
+            Variable(but),
           ],
         )
         .get();
@@ -656,6 +754,14 @@ final class AccountRepository {
         }
         _checkOpening(account.opening);
         await _checkLimits(account);
+        final use = Account.canAskUse(account.type) ? account.monthlyUse : null;
+        final fee = use == null ? null : account.monthlyFee;
+        if (fee != null &&
+            (fee.minor <= 0 ||
+                fee.minor > largestAmount ||
+                fee.currency.code != account.currency.code)) {
+          throw ArgumentError.value(fee, 'monthlyFee');
+        }
         final household = await _db.household();
         final id = account.id ?? change.newId();
         final values = AccountTableCompanion(
@@ -682,6 +788,11 @@ final class AccountRepository {
           restAccountId: Value(account.limits?.restAccountId),
           onlyAt: Value(account.limits?.onlyAt?.trim()),
           openingExpiresOn: Value(account.openingExpiresOn),
+          monthlyUse: Value(use),
+          monthlyFeeMinor: Value(fee?.minor),
+          monthlyUseSaidOn: use == null
+              ? const Value(null)
+              : const Value.absent(),
           expiryUnit: Value(switch (account.limits?.expiry) {
             ExpiresEachYear() => _date,
             ExpiresAfter(:final unit) => unit.name,
@@ -1003,6 +1114,12 @@ final class AccountRepository {
       ),
     },
     openingExpiresOn: row.openingExpiresOn,
+    monthlyUse: row.monthlyUse,
+    monthlyFee: switch (row.monthlyFeeMinor) {
+      final fee? => Money(fee, Currency.of(row.currency)),
+      null => null,
+    },
+    saidUsedOn: row.monthlyUseSaidOn,
   );
 }
 

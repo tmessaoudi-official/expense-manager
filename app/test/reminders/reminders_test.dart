@@ -376,6 +376,56 @@ void main() {
     expect(of?.kind, ReminderKind.lunarYear);
   });
 
+  group('a card to use each month', () {
+    List<PhoneReminder> held() =>
+        phone.held.values.toList()..sort((a, b) => a.at.compareTo(b.at));
+
+    test('is said near the end of it, until it paid', () async {
+      final card = await cardToUse(store);
+      final container = app()..listen(remindersFollowedProvider, (_, _) {});
+      await settle(container);
+      final [one, next, ...] = held();
+      expect((one.title, one.buttons), ('En ligne', ReminderButtons.none));
+      expect(one.body, 'Aucun paiement par carte noté en décembre.');
+      expect(one.at.toLocal(), DateTime(2026, 12, 26, 9));
+      expect(next.body, 'Aucun paiement par carte noté en janvier.');
+      expect(next.at.toLocal(), DateTime(2027, 1, 20, 9));
+      // One that nobody told may have been by card.
+      final paid = Money(-1200, Currency.of('EUR'));
+      final [id] = await store.entries.save([
+        Payment(
+          accountId: card,
+          day: testDay,
+          amount: paid,
+          splits: [Split(amount: paid)],
+        ),
+      ], testChange());
+      await waitUntil(() => held().first.body.contains('L’un des'));
+      expect(
+        held().first.body,
+        'Aucun paiement par carte noté en décembre. '
+        'L’un des paiements du mois était-il par carte\u00a0?',
+      );
+      await store.cards.answer(id, testChange(), isByCard: true);
+      await waitUntil(() => held().first.body.contains('janvier'));
+      phone.tap!((mark: next.mark, button: null));
+      final [arrival] = container.read(arrivalsProvider);
+      final opened = await store.reminders.open(arrival.id, now: now);
+      expect((opened?.kind, opened?.accountId), (ReminderKind.cardUse, card));
+    });
+
+    test('with its cost when amounts are said', () async {
+      await cardToUse(store, use: .purchaseOrWithdrawal);
+      await store.settings.write(.reminderAmounts, 'yes', now: now);
+      await settle(app());
+      expect(
+        held().first.body,
+        'Aucun paiement par carte ni retrait noté en décembre. '
+        'Sinon, 9,00\u00a0€ de frais.',
+      );
+    });
+  });
+
   test('money to use before a day', () async {
     final card = await giftCard(store, Day(2027, 1, 20));
     final container = app()..listen(remindersFollowedProvider, (_, _) {});

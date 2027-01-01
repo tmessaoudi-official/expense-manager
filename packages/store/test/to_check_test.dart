@@ -574,7 +574,11 @@ void main() {
           'expiry_unit',
           'expiry_count',
           'expiry_on',
+          'monthly_use',
+          'monthly_fee_minor',
+          'monthly_use_said_on',
         ]),
+        'transaction': without('transaction', ['is_to_review', 'is_by_card']),
         'series': without('series', [
           'is_estimate_counted',
           'asked_from',

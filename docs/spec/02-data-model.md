@@ -209,6 +209,9 @@ newer version of the app; the user can add their own.* Source: research 07 §6.
 | `expiry_unit` | TEXT | yes | `date`, `day`, `month`, `year`. The rule for the last day of what arrives (`ENG-034` rule 7): `date` for a day of the year, the others for a time after the arrival. A limit too. Null without a rule |
 | `expiry_count` | INTEGER | yes | How many of them, above zero. For `date`, how many years after that of the arrival, 0 or more |
 | `expiry_on` | TEXT | yes | The day of the year of a `date`, `02-31` being the last one of February. Null for the others |
+| `monthly_use` | TEXT | yes | `purchase`, `purchase_or_withdrawal`. What must happen once in each calendar month (`LED-018`). Null without that rule. Only on a `current`, a `card` or a `wallet` |
+| `monthly_fee_minor` | INTEGER | yes | What a month without it costs, above zero. Null when not known, or without the rule |
+| `monthly_use_said_on` | TEXT | yes | The day the user said it was done without an entry. It holds for the month of that day. The three are emptied when the type of the account can no longer have them |
 | `archived_at` | INTEGER | yes | |
 
 Index: `(household_id, archived_at, sort_order)`.
@@ -294,6 +297,8 @@ Index: `(household_id, pattern)`.
 | `is_reimbursable` | INTEGER | no | The user expects this money back. Only on money that left, and never on a fee |
 | `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
+| `is_to_review` | INTEGER | no | 1 = the user wants to come back to this entry (`LED-017`). Both legs of a transfer have the same |
+| `is_by_card` | INTEGER | yes | Whether it was paid with the card of its account, as the user said (`LED-018`): 1 or 0. Null = not said. Only on a purchase. An entry moved to another account, and a copy, lose it |
 | `expires_on` | TEXT | yes | On money that arrived: its last day of use (`LED-015`). On money that left: the last day of what it takes off, that has passed (`ENG-034`) |
 
 Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a row never has both `transfer_peer_id`

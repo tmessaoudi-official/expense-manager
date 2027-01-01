@@ -165,6 +165,7 @@ Future<void> payDate(BuildContext context, WidgetRef ref, Coming coming) async {
       context,
       EntryScreen(
         form: _formOf(coming, from, to, today: today),
+        settles: of,
         after: (store, entryId, change) async =>
             await store.series.link(of.id, date.day, entryId, change),
       ),

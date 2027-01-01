@@ -490,6 +490,100 @@ void main() {
     expect(said(await settle()), isEmpty);
   });
 
+  test('a card to use is told twice a month, until it is', () async {
+    final free = await store.accounts.save(
+      Account(
+        name: 'Free',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(1000, Currency.of('EUR')),
+        openingDay: Day(2026, 2, 1),
+        monthlyUse: .purchase,
+        monthlyFee: Money(900, Currency.of('EUR')),
+        // Its money has a last day too: each says its own.
+        limits: const AccountLimits(
+          expiry: ExpiresEachYear(month: 2, day: 31, yearsAfter: 1),
+          beyond: .stop,
+        ),
+        openingExpiresOn: Day(2026, 3, 30),
+      ),
+      change(),
+    );
+    Future<String> pay(int day, {bool? isByCard}) async =>
+        (await store.entries.save([
+          Payment(
+            accountId: free,
+            day: Day(2026, 3, day),
+            amount: Money(-100, Currency.of('EUR')),
+            splits: [Split(amount: Money(-100, Currency.of('EUR')))],
+            isByCard: isByCard,
+          ),
+        ], change())).single;
+    String month(HandedReminder one) => '${sayLine(one)} ${one.about}';
+    Future<List<HandedReminder>> uses() async => [
+      for (final one in await settle())
+        if (one.kind == .cardUse) one,
+    ];
+    final first = await uses();
+    expect(
+      [for (final one in first) month(one)],
+      [
+        'cardUse 20 9h 2026-03-31',
+        'cardUse 26 9h 2026-03-31',
+        'cardUse 20 9h 2026-04-30',
+        'cardUse 25 9h 2026-04-30',
+      ],
+    );
+    final about = first.first.of as AboutCardUse;
+    expect(about.of.account.monthlyFee!.minor, 900);
+    expect(about.isUnsure(Day(2026, 3, 31)), isFalse);
+    expect(
+      {for (final one in await settle()) one.kind},
+      {ReminderKind.cardUse, ReminderKind.expires, ReminderKind.expired},
+    );
+
+    // One of which nobody knows does not end it, and is asked about.
+    final one = await pay(1);
+    final unsure = (await uses()).first.of as AboutCardUse;
+    expect(unsure.isUnsure(Day(2026, 3, 31)), isTrue);
+    expect(unsure.isUnsure(Day(2026, 4, 30)), isFalse);
+
+    // Not seen, it may have been missed, until it is done.
+    goTo(22, 12);
+    await settle();
+    Stream<List<MissedReminder>> missed() =>
+        reminders.watchMissed(Day(2026, 3, 22));
+    final late = (await missed().first).where((one) => one.kind == .cardUse);
+    expect(late.single.about, Day(2026, 3, 31));
+    expect(late.single.of, isA<AboutCardUse>());
+    expect(
+      (await reminders.watchComing(() => now).first)
+          .firstWhere((one) => one.reminder.kind == .cardUse)
+          .of,
+      isA<AboutCardUse>(),
+    );
+    final opened = await reminders.open(late.single.ids.first, now: now);
+    expect((opened?.kind, opened?.accountId), (ReminderKind.cardUse, free));
+
+    await store.cards.answer(one, change(), isByCard: true);
+    expect(
+      (await missed().first).where((one) => one.kind == .cardUse),
+      isEmpty,
+    );
+    expect(month((await uses()).first), 'cardUse 20 9h 2026-04-30');
+
+    // Or the user says it, and can take it back.
+    await store.cards.answer(one, change(), isByCard: false);
+    expect((await uses()).first.about, Day(2026, 3, 31));
+    await store.accounts.sayUsed(free, Day(2026, 3, 22), change());
+    expect((await uses()).first.about, Day(2026, 4, 30));
+    await store.accounts.sayUsed(free, null, change());
+    expect((await uses()).first.about, Day(2026, 3, 31));
+
+    await store.accounts.archive(free, change());
+    expect(await uses(), isEmpty);
+  });
+
   test('put off, and taken back', () async {
     final id = await bill(10);
     await reminders.putOff(

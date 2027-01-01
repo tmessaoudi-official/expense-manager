@@ -683,7 +683,7 @@ final class ImportRepository {
     if (!evenReconciled && await EntryRepository(_db).isAnyReconciled(joined)) {
       throw const EntryReconciled();
     }
-    await _db.partRows({...joined}, change);
+    await _db.partRows({...joined}, change, isUndo: true);
     final merges = await (_db.select(
       _merges,
     )..where((row) => row.batchId.equals(id) & row.deletedAt.isNull())).get();

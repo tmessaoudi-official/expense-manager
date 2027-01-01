@@ -504,7 +504,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      When the user asked for it (`BUD-003`), a limit whose pace is "runs out": at the first reminder time after it is seen,
      once per limit and period, and not at all when the pace is right again, or the limit is passed, before that time.
      The last day of use of an amount (`ENG-034`), 30 days and 7 days before, while something is left of it; and the day after
-     it, or the day its question was put off to. The day a lunar year is complete (`ENG-032`), until it is kept.
+     it, or the day its question was put off to. The day a lunar year is complete (`ENG-032`), until it is kept. An account
+     whose card must be used in the month (`ENG-039`), on the 20th and 5 days before the last day, until it is done; for a later month nothing counts yet.
+     Once both have passed, the account alone says it.
   4. Reminders fire at the user's reminder time (default 09:00 local). Quiet hours are 22:00 to 08:00 unless
      changed. A reminder falling inside them moves to their end. When that time is moved to an hour that is gone, what
      was still to come today comes at once, or at the end of the quiet hours. A warning that they bring to the next
@@ -1892,3 +1894,81 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   3. 50,00 for Lea in March, 20,00 of it paid back in April → March: Lea 30,00. April: nothing.
   4. 40,00 for Lea and a refund of 10,00 → Lea 40,00, no name −10,00; money out 30,00.
 - **Source:** DCN-039
+
+### ENG-039 — Whether the card of an account was used this month
+- **Phase:** MVP-1
+- **Basis:** none
+- **Data:** `Account`, `Transaction`, `Category`
+- **Inputs:** the rule of the account, the day the user said it was done, the payments of the account until `today` with what was said of
+  each, a month, `today`.
+- **Outputs:** done, by which entry or by the user's word, or not; and the entries of the month of which it is not known.
+- **Rules:**
+  1. Only what is dated in the month, and not after today, can make it done. Nothing does for a month to come.
+  2. What could: money that left by a purchase, one that waits for its rate too, and the part of a purchase of another
+     account that this one covered (`LED-014`). With `purchase_or_withdrawal`, a transfer to a cash account too. Never a fee,
+     an entry of the category of bank fees, money that came in, any other transfer, nor what takes off money that has passed (`ENG-034`).
+  3. A purchase makes it done when it was paid by card. The text of the bank comes first, when it tells: a withdrawal is one,
+     whatever else the text says, then a direct debit, a transfer or a cheque is no card, then a card is one. Else what the
+     user said of it. Else the last answer the user gave, in the 365 days before it, of a payment from the same account: of
+     the same series when it settles a date of one, else to the same name among those that settle none. An entry without
+     either has no earlier answer. A withdrawal makes it done where the rule takes one, a transfer to cash or not.
+  4. Of a purchase that none of these tells, it is not known: it makes nothing done, and it is asked about.
+  5. The first one that makes it done, by day then by when it was written, is the one that is said. An entry comes before the user's word.
+  6. The user's word holds for the calendar month of its day.
+- **Test vectors:**
+  1. `purchase`, today 20 January; a purchase by card on the 4th → done, by it. The same dated the 25th → not done.
+  2. Only a purchase by card of 31 December → not done.
+  3. A purchase of which nothing was said on the 3rd → not done, and it is asked about. The user says "by card" → done, by it. The
+     next month, another to the same name → done, by it, without a question.
+  4. Rent said "not by card" on the 4th → not done, no question. The rent of the next month → the same.
+  5. A withdrawal on the 5th: `purchase` → not done, no question; `purchase_or_withdrawal` → done, by it.
+  6. The user said it was done on 7 January → done on the 31st, not done on 1 February.
+  7. A meal card pays 25,00 of 32,00 and this account covers 7,00, by card → done, by that purchase.
+  8. The bank's own fee of 9,00, in the category of bank fees → not done, no question.
+  9. From a file, "PRLV SEPA EDF" → not done, no question; "CB CARREFOUR" → done, by it.
+  10. Today 31 January, the month of February → not done, no question.
+  11. Said "by card", and the text of the bank is "PRLV SEPA EDF" → not done, no question.
+  12. A phone bought at Orange on the 4th, by card; the bill of Orange, a series, on the 9th of the next month → not done, and
+     it is asked about. Said "not by card", the next one is not either.
+  13. An expense "CB RETRAIT DAB" → the same as vector 5.
+- **Source:** DCN-040
+
+### ENG-040 — Which account to pay with
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Account`, `Transaction`, `Category`
+- **Inputs:** the accounts of one currency that are not archived nor blocked, of type cash, current, card or wallet, of the same person, in the user's order; for
+  each, its balance when it is known, what it still pays on that day (`ENG-033`), what is left with a last day (`ENG-034`), whether its card must still be used
+  this month (`ENG-039`), and whether it already paid such a purchase; the day of the purchase, its amount once typed, `today`. An entry that is being changed is
+  left out of all of them, with what covers it.
+- **Outputs:** the accounts in order, each with its reasons, and whether the first one has a reason to be first.
+- **Rules:**
+  1. First, an account with money whose last day is from that day to 60 days later, the nearest day first; then one whose card must still be used
+     this month, the dearest fee first and one without a known fee last; then one with a most per day or that works in some
+     places; then the others, in the user's order. Equal ones stay in the user's order.
+  2. An account that pays nothing on that day comes last, with why. So does one whose balance is known and is zero or less,
+     except a card without limits: what it spent may be taken later.
+  3. An account with a most per day, or that works in some places only, comes after the ones without limits unless it already paid such a purchase
+     in the last 365 days: one to the same name when it works in some places only, one of the same category or of its group
+     otherwise. That is said. Without a name, or a category, it has not. So does, once the amount is typed, an account that
+     cannot pay all of it while no other pays the rest: what it pays that day, or its known balance, is less.
+  4. All its reasons are told, not only the one that placed it: what is lost after which day, what the month costs otherwise, what it still pays today,
+     where it works.
+  5. An account has a reason to be first when it is placed by one of the first three cases of rule 1, and rules 2 and 3 do not hold it back.
+  6. Money already past its last day is no reason. The card that must be used is a reason only for a purchase dated in the month of today.
+- **Test vectors:**
+  1. A meal card with a most of 25,00 per day and 40,00 until 28 February, a current account, 10 January, food, which the card already paid → the
+     meal card, "40,00 are lost after 28 February".
+  2. The same for clothes, which the card never paid, or without a category → the current account first; no reason.
+  3. Two current accounts, the second needs a payment and costs 9,00 otherwise → the second.
+  4. Two need one, 3,00 and 9,00 → the one of 9,00.
+  5. The meal card on a Sunday when it does not work → last, because of the Sunday.
+  6. The second account of vector 3 was used by card on the 4th → the user's order, no reason.
+  7. A gift card that works at one shop and holds 0,00, which paid that shop before → last, nothing left.
+  8. The same with 30,00 left, at another shop → after the current account; at that shop → first.
+  9. The meal card of vector 1 holds 40,00 without a last day → first, because it only works for some purchases.
+  10. Vector 3 for a purchase dated in the month before → the user's order, no reason.
+  11. Vector 3, the second account holding 0,00 → last, nothing left. Holding 5,00 for 60,00 → after the first, no reason. Its
+     balance not known → first.
+  12. The meal card of vector 9 for 32,00, without another account for the rest → after the current account; with one → first.
+- **Source:** DCN-040

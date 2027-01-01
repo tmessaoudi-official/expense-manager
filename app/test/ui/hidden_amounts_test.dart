@@ -77,6 +77,8 @@ const _typed = {
   'a purchase above what the card holds': '20 €',
   'a purchase beyond a limit': '32 €',
   'a purchase beyond a limit, asked': '32 €',
+  'a purchase by card': '12 €',
+  'which card': '12 €',
   'new entry': '0 €',
   // Its amount, and what arrives, which is the same until it is corrected.
   'a gift card to buy': '38 € | 38,00 €',
@@ -91,7 +93,6 @@ const _typed = {
   'accounts to pick': '0 €',
   'a day of the calendar': '0 €',
   'a day that is typed': '0 €',
-  'tag': '0 €',
   'an income that could pay back': '45 €',
   'money back from a shop': '9 €',
   'an income that pays back': '45 €',

@@ -516,6 +516,11 @@
 - [2027-01-01 00:22] AGREED: Hijri dates in Arabic letters: a setting, Latin letters first; the digits stay 1 2 3 (user, 1 January)
 - [2027-01-01 00:22] AGREED: The app in Arabic is not needed: French and English only, taken out of the plan, can come back (user, 1 January)
 - [2027-01-01 00:22] AGREED: No sixth review of the PDF receipts, the shops, sharing and the dates: the user tests with their own receipts and sends many more from 2 January on, each filed and answered: supported or not
+- [2027-01-01 02:03] ASSUMED (review): WPK-057: only a payment the user said was by card, one the text of the bank tells, or one with the same answer as before ends the reminder; the app asks about the others on the page of the account - because LED-018 says an unknown payment never ends it by itself. Alternatives: count each expense of the account as a card payment, which would stay silent for a direct debit and cost the fee.
+- [2027-01-01 02:03] ASSUMED (review): WPK-057: the switch Paid by card starts on, off for bank fees and for a bill taken automatically, and is not shown where the text of the bank tells it - because the user types mostly card purchases in such an account and always sees it before saving. Alternatives: start off, which asks a tap for each purchase.
+- [2027-01-01 02:03] ASSUMED (review): WPK-057: reminders on the 20th and five days before the end of the month, no figure in the setting, the cost only when amounts may be shown - because the 20th was proposed to the user on 2026-12-31 and a bank can count a payment some days later. Alternatives: a day chosen for each account.
+- [2027-01-01 02:03] ASSUMED (review): WPK-057: Which card orders by money that will be lost, then a card to use this month, then limited cards, then the order of the user, and is offered only when the first one has a reason - because a list without a reason says nothing. Alternatives: always show it.
+- [2027-01-01 02:03] ASSUMED (review): WPK-057: To review is a mark on an entry with a page of its own, opened from the list and the calendar; saving only the mark or the answer about the card asks nothing about a statement - because neither changes an amount. Alternatives: a filter only.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

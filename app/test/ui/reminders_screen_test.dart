@@ -182,6 +182,22 @@ void main() {
       expect(phone.held, isEmpty);
     });
 
+    testWidgets('says which card is to be used, with a switch', (tester) async {
+      await open(tester, bills: (store, _) => cardToUse(store));
+      expect(linesOf(tester, find.byType(ReminderTile).first), [
+        'En ligne',
+        // What it costs is on the page of the account.
+        'Aucun paiement par carte noté en décembre.',
+      ]);
+      await tapAndSettle(tester, find.byType(ReminderTile).first);
+      expect(find.byType(AccountScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      final line = find.widgetWithText(SwitchListTile, texts.reminderKindCard);
+      await findAndTap(tester, line);
+      await work(tester);
+      expect(phone.held, isEmpty);
+    });
+
     testWidgets('says that there is none', (tester) async {
       await open(tester, bills: (_, _) async {});
       expect(

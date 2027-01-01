@@ -346,6 +346,7 @@ class EntryTile extends ConsumerWidget {
             if (isWaiting) texts.unconverted,
             if (foreign?.status == FxStatus.estimated) texts.estimated,
             if (entry.isOccasional) texts.occasional,
+            if (entry.isToReview) texts.toReviewMark,
             if (ref.watch(withReceiptProvider).value?.contains(entry.id) ??
                 false)
               texts.hasReceipt,
@@ -366,6 +367,7 @@ class EntryTile extends ConsumerWidget {
               true => texts.sentAmount(context.money(sent)),
               false => texts.received(context.money(received)),
             },
+          if (entry.isToReview) texts.toReviewMark,
         ],
         accountId == toId
             ? received

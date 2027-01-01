@@ -90,6 +90,8 @@ List<({String words, EntryFilter without})> filterWords(
       ),
     if (filter.isAwaited)
       (words: texts.awaited, without: filter.copyWith(isAwaited: false)),
+    if (filter.isToReview)
+      (words: texts.toReview, without: filter.copyWith(isToReview: false)),
     if (filter.currency case final currency?)
       (
         words: context.currencyName(currency),
@@ -238,6 +240,13 @@ class _FilterFormState extends ConsumerState<FilterForm> {
                 selected: _filter.isAwaited,
                 onSelected: (isOn) =>
                     _change(_filter.copyWith(isAwaited: isOn)),
+              ),
+              ChoiceChip(
+                showCheckmark: false,
+                label: ChipText(texts.toReview),
+                selected: _filter.isToReview,
+                onSelected: (isOn) =>
+                    _change(_filter.copyWith(isToReview: isOn)),
               ),
             ],
           ),

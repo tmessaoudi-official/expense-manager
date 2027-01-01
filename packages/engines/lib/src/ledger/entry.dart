@@ -53,6 +53,7 @@ sealed class Entry {
     this.source = EntrySource.manual,
     this.fees = const [],
     this.expiresOn,
+    this.isToReview = false,
   });
 
   /// Null until it is saved.
@@ -70,6 +71,9 @@ sealed class Entry {
   /// The last day on which what arrived can be used (`LED-015`). On money that
   /// left, the last day of what it takes off, that has passed.
   final Day? expiresOn;
+
+  /// The user wants to come back to it (`LED-017`). It changes no figure.
+  final bool isToReview;
 
   Set<EntryProblem> get problems;
 
@@ -196,6 +200,7 @@ final class Payment extends Entry {
     super.source,
     super.fees,
     super.expiresOn,
+    super.isToReview,
     this.payee,
     this.rawText,
     this.occurredAt,
@@ -206,6 +211,7 @@ final class Payment extends Entry {
     this.country,
     this.isExpectedBack = false,
     this.isOccasional = false,
+    this.isByCard,
   });
 
   final String accountId;
@@ -254,6 +260,8 @@ final class Payment extends Entry {
       status: status,
       isExpectedBack: isExpectedBack,
       isOccasional: isOccasional,
+      isToReview: isToReview,
+      isByCard: isByCard,
       // It is of what arrived: it says something else of what left.
       expiresOn: amount.isNegative == this.amount.isNegative ? expiresOn : null,
       country: country,
@@ -284,6 +292,10 @@ final class Payment extends Entry {
   /// The store keeps it for what left an account only. A fee has the mark of
   /// the entry it was taken for, and none of its own.
   final bool isOccasional;
+
+  /// Whether the card of its account paid it, as the user said (`LED-018`).
+  /// Null while they said nothing. The store keeps it for a purchase only.
+  final bool? isByCard;
 
   @override
   List<({String accountId, Day day, Money amount})> get moves => [
@@ -371,6 +383,7 @@ final class Transfer extends Entry {
     super.source,
     super.fees,
     super.expiresOn,
+    super.isToReview,
     this.arrivalDay,
     this.method,
     this.reference,

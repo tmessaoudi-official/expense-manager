@@ -7,6 +7,7 @@ import 'package:expense_manager/ui/entry/calendar_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/filter_form.dart';
 import 'package:expense_manager/ui/entry/to_confirm_screen.dart';
+import 'package:expense_manager/ui/entry/to_review_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -104,7 +105,7 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       return CalendarView(
         above: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [views, const _ToConfirm()],
+          children: [views, const _ToConfirm(), const ToReviewTile()],
         ),
       );
     }
@@ -172,7 +173,11 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
       // it would lose the keyboard.
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [views, search, if (_filter.isEmpty) const _ToConfirm()],
+        children: [
+          views,
+          search,
+          if (_filter.isEmpty) ...[const _ToConfirm(), const ToReviewTile()],
+        ],
       ),
       whenNoneFound: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

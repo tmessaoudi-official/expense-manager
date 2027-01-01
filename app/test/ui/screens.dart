@@ -7,6 +7,7 @@ import 'package:expense_manager/backup/drive_backups.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/card_use.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
 import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/backup/passphrase_field.dart';
@@ -800,6 +801,53 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ledger: (store) =>
         fillMealCard(store, beyond: BeyondLimit.stop, spent: 0, held: 1200),
   ),
+  _filled('accounts, a card to use', [
+    _profile,
+    Icons.account_balance_outlined,
+  ], ledger: fillCards),
+  _filled('an account whose card is to be used', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Banque en ligne',
+  ], ledger: fillCards),
+  _filled('an account whose card was used', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Banque en ligne',
+  ], ledger: (store) => fillCards(store, isDone: true)),
+  _filled('an account whose card is to be used, its form', [
+    _profile,
+    Icons.account_balance_outlined,
+    'Banque en ligne',
+    Icons.edit_outlined,
+    (top: CardUseFields),
+  ], ledger: fillCards),
+  for (final (name, last) in [
+    (
+      'a purchase by card',
+      const <Object>[
+        Icons.account_balance_outlined,
+        (inSheet: ['Banque en ligne']),
+      ],
+    ),
+    (
+      'which card',
+      const <Object>[
+        (named: ['Quelle carte\u00a0?', 'Which card?']),
+      ],
+    ),
+  ])
+    _filled(name, [
+      Icons.add,
+      const (key: '1'),
+      const (key: '2'),
+      ...last,
+    ], ledger: fillCards),
+  _filled('entries, some to review', [_transactions], ledger: fillToReview),
+  _filled('entries to review', [
+    _transactions,
+    const (named: ['2 opérations à revoir', '2 transactions to review']),
+  ], ledger: fillToReview),
   _filled('accounts, one with limits', [
     _profile,
     Icons.account_balance_outlined,

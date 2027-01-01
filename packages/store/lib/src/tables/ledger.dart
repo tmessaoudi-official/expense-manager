@@ -98,6 +98,20 @@ class AccountTable extends SyncedTable {
   IntColumn get expiryCount =>
       integer().check(expiryCount.isBiggerOrEqualValue(0)).nullable()();
   TextColumn get expiryOn => text().check(expiryOn.like('__-__')).nullable()();
+
+  /// What must happen once in each calendar month for it to cost nothing, what
+  /// a month without it costs, and the day the user said it was done without
+  /// an entry (`LED-018`).
+  TextColumn get monthlyUse => text()
+      .check(monthlyUse.isIn(const ['purchase', 'purchase_or_withdrawal']))
+      .map(const EnumConverter(MonthlyUse.values))
+      .nullable()();
+  IntColumn get monthlyFeeMinor =>
+      integer().check(monthlyFeeMinor.isBiggerThanValue(0)).nullable()();
+  TextColumn get monthlyUseSaidOn => text()
+      .check(isDay(monthlyUseSaidOn))
+      .map(const DayConverter())
+      .nullable()();
   TextColumn get captureSenderKey => text().nullable()();
   TextColumn get icon => text().nullable()();
   TextColumn get colour => text().nullable()();
@@ -279,6 +293,14 @@ class TransactionTable extends SyncedTable {
 
   /// The user calls this expense occasional (`LED-013`).
   BoolColumn get isOccasional => boolean().withDefault(const Constant(false))();
+
+  /// The user wants to come back to it (`LED-017`). Both legs of a transfer
+  /// have the same.
+  BoolColumn get isToReview => boolean().withDefault(const Constant(false))();
+
+  /// Whether the card of its account paid it, as the user said (`LED-018`).
+  /// Null while they said nothing. It counts on a purchase only.
+  BoolColumn get isByCard => boolean().nullable()();
 
   /// The last day on which what arrived can be used, or, on money that left, of
   /// what it takes off (`LED-015`).

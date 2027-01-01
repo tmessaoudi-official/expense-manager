@@ -6,6 +6,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/start/start.dart';
+import 'package:expense_manager/ui/accounts/card_use.dart';
 import 'package:expense_manager/ui/accounts/date_what_is_there.dart';
 import 'package:expense_manager/ui/accounts/last_day.dart';
 import 'package:expense_manager/ui/accounts/limits_fields.dart';
@@ -55,6 +56,14 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
   late LimitsTyped _limits = switch (widget.account) {
     final account? => LimitsTyped.of(account.limits, account.currency),
     null => const LimitsTyped(),
+  };
+
+  /// What its card must be used for each month, and what a month without it
+  /// costs (`LED-018`).
+  late MonthlyUse? _use = widget.account?.monthlyUse;
+  late TypedAmount _fee = switch (widget.account?.monthlyFee) {
+    final fee? => TypedAmount.of(fee),
+    null => const TypedAmount(),
   };
 
   late final _onlyAt = TextEditingController(text: _limits.onlyAt);
@@ -116,6 +125,7 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
           dayMost: const TypedAmount(),
           restId: () => null,
         );
+        _fee = const TypedAmount();
       }
       _currency = picked;
     });
@@ -163,6 +173,8 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
     final opening = _opening.money(_money);
     final today = ref.read(todayProvider);
     final openingDay = before?.openingDay ?? today;
+    final use = Account.canAskUse(_type) ? _use : null;
+    final fee = _fee.money(_money);
     return Account(
       id: before?.id,
       name: _name.text.trim(),
@@ -177,6 +189,8 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
       owner: _ownerName,
       limits: _type == AccountType.loan ? null : _limits.toLimits(_money),
       openingExpiresOn: _canHaveUntil ? _until(openingDay) : null,
+      monthlyUse: use,
+      monthlyFee: use == null || fee.isZero ? null : fee,
     );
   }
 
@@ -460,6 +474,14 @@ class _AccountFormState extends ConsumerState<AccountForm> with SavingForm {
                             _openingUntil = day;
                             _isUntilChosen = true;
                           }),
+                        ),
+                      if (Account.canAskUse(_type))
+                        CardUseFields(
+                          use: _use,
+                          fee: _fee,
+                          currency: _money,
+                          onUse: (use) => touch(() => _use = use),
+                          onFee: (fee) => touch(() => _fee = fee),
                         ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
