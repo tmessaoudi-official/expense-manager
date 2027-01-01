@@ -1322,8 +1322,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               rates,
               repayment,
               shares,
-              // Nothing is changed in what was not asked about.
-              asking == null && !isSaidOfOther ? null : () => writes,
+              // Nothing is changed in what was not asked about, or not
+              // answered.
+              (isSaidOfOther
+                      ? current.cardOf == null && (card?.isAsked ?? false)
+                      : asking == null)
+                  ? null
+                  : () => writes,
             )
           : null,
       also: switch (card == null ? null : writes) {
@@ -1491,14 +1496,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       .where((one) => one.monthlyUse != null && !one.isArchived)
       .firstOrNull;
 
-  /// The account whose card was spoken of. Null when nobody can tell.
+  /// The account whose card was spoken of. Of a saved entry it is the one that
+  /// asks, or its own when none does any more.
   String? _cardSaidOf(EntryForm form, Map<String, Account> accounts) =>
       form.cardOf ??
       switch (form.saved) {
-        Payment(:final accountId, :final cover) => _asking([
-          accounts[accountId],
-          accounts[cover?.accountId],
-        ])?.id,
+        Payment(:final accountId, :final cover) =>
+          _asking([accounts[accountId], accounts[cover?.accountId]])?.id ??
+              accountId,
         _ => null,
       };
 
@@ -1517,7 +1522,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (saved is Payment && wayOf(saved.rawText ?? '') != null) return null;
     final isAsked =
         saved is Payment &&
-        saved.isByCard == null &&
+        (saved.isByCard == null || said == null && form.cardOf == null) &&
         form.kind == EntryKind.expense &&
         {saved.accountId, saved.cover?.accountId}.contains(account.id);
     if (said != null) return (isByCard: said, isAsked: isAsked, isRead: true);

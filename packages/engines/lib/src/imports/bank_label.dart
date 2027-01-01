@@ -57,12 +57,16 @@ final _withdrawal = RegExp(
 
 /// What a text begins with once the card, its number and the date are out of
 /// it: "CB X1234 RETRAIT 12/12 PARIS".
-final _taken = RegExp(r'^(?:(?:VISA|MASTERCARD) )?RETRAIT\b');
+final _taken = RegExp('^${_product}RETRAIT\\b');
 final _charged = RegExp(
-  '^(?:(?:VISA|MASTERCARD|BLEUE|ELECTRON|CLASSIC|PREMIER|GOLD|PLATINUM|'
-  'INFINITE|WORLD|ELITE|BUSINESS|DEBIT|CREDIT|INTERNATIONALE?) )*'
-  r'(?:COTIS(?:ATIONS?)?|FRAIS|COMMISSIONS?|FEES?)\b',
+  '^$_product(?:COTIS(?:ATIONS?)?|FRAIS|COMMISSIONS?|FEES?)\\b',
 );
+
+/// The names of cards, that come before what was done with one.
+const _product =
+    '(?:(?:VISA|MASTERCARD|BLEUE|ELECTRON|CLASSIC|CLASSIQUE|STANDARD|PREMIER|'
+    'GOLD|PLATINUM|INFINITE|WORLD|ELITE|BUSINESS|DEBIT|CREDIT|DIFFERE|IMMEDIAT|'
+    'INTERNATIONALE?) )*';
 
 /// What the bank takes for the card, or for a withdrawal: nobody paid with it.
 bool _isCharged(String label) => _charged.hasMatch(cleanLabel(label));

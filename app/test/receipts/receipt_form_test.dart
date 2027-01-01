@@ -184,6 +184,18 @@ void main() {
       });
     });
 
+    test('keep what was said of the card of the one that asks', () {
+      final review = ReceiptReview.of(_hand(draft, accounts: known));
+      final said = form.copyWith(isByCard: () => true, cardOf: 'bank');
+      final shares = ReceiptReview.sharesOf(review.waysOf(said, _all()))!;
+      final entry =
+          review
+                  .written(said, _eur, shares)!
+                  .toEntry(_all(), now: testNow, today: testDay, shares: shares)
+              as Payment;
+      expect((entry.accountId, entry.isByCard), ('meal', true));
+    });
+
     test('leave no fee of an account that does not pay', () {
       final review = ReceiptReview.of(_hand(draft, accounts: known));
       final typed = form.copyWith(
