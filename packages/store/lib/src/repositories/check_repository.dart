@@ -71,8 +71,10 @@ final class CheckRepository {
 
   /// What [watch] gives, once.
   Future<List<AccountToCheck>> on(Day today) => _db.transaction(() async {
-    final moved = await _moved(today);
-    final changed = await _changed();
+    // One day more: a journey west puts the clock back.
+    final last = today.addDays(1);
+    final moved = await _moved(today, last);
+    final changed = await _changed(last);
     final written = {
       for (final row in await _db.select(_db.accountTable).get())
         row.id: _dayOf(row.createdAt),
@@ -80,14 +82,18 @@ final class CheckRepository {
     return [
       for (final held in await AccountRepository(_db).balancesOn(today))
         if (!held.account.isArchived)
-          if ((_lastOf(held), held.agrees && !changed.contains(held.account.id))
-              case (final last, final agrees))
+          if ((
+                _lastOf(held, last),
+                (held.agrees || (held.statement?.day ?? today) > last) &&
+                    !changed.contains(held.account.id),
+              )
+              case (final checkedOn, final agrees))
             AccountToCheck(
               held: held,
-              checkedOn: last,
+              checkedOn: checkedOn,
               agrees: agrees,
               state: checkState(
-                checkedOn: last,
+                checkedOn: checkedOn,
                 agrees: agrees,
                 isEmpty: held.balance.isZero,
                 moved: moved[held.account.id] ?? 0,
@@ -98,8 +104,10 @@ final class CheckRepository {
     ];
   });
 
-  static Day? _lastOf(AccountBalance held) => [
-    ?held.statement?.day,
+  /// What is dated after [until] was written while the clock was ahead, and
+  /// checked nothing.
+  static Day? _lastOf(AccountBalance held, Day until) => [
+    if (held.statement?.day case final day? when day <= until) day,
     ?held.count?.day,
     ?held.account.since,
   ].fold(null, (last, day) => last == null || day > last ? day : last);
@@ -109,8 +117,8 @@ final class CheckRepository {
   };
 
   /// How many entries of each account nothing confirmed up to [today]. A count
-  /// of the cash holds those that were there when it was made.
-  Future<Map<String, int>> _moved(Day today) async {
+  /// of the cash, up to [until], holds those that were there when it was made.
+  Future<Map<String, int>> _moved(Day today, Day until) async {
     final rows = await _db
         .customSelect(
           'SELECT t.account_id AS id, count(*) AS moved '
@@ -121,10 +129,11 @@ final class CheckRepository {
           "AND CASE WHEN a.type = 'cash' THEN NOT EXISTS "
           '(SELECT 1 FROM cash_count c WHERE c.account_id = a.id '
           'AND c.deleted_at IS NULL AND c.counted_on >= t.date '
+          'AND c.counted_on <= ?2 '
           'AND c.created_at >= t.created_at) '
           "ELSE t.status <> 'reconciled' END "
           'GROUP BY t.account_id',
-          variables: [Variable('$today')],
+          variables: [Variable('$today'), Variable('$until')],
         )
         .get();
     return {for (final row in rows) row.read('id'): row.read('moved')};
@@ -135,15 +144,25 @@ final class CheckRepository {
   ///
   /// An entry that was found since may have taken its part of what a count
   /// added ([CountRepository.explain]): what was there is off by that much, and
-  /// the count still holds.
-  Future<Set<String>> _changed() async {
-    final rows = await _db.customSelect(_counted).get();
+  /// the count still holds. So it is off by no more than what the counts gave
+  /// up, and by all that was written since of the days before it. Of its own
+  /// day, nothing tells what came before the count and what came after.
+  Future<Set<String>> _changed(Day until) async {
+    final rows = await _db
+        .customSelect(_counted, variables: [Variable('$until')])
+        .get();
     final changed = <String>{};
     for (final row in rows) {
       final currency = Currency.of(row.read('currency'));
       Money of(String column) => Money(row.read(column), currency);
-      final off = of('opening') + of('held') - of('counted');
-      if (off > -of('paid') || -off > of('got')) changed.add(row.read('id'));
+      final found = of('counted') - of('opening') - of('held');
+      final left = found - of('older');
+      if (found < of('less') ||
+          found > of('more') ||
+          left < of('paid') ||
+          left > of('got')) {
+        changed.add(row.read('id'));
+      }
     }
     return changed;
   }
@@ -157,16 +176,34 @@ WITH last AS (
       row_number() OVER (PARTITION BY c.account_id
         ORDER BY c.counted_on DESC, c.created_at DESC, c.id DESC) AS place
     FROM cash_count c JOIN account a ON a.id = c.account_id
-    WHERE c.deleted_at IS NULL AND a.deleted_at IS NULL AND a.type = 'cash')
+    WHERE c.deleted_at IS NULL AND a.deleted_at IS NULL AND a.type = 'cash'
+      AND c.counted_on <= ?1)
   WHERE place = 1 AND NOT (is_opening_known AND opening_date > counted_on)
+), given AS (
+  SELECT l.account_id, c.counted_minor AS counted,
+    c.expected_minor AS expected, t.amount_minor AS made
+  FROM last l
+  JOIN cash_count c ON c.account_id = l.account_id AND c.deleted_at IS NULL
+    AND c.created_at <= l.created_at AND c.adjustment_transaction_id NOT NULL
+  LEFT JOIN "transaction" t ON t.id = c.adjustment_transaction_id
+    AND t.deleted_at IS NULL AND t.account_id = c.account_id
 )
 SELECT l.account_id AS id, l.currency, l.opening, l.counted,
+  (SELECT coalesce(sum(min(g.counted - g.expected - ifnull(g.made, 0), 0)), 0)
+    FROM given g WHERE g.account_id = l.account_id) AS less,
+  (SELECT coalesce(sum(max(g.counted - g.expected - ifnull(g.made, 0), 0)), 0)
+    FROM given g
+    WHERE g.account_id = l.account_id) AS more,
   coalesce(sum(m.amount) FILTER (WHERE NOT m.is_later), 0) AS held,
-  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.amount < 0), 0) AS paid,
-  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.amount > 0), 0) AS got
+  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.is_older), 0) AS older,
+  coalesce(sum(min(m.amount, 0))
+    FILTER (WHERE m.is_later AND NOT m.is_older), 0) AS paid,
+  coalesce(sum(max(m.amount, 0))
+    FILTER (WHERE m.is_later AND NOT m.is_older), 0) AS got
 FROM last l LEFT JOIN (
   SELECT t.account_id, t.amount_minor AS amount,
-    t.created_at > c.created_at AS is_later
+    t.created_at > c.created_at AS is_later,
+    t.date < c.counted_on AS is_older
   FROM last c JOIN "transaction" t ON t.account_id = c.account_id
   WHERE t.deleted_at IS NULL AND t.date <= c.counted_on
     AND t.fx_status <> 'unconverted'

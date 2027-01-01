@@ -612,6 +612,17 @@ void main() {
       ),
       change(),
     );
+    // One that holds nothing and never moves has nothing to check.
+    final empty = await store.accounts.save(
+      Account(
+        name: 'Vide',
+        type: AccountType.savings,
+        country: 'FR',
+        opening: Money.zero(Currency.of('EUR')),
+        openingDay: Day(2026, 2, 1),
+      ),
+      change(),
+    );
     final spent = Money(-57, Currency.of('EUR'));
     await store.entries.save([
       Payment(
@@ -629,11 +640,12 @@ void main() {
     final read = await store.checks.on(Day(2026, 3, 31));
     final made = [
       for (final one in read)
-        await store.checks.same(
-          one.held.account.id!,
-          shown: one.held.balance,
-          change: change(),
-        ),
+        if (one.state != .still)
+          await store.checks.same(
+            one.held.account.id!,
+            shown: one.held.balance,
+            change: change(),
+          ),
     ];
     expect(checks(await settle()), ['accounts 3 9h 2026-05-03']);
     for (final one in made) {
@@ -675,6 +687,7 @@ void main() {
     // With no account in use, there is nothing to ask.
     await store.accounts.archive(bank, change());
     await store.accounts.archive(old, change());
+    await store.accounts.archive(empty, change());
     expect(checks(await settle()), isEmpty);
   });
 
