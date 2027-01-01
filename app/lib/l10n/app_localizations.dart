@@ -10581,6 +10581,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'ذو الحجة'**
   String get hijriArabic12;
+
+  /// Under a coming month of which only the first days are known, when nothing is planned on them.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de prévu jusqu’au {day}'**
+  String calendarNothingUntil(String day);
+
+  /// In the place of what is planned on a day that is too far ahead to be worked out.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore connu'**
+  String get calendarNotKnown;
+
+  /// What a screen reader says after the date of a day that is too far ahead to be worked out.
+  ///
+  /// In fr, this message translates to:
+  /// **'pas encore connu'**
+  String get calendarSaidUnknown;
+
+  /// Under the switch that writes Hijri months in Arabic, when the user reads usual dates only.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seule la page de la zakat montre alors la date hégirienne.'**
+  String get hijriOnlyZakat;
 }
 
 class _AppLocalizationsDelegate

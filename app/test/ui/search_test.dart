@@ -464,7 +464,8 @@ void main() {
 
   testWidgets('the cross of the text leaves the filters, and the key of the '
       'keyboard does not wait', (tester) async {
-    await open(tester);
+    // High enough for every entry: a row out of sight is not built.
+    await open(tester, fillLedger, const Size(412, 1200));
     await filter(tester);
     await tapAndSettle(tester, find.text('Ce mois-ci'));
     await apply(tester);

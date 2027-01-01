@@ -94,18 +94,18 @@ class _HijriScreenState extends ConsumerState<HijriScreen> {
               padded(Text(texts.datesHijriNote)),
               const SizedBox(height: 12),
             ],
-            if (shown != .usual) ...[
-              SwitchListTile(
-                title: Text(texts.hijriArabic),
-                subtitle: Text(
-                  context.hijri(calendar.dateOf(today)!, isArabic: true),
-                ),
-                value: isArabic,
-                onChanged: (isOn) => tryToSave(
-                  context,
-                  () => writeHijriInArabic(ref, isOn: isOn),
-                ),
+            SwitchListTile(
+              title: Text(texts.hijriArabic),
+              subtitle: Text(
+                context.hijri(calendar.dateOf(today)!, isArabic: true),
               ),
+              value: isArabic,
+              onChanged: (isOn) =>
+                  tryToSave(context, () => writeHijriInArabic(ref, isOn: isOn)),
+            ),
+            // Zakat is counted in that calendar, and shows it to all.
+            if (shown == .usual) padded(Text(texts.hijriOnlyZakat)),
+            if (shown != .usual) ...[
               padded(Text(texts.hijriNote)),
               padded(FormTitle(texts.hijriMonths)),
               if (months.first > oldest)

@@ -216,7 +216,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     setState(() {
       _isDraft = draft != null;
       final day = widget.isOnDay ? widget.day : null;
-      _broughtTo = draft?.day == day ? null : day;
+      // A draft of today has no day: it is of the day it is saved on.
+      _broughtTo =
+          draft == null || (draft.day ?? ref.read(todayProvider)) == day
+          ? null
+          : day;
       _start(switch ((draft, widget.day)) {
         (final draft?, _?) when _broughtTo != null => draft.copyWith(
           day: () => _broughtTo,

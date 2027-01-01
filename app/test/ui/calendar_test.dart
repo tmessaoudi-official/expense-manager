@@ -1,9 +1,13 @@
 import 'package:engines/engines.dart' hide Series;
+import 'package:expense_manager/l10n/app_localizations.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/months.dart';
+import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/month_grid.dart';
 import 'package:expense_manager/ui/entry/to_confirm_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -348,6 +352,126 @@ void main() {
     expect(says('Rien de prévu en janvier 2027'), findsOneWidget);
   });
 
+  testWidgets('of a month that is not known to its end, nothing is said of '
+      'the end', (tester) async {
+    await open(tester, ledger: fillLedger);
+    await tapAndSettle(tester, find.byTooltip('Mois suivant'));
+    await tapAndSettle(tester, find.byTooltip('Mois suivant'));
+    expect(says('Rien de prévu en février 2027'), findsNothing);
+    expect(says('Rien de prévu jusqu’au 5 févr. 2027'), findsOneWidget);
+    expect(said(tester, 5), endsWith(', rien'));
+    expect(said(tester, 6), endsWith(', pas encore connu'));
+    await tapAndSettle(tester, cell(5));
+    expect(says('Rien de prévu ce jour-là'), findsOneWidget);
+    await tapAndSettle(tester, cell(6));
+    expect(says('Pas encore connu'), findsOneWidget);
+    expect(says('Rien de prévu ce jour-là'), findsNothing);
+  });
+
+  testWidgets('entries that cannot be read leave the calendar and the '
+      'list to go to', (tester) async {
+    await showApp(
+      tester,
+      ledger: fillSeries,
+      phone: _tall,
+      overrides: [
+        foundProvider.overrideWith(
+          (ref, _) => Stream.error(StateError('gone')),
+        ),
+        entriesProvider.overrideWith(
+          (ref, _) => Stream.error(StateError('gone')),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.text('Calendrier'));
+    expect(says('n’ont pas pu être lues'), findsOneWidget);
+    expect(find.byType(MonthGrid), findsOneWidget);
+    await tapAndSettle(tester, find.text('Liste'));
+    expect(says('n’ont pas pu être lues'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Calendrier'));
+    expect(find.byType(MonthGrid), findsOneWidget);
+  });
+
+  testWidgets('a draft of today is of today on the calendar too', (
+    tester,
+  ) async {
+    await open(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.add));
+    await type(tester, '7');
+    await tapAndSettle(tester, find.byType(CloseButton));
+    await tapAndSettle(tester, cell(22));
+    await tapAndSettle(tester, find.text('Ajouter une dépense ce jour-là'));
+    expect(says('Votre saisie est revenue, au'), findsNothing);
+    expect(says('Votre saisie'), findsOneWidget);
+  });
+
+  testWidgets('the mark of today is seen beside its number on a small '
+      'phone', (tester) async {
+    await showApp(
+      tester,
+      ledger: fillSeries,
+      phone: const Size(320, 3000),
+      textScale: 1.3,
+      overrides: [
+        monthDaysProvider(const Month(2026, 12))
+            .overrideWith((ref) => Stream.value(_marked())),
+      ],
+    );
+    await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+    await tapAndSettle(tester, find.byIcon(Icons.calendar_month_outlined));
+    final dot = find.descendant(
+      of: cell(22),
+      matching: find.byWidgetPredicate(
+        (one) => switch (one) {
+          DecoratedBox(decoration: BoxDecoration(shape: .circle)) => true,
+          _ => false,
+        },
+      ),
+    );
+    final number = find.descendant(of: cell(22), matching: find.text('22'));
+    expect(tester.getRect(dot).overlaps(tester.getRect(number)), isFalse);
+    final drawn = tester.widget<DecoratedBox>(dot).decoration as BoxDecoration;
+    final colors = Theme.of(tester.element(dot)).colorScheme;
+    expect((drawn.border! as Border).top.color, colors.surface);
+  });
+
+  testWidgets('its letters stay as large as asked where the phone enlarges '
+      'small ones most', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [firstWeekdayProvider.overrideWithValue(DateTime.monday)],
+        child: MaterialApp(
+          locale: const Locale('fr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: _SmallOnesMost()),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: MonthGrid(
+                  const Month(2026, 12),
+                  days: _fourFigures(),
+                  currency: Currency.of('EUR'),
+                  today: Day(2026, 12, 22),
+                  chosen: null,
+                  onDay: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final texts = find.descendant(of: cell(22), matching: find.byType(Text));
+    expect(texts, findsNWidgets(5));
+    for (final one in texts.evaluate().skip(1)) {
+      final box = one.renderObject! as RenderBox;
+      expect(box.getTransformTo(null).storage.first, greaterThan(0.95));
+    }
+  });
+
   testWidgets('a day of four figures keeps its letters as large as the '
       'others', (tester) async {
     await showApp(
@@ -472,6 +596,30 @@ void main() {
     }
   });
 }
+
+/// Letters of a phone since Android 14: the larger they are, the less they
+/// grow.
+class _SmallOnesMost extends TextScaler {
+  const new();
+
+  @override
+  double scale(double fontSize) =>
+      fontSize < 20 ? fontSize * 1.3 : fontSize * 1.05;
+
+  @override
+  double get textScaleFactor => 1.3;
+}
+
+/// Today holds something that is in none of its figures.
+MonthDays _marked() => MonthDays.of(
+  recorded: const [],
+  dated: const [],
+  moved: {Day(2026, 12, 22)},
+  planned: const {},
+  today: Day(2026, 12, 22),
+  from: Day(2026, 12, 1),
+  until: Day(2026, 12, 31),
+);
 
 /// A day that holds one figure of each kind.
 MonthDays _fourFigures() {

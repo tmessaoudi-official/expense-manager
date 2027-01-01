@@ -110,7 +110,14 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
       for (final entry in _last ?? const <Entry>[])
         if (!_gone.contains(entry.id)) entry,
     ];
-    if (list.hasError) return Message(sentence: texts.notRead);
+    if (list.hasError) {
+      final failed = Message(sentence: texts.notRead);
+      // What stands above leads to what may be readable.
+      return switch (widget.header ?? widget.aboveNothing) {
+        final above? => ListView(children: [above, failed]),
+        null => failed,
+      };
+    }
     if (_last == null) return const SizedBox.shrink();
     final today = ref.watch(todayProvider);
     final rows = <Object>[

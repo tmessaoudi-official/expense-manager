@@ -53,6 +53,9 @@ void main() {
     await tapAndSettle(tester, find.text('Normales seulement'));
     expect(find.text('Rajab 1448'), findsNothing);
     expect(await readLedger(tester, store.settings.read(.hijriDates)), 'no');
+    // Zakat shows it all the same.
+    expect(find.text('Mois hégiriens en arabe'), findsOneWidget);
+    expect(says('Seule la page de la zakat'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
