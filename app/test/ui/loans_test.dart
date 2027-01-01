@@ -277,7 +277,10 @@ void main() {
     await tapAndSettle(tester, find.text('Dû avant l’application'));
     await tapAndSettle(tester, find.text('Je devais'));
     await tapAndSettle(tester, find.text('Personne'));
-    await tapAndSettle(tester, find.text('Karim').last);
+    expect(find.text('Karim'), findsNothing, reason: 'the undo took it too');
+    await tester.enterText(find.byType(TextField).last, 'Karim');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Choisir ce nom'));
     await tapAndSettle(tester, find.text('Montant'));
     await type(tester, '300');
     await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));

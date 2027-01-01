@@ -1175,7 +1175,7 @@ void main() {
       incomeCategories: const {},
       account: accounts['courant']!,
     );
-    expect(income.isOccasional, isFalse);
+    expect((entryOf(income) as Payment).isOccasional, isFalse);
   });
 
   test('what is expected back is kept, drafted, and not copied (LED-011)', () {
@@ -1203,22 +1203,12 @@ void main() {
       incomeCategories: const {},
       account: accounts['courant']!,
     );
-    expect(income.isExpectedBack, isFalse);
+    expect((entryOf(income) as Payment).isExpectedBack, isFalse);
     expect(drafted(income).link, isNull);
     final linked = income.copyWith(link: () => (id: 'dinner'));
     expect(linked.isEmpty, isFalse);
     expect(drafted(linked).link, (id: 'dinner'));
     expect(linked.duplicate().link, isNull);
-    expect(
-      linked
-          .withKind(
-            EntryKind.expense,
-            incomeCategories: const {},
-            account: accounts['courant']!,
-          )
-          .link,
-      isNull,
-    );
   });
 
   test('whom it is for is kept, drafted and copied, for an expense '
@@ -1512,6 +1502,9 @@ void main() {
         expect(read.isStill(stored), isTrue);
         final draft = EntryForm.read(form.toDraft(today: today), today: today)!;
         expect((draft.kind, draft.isGiven), (EntryKind.loan, isGiven));
+        expect((read.isWaySaid, form.isWaySaid), (true, false));
+        final said = EntryForm.read(read.toDraft(today: today), today: today)!;
+        expect(said.isWaySaid, isTrue);
         final copy = entryOf(read.duplicate()) as Payment;
         expect((copy.amount, copy.isLoan), (entry.amount, true));
         // The category of what only moves is not one to spend in.
@@ -1543,7 +1536,7 @@ void main() {
       expect(turned(income, EntryKind.loan).isGiven, isFalse);
       // A look at another kind does not turn it round.
       for (final isGiven in [true, false]) {
-        final loan = lent.copyWith(isGiven: isGiven);
+        final loan = lent.copyWith(isGiven: isGiven, isWaySaid: true);
         for (final kind in [
           EntryKind.expense,
           EntryKind.income,
@@ -1554,8 +1547,18 @@ void main() {
             isGiven,
             reason: '$kind $isGiven',
           );
+          for (final next in EntryKind.values) {
+            final back = turned(turned(turned(loan, kind), next), .loan);
+            expect(back.isGiven, isGiven, reason: '$kind $next $isGiven');
+          }
         }
       }
+      // One that nobody said follows what was typed last.
+      final unsaid = turned(income, EntryKind.loan);
+      expect(
+        turned(turned(turned(unsaid, .transfer), .expense), .loan).isGiven,
+        isTrue,
+      );
       final spent = turned(income, EntryKind.expense);
       expect(turned(spent, EntryKind.loan).isGiven, isTrue);
       // A draft that was kept before there were loans says nothing of it.
@@ -1606,21 +1609,27 @@ void main() {
         link: (id: 'dinner'),
       );
       expect(looked(came).link, (id: 'dinner'));
-      // Each of them is of one kind: by way of a loan too.
-      EntryForm by(EntryForm form, EntryKind kind) => form
-          .withKind(
-            EntryKind.loan,
-            incomeCategories: {},
-            account: accounts['courant']!,
-          )
-          .withKind(kind, incomeCategories: {}, account: accounts['courant']!);
-      final income = by(shopping, EntryKind.income);
-      expect(
-        (income.isExpectedBack, income.isOccasional, income.cover),
-        (false, false, null),
+      // Each of them is of one kind: it waits behind the others, unwritten.
+      EntryForm turned(EntryForm form, EntryKind kind) => form.withKind(
+        kind,
+        incomeCategories: {},
+        account: accounts['courant']!,
       );
-      expect(income.repaid, isEmpty);
-      expect(by(came, EntryKind.expense).link, isNull);
+      for (final kind in [EntryKind.income, EntryKind.transfer]) {
+        final other = turned(shopping, kind);
+        if (entryOf(other.copyWith(toAccountId: 'livret')) case Payment(
+          :final isExpectedBack,
+          :final isOccasional,
+          :final cover,
+        )) {
+          expect((isExpectedBack, isOccasional, cover), (false, false, null));
+        }
+        final back = turned(other, EntryKind.expense);
+        expect((back.isExpectedBack, back.isOccasional), (true, true));
+        expect((back.repaid, back.cover), (shopping.repaid, shopping.cover));
+      }
+      final back = turned(turned(came, EntryKind.expense), EntryKind.income);
+      expect(back.link, (id: 'dinner'));
     });
   });
 }

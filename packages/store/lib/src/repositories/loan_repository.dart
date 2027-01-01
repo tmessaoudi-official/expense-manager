@@ -229,9 +229,21 @@ ORDER BY t.date DESC, t.created_at DESC, t.id DESC''',
       });
 
   /// Undoes a [start]. One of a day before what was settled too, which
-  /// [takeBack] would leave.
-  Future<void> undoStart(String id, Change change) =>
-      _write(id, change.at, change);
+  /// [takeBack] would leave. A name that was written with it goes too.
+  Future<void> undoStart(String id, Change change) => _db.transaction(() async {
+    await _write(id, change.at, change);
+    await _db.customUpdate(
+      'UPDATE person SET deleted_at = ?2, updated_at = ?2 WHERE id IN '
+      '(SELECT c.person_id FROM loan_change c '
+      'WHERE c.id = ?1 AND c.created_at = person.created_at) '
+      'AND NOT EXISTS (SELECT 1 FROM transaction_split s '
+      'WHERE s.person_id = person.id) '
+      'AND NOT EXISTS (SELECT 1 FROM loan_change o '
+      'WHERE o.person_id = person.id AND o.id <> ?1)',
+      variables: [Variable(id), Variable(change.at.millisecondsSinceEpoch)],
+      updates: {_db.personTable},
+    );
+  });
 
   /// Nothing is owed any more between the user and [personId] in [currency]
   /// (`LED-020` acceptance 6). Throws a [StateError] when nothing is, or when a

@@ -340,9 +340,9 @@ void main() {
     await tapAndSettle(tester, chip('Revenu'));
     expect(find.byType(CheckboxListTile), findsNothing);
     await tapAndSettle(tester, chip('Dépense'));
-    // The mark went with the change. What came back is still there.
+    // A look changes nothing: neither the mark, nor what came back.
     expect(find.text('Remboursé en partie'), findsOneWidget);
-    expect(says('13,50 € à votre charge'), findsOneWidget);
+    expect(says('13,50 € à votre charge'), findsNothing);
     await tapAndSettle(tester, find.byType(CloseButton));
     await tapAndSettle(tester, find.text('Quitter'));
 
