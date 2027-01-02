@@ -1,0 +1,1362 @@
+import 'dart:math';
+
+import 'package:engines/src/imports/payee_finder.dart';
+import 'package:engines/src/ledger/names.dart';
+import 'package:engines/src/money/amount_parser.dart';
+import 'package:engines/src/money/currency.dart';
+import 'package:engines/src/money/money.dart';
+import 'package:engines/src/receipts/receipt_words.dart';
+import 'package:engines/src/time/day.dart';
+
+/// A printed line that names something bought, or a discount: a help to share
+/// the total between categories, never a complete list.
+typedef ReceiptItem = ({
+  String label,
+  Money amount,
+
+  /// Times 1000, when it is printed: "0,350 kg" is 350.
+  int? quantityMilli,
+});
+
+/// One way the receipt was paid: a meal card and a bank card are two of them.
+/// Change that was given back is below zero.
+typedef ReceiptPayment = ({String label, Money amount});
+
+typedef ReceiptVat = ({int rateBp, Money amount});
+
+/// How sure the total is.
+enum TotalProof {
+  /// The lines above it add up to it, or what was paid does, or its taxes and
+  /// the price without them do, and nothing that was read says otherwise.
+  proven(9500),
+
+  /// It is the only one, and nothing adds up to it.
+  alone(7000),
+
+  /// No line is called a total, or two things that were read contradict each
+  /// other. It is shown to be looked at.
+  doubtful(6000),
+  none(0);
+
+  new(this.basisPoints);
+
+  final int basisPoints;
+}
+
+/// What was read from one receipt (`ENG-025`). It is a draft: nothing is saved
+/// before the user has seen it.
+final class ReceiptDraft {
+  const new _({
+    required this.currency,
+    required this.payeeId,
+    required this.shop,
+    required this.day,
+    required this.total,
+    required this.isAmbiguous,
+    required this.proof,
+    required this.stampDuty,
+    required this.vat,
+    required this.payments,
+    required this.items,
+    required this.unread,
+  });
+
+  final Currency currency;
+
+  /// The payee of the user that the receipt names.
+  final String? payeeId;
+
+  /// The line of the receipt that looks like the name of the shop.
+  final String? shop;
+  final Day? day;
+  final Money? total;
+
+  /// "12,500" in euros: twelve and a half, or twelve thousand.
+  final bool isAmbiguous;
+  final TotalProof proof;
+  final Money? stampDuty;
+  final List<ReceiptVat> vat;
+  final List<ReceiptPayment> payments;
+  final List<ReceiptItem> items;
+
+  /// What each way to pay paid: money that was given back is taken off the
+  /// cash that was given, or off the only way there is when it then makes the
+  /// total. When nobody can say which way it came back, they are [payments] as
+  /// they were printed.
+  List<ReceiptPayment> get paidWith {
+    final paid = <ReceiptPayment>[];
+    var back = Money.zero(currency);
+    var cash = -1;
+    for (final one in payments) {
+      if (one.amount.isNegative) {
+        back += one.amount;
+      } else if (cash >= 0 && isCash(one)) {
+        paid[cash] = (
+          label: paid[cash].label,
+          amount: paid[cash].amount + one.amount,
+        );
+      } else if (!one.amount.isZero) {
+        if (isCash(one)) cash = paid.length;
+        paid.add(one);
+      }
+    }
+    if (back.isZero) return paid;
+    // Another way may be one that was not read: the total says whether it is.
+    final isOnly = paid.length == 1 && paid.single.amount + back == total;
+    final at = cash < 0 && isOnly ? 0 : cash;
+    if (at < 0) return payments;
+    final left = paid[at].amount + back;
+    if (left.isNegative) return payments;
+    // Cash that all came back paid nothing.
+    if (left.isZero) return paid..removeAt(at);
+    return paid..[at] = (label: paid[at].label, amount: left);
+  }
+
+  /// Lines of things bought whose amount could not be read.
+  final int unread;
+}
+
+/// Whether it was paid in cash: "ESPECES", of which a reader may have misread
+/// one letter.
+bool isCash(ReceiptPayment way) {
+  const word = 'especes';
+  final label = '${foldName(way.label)} ';
+  bool isAt(int from) {
+    var wrong = 0;
+    for (var at = 0; at < word.length; at++) {
+      if (label[from + at] != word[at]) wrong++;
+    }
+    return wrong <= 1;
+  }
+
+  return Iterable<int>.generate(max(0, label.length - word.length + 1))
+      .any(isAt);
+}
+
+/// Reads the [lines] of a receipt, from top to bottom, as a reader of photos
+/// gave them (`ENG-025`). It never sees the photo.
+ReceiptDraft readReceipt(
+  List<String> lines, {
+  required String country,
+  required Currency accountCurrency,
+  required PayeeFinder payees,
+  required Day today,
+}) {
+  final clean = [
+    for (final line in lines)
+      if (_cut(line)
+              .replaceAll(_longDash, '-')
+              .replaceFirst(_noise, '')
+              .replaceAll(_spaces, ' ')
+              .trim()
+          case final text when text.isNotEmpty)
+        text,
+  ];
+  final currency = _currencyOf(clean, accountCurrency);
+  return _Reading(clean, currency, country).draft(payees: payees, today: today);
+}
+
+/// No receipt is that wide: a longer line is noise, and would take its time.
+String _cut(String line) =>
+    line.length <= _widest ? line : line.substring(0, _widest);
+
+const _widest = 200;
+
+final _noise = RegExp(r'^[^\p{L}\p{N}€.,-]+', unicode: true);
+final _spaces = RegExp(r'\s+');
+
+/// A minus that was drawn, or read, as another dash.
+final _longDash = RegExp(
+  '[\u2010-\u2015\u2212](?=\\d)|(?<=\\d)[\u2010-\u2015\u2212]',
+);
+final _letters = RegExp(r'\p{L}', unicode: true);
+
+/// Rule 3. Two currencies on one receipt say nothing of the total: that of the
+/// account is kept.
+Currency _currencyOf(List<String> lines, Currency account) {
+  final printed = {
+    for (final MapEntry(key: code, value: sign) in currencySigns.entries)
+      if (lines.any(sign.hasMatch)) code,
+  };
+  return printed.length == 1 ? Currency.of(printed.single) : account;
+}
+
+/// An amount in a line, and where it stands.
+typedef _Printed = ({int start, int end, Money amount});
+
+enum _Kind { item, total, payment, stamp, other }
+
+/// What the receipt says of its total.
+typedef _Total = ({
+  Money? total,
+  TotalProof proof,
+
+  /// The things bought stand above this line.
+  int end,
+  bool isAmbiguous,
+  List<ReceiptPayment> payments,
+});
+
+/// A line that may be the total, and what speaks for it.
+typedef _Candidate = ({
+  int at,
+  Money amount,
+  bool isAmbiguous,
+
+  /// The things bought add up to it.
+  bool isBought,
+
+  /// The payments that add up to it.
+  List<ReceiptPayment>? paid,
+
+  /// How many things prove it: what was bought, what was paid, the taxes.
+  int proofs,
+
+  /// Something that was read says another total.
+  bool isDenied,
+});
+
+final class _Line {
+  new(this.text, this.words, this.amounts);
+
+  final String text;
+
+  /// The same, in capitals and without accents.
+  final String words;
+  final List<_Printed> amounts;
+
+  /// The one at its end, which is what the line is about.
+  Money? amount;
+  int? quantityMilli;
+
+  /// It should have an amount, and none could be read.
+  bool isUnread = false;
+  _Kind kind = _Kind.other;
+
+  /// The row of a tax that it is.
+  _Tax? tax;
+
+  late final List<String> parts = _partsOf(words);
+
+  bool holds(Set<String> some) => parts.any(some.contains);
+
+  static List<String> _partsOf(String words) => [
+    for (final part in words.split(_notInWord))
+      if (part.isNotEmpty) part,
+  ];
+
+  static final _notInWord = RegExp('[^A-Z0-9%]+');
+}
+
+typedef _Tax = ({int rateBp, Money tax, Money? gross});
+
+final class _Reading {
+  new(List<String> texts, this.currency, this.country)
+    : _number = _numberOf(currency.storageExponent) {
+    final isSigned =
+        currency.code == 'EUR' && texts.any((it) => it.contains('€'));
+    lines = [
+      for (final text in texts)
+        _read(
+          isSigned
+              ? text.replaceFirstMapped(_signReadAsEight, (it) => '${it[1]}€')
+              : text,
+        ),
+    ];
+    _sort();
+    _fill();
+  }
+
+  final Currency currency;
+  final String country;
+  final RegExp _number;
+  late final List<_Line> lines;
+
+  static final _signReadAsEight = RegExp(r'(\d[.,]\d\d)8$');
+
+  /// A whole amount as it is printed, with the decimals of the currency. A
+  /// reader takes a zero for the letter O, and a one for l, I or a bar.
+  static RegExp _numberOf(int exponent) {
+    const digit = '[0-9OoIl|]';
+    final decimals = exponent == 0 ? '' : '[.,] ?$digit{$exponent}';
+    return RegExp(
+      r'(?<![\p{L}\p{N}.,/-])(-\s?)?'
+      '((?:$digit{1,3}(?:[ .]$digit{3})+|$digit{1,6})$decimals)'
+      '(?!$digit|[.,/-]$digit|\\s?%)(-(?!\\d))?',
+      unicode: true,
+    );
+  }
+
+  _Line _read(String text) {
+    final words = foldName(text)
+        .toUpperCase()
+        .replaceAllMapped(_dotted, (it) => it[0]!.replaceAll(_notLetter, ''))
+        .replaceAll(_beforeTax, 'HT')
+        .replaceFirst(_wornTotal, 'TOTAL ')
+        .replaceFirstMapped(_apart, (it) => it[0]!.replaceAll(' ', ''))
+        .replaceFirst(_countBefore, '')
+        .replaceFirstMapped(_howMany, (it) => '${it[1]} ');
+    final line = _Line(text, words, [
+      for (final match in _number.allMatches(text))
+        if (_amountOf(match) case final amount?)
+          (start: match.start, end: match.end, amount: amount),
+    ]);
+    _price(line);
+    return line;
+  }
+
+  /// "H.T.", "T.V.A.", "T.T.C.".
+  static final _dotted = RegExp(
+    r'(?<![A-Z0-9])(?:H\W{0,2}T|T\W{0,2}V\W{0,2}A|T\W{0,2}T\W{0,2}C)(?![A-Z0-9])',
+  );
+  static final _notLetter = RegExp('[^A-Z]');
+
+  /// "rotal", "fFotal": the first letter is the largest, and wears first.
+  static final _wornTotal = RegExp(r'^(?:[A-Z]{0,2}OTAL|TOT\.?)(?![A-Z]) ?');
+  static final _beforeTax = RegExp(r'\b(?:HORS (?:TAXES?|TVA)|HTVA)\b');
+
+  /// "TOTAL TTC (2 ARTICLES) 15,50".
+  static final _howMany = RegExp(
+    r'^(TOTAL[A-Z ]*)\W+\d{1,3} ?(?:ARTICLES?|PRODUITS?|PIECES?)\b(?:\(S\))?\)?',
+  );
+
+  /// "1 ARTICLE TOTAL 8,50".
+  static final _countBefore = RegExp(
+    r'^\d{1,3} ?(?:ARTICLES?|PRODUITS?|PIECES?)\W+(?=TOTAL)',
+  );
+
+  /// "T O T A L 8,50".
+  static final _apart = RegExp(r'^[A-Z](?: [A-Z]){3,}\b');
+
+  Money? _amountOf(RegExpMatch match) {
+    final text = match[2]!;
+    if (!text.contains(RegExp(r'\d'))) return null;
+    final digits = text
+        .replaceAll(RegExp('[Oo]'), '0')
+        .replaceAll(RegExp('[Il|]'), '1')
+        .replaceAll(RegExp('[^0-9]'), '');
+    // The number of a card.
+    if (digits.length > _longest) return null;
+    final minor = int.parse(digits);
+    // "CAFE - 2,50": a dash that stands apart only separates, but for a
+    // discount.
+    final sign = match[1];
+    final isLess = sign == null
+        ? match[3] != null
+        : sign.length == 1 ||
+              _isLess(_Line._partsOf(foldName(match.input).toUpperCase()));
+    return Money(isLess ? -minor : minor, currency);
+  }
+
+  /// Whether these words take something from the price.
+  static bool _isLess(List<String> parts) =>
+      parts.any((it) => discountWords.contains(it) || it == 'BON') ||
+      firstDiscountWords.contains(parts.firstOrNull);
+
+  static bool _isDiscount(_Line line) =>
+      line.holds(discountWords) ||
+      firstDiscountWords.contains(line.parts.firstOrNull);
+
+  static const _longest = 11;
+
+  /// Finds the amount of the line, and how many were bought at which price.
+  void _price(_Line line) {
+    final last = line.amounts.lastOrNull;
+    if (last == null) return;
+    final tail = line.text.substring(last.end);
+    if (_perUnit.hasMatch(tail)) return;
+    if (_ends.hasMatch(tail)) {
+      line.amount = last.amount;
+      _count(line);
+      return;
+    }
+    // "0,80 6 480AT": the price and the number of them were read, their product
+    // was not.
+    if (_priceAndCount.firstMatch(tail) case final match? when last.start > 0) {
+      final count = int.parse(match[1]!.replaceAll(RegExp(r'[Il|\]]'), '1'));
+      final minor = last.amount.minor * count; // one currency: of the receipt
+      line
+        ..amount = Money(minor, currency)
+        ..quantityMilli = count * _milli;
+    }
+  }
+
+  /// "0,80 6 4,80": the number stands between the two.
+  void _count(_Line line) {
+    if (line.amounts.length < 2) return;
+    final [..., price, sum] = line.amounts;
+    final between = line.text.substring(price.end, sum.start).trim();
+    final count = int.tryParse(between.replaceAll(RegExp(r'^[Il|\]]$'), '1'));
+    if (count != null && price.amount.minor * count == sum.amount.minor) {
+      line.quantityMilli = count * _milli;
+    }
+  }
+
+  /// "/kg", "€/L".
+  static final _perUnit = RegExp(
+    r'^\s?(?:€|EUR|DT|TND)?\s?/',
+    caseSensitive: false,
+  );
+
+  /// What may follow the amount: the currency, and the letters of a tax or of
+  /// what a meal card may pay.
+  static final _ends = RegExp(
+    r'^\s?(?:€|EUR|DT|TND)?[^\p{L}\p{N}]*(?:(?:\p{L}{1,2}|1)(?:[^\p{L}\p{N}]+|$)){0,3}$',
+    unicode: true,
+    caseSensitive: false,
+  );
+  static final _priceAndCount = RegExp(r'^\s+([1-9]\d?|[Il|\]])\s+\S{2,}');
+  static const _milli = 1000; // not money: a quantity in thousandths
+
+  void _sort() {
+    final hasTotal = lines.any(_isTotal);
+    var isAfterTotal = !hasTotal;
+    var hasItems = false;
+    var isPaid = false;
+    for (final line in lines) {
+      line.tax = _taxOf(line);
+      if (_isTotal(line)) {
+        line.kind = _Kind.total;
+        isAfterTotal = true;
+      } else if (currency.code == 'TND' && line.holds(const {'TIMBRE'})) {
+        line.kind = _Kind.stamp;
+      } else if (_isPayment(line, isUnder: hasTotal && isAfterTotal) ||
+          isAfterTotal && _isChange(line)) {
+        // One pays once all is bought, also when the total was not read.
+        isPaid |= line.amount != null;
+        if (isAfterTotal) line.kind = _Kind.payment;
+      } else if (!isPaid &&
+          !_startsWith(_withoutCount(line.words), totalWords) &&
+          !line.holds(neverItems) &&
+          line.parts.firstOrNull != 'DONT' &&
+          (!_isLoyalty(line) || (line.amount?.isNegative ?? false)) &&
+          line.tax == null) {
+        // "-30% -5,00" is a discount without a name.
+        if (_letters.allMatches(_labelOf(line)).length >= 2 ||
+            (line.amount?.isNegative ?? false) && line.text.contains('%')) {
+          line.kind = _Kind.item;
+          line.isUnread =
+              hasItems && line.amount == null && _cutAmount.hasMatch(line.text);
+          hasItems |= line.amount != null;
+        }
+      }
+    }
+  }
+
+  /// A pump prints the litres, then the price of one, and no product: it is
+  /// worked out, and kept only when the receipt prints it somewhere.
+  void _fill() {
+    for (var at = 1; at < lines.length; at++) {
+      final price = _priceOfOne.firstMatch(lines[at].text);
+      final count = _countAlone.firstMatch(lines[at - 1].text);
+      if (price == null || count == null) continue;
+      final decimals = count[2]!.length + price[2]!.length;
+      final product =
+          int.parse('${count[1]}${count[2]}') *
+          int.parse('${price[1]}${price[2]}') *
+          _tens(currency.storageExponent);
+      final unit = _tens(decimals);
+      final amount = Money((product + unit ~/ 2) ~/ unit, currency);
+      final name = lines
+          .take(at - 1)
+          .toList()
+          .reversed
+          .take(3)
+          .where(
+            (line) =>
+                line.kind == _Kind.item &&
+                line.amount == null &&
+                !line.words.startsWith('POMPE'),
+          )
+          .firstOrNull;
+      if (name == null || lines.every((line) => line.amount != amount)) {
+        continue;
+      }
+      name
+        ..amount = amount
+        ..quantityMilli = int.parse('${count[1]}${count[2]!.padRight(3, '0')}')
+        ..isUnread = false;
+    }
+  }
+
+  static int _tens(int exponent) => int.parse('1${'0' * exponent}');
+  static final _priceOfOne = RegExp(
+    r'^\D{0,3}(\d{1,2})[.,](\d{3})\s?(?:€|EUR|DT|TND)?\s?/',
+    caseSensitive: false,
+  );
+  static final _countAlone = RegExp(
+    r'^\D{0,3}(\d{1,3})[.,](\d{2,3})\s?(?:L|LITRES?)?$',
+    caseSensitive: false,
+  );
+
+  static bool _isLoyalty(_Line line) => line.holds(const {'FIDELITE'});
+
+  /// "CARTE POSTALE" is bought, and so is a "CARTE CADEAU" unless it is
+  /// [isUnder] the total.
+  static bool _isPayment(_Line line, {bool isUnder = false}) =>
+      _startsWith(line.words, paymentWords) &&
+      !_isLoyalty(line) &&
+      (!line.holds(neverPayments) ||
+          isUnder && line.holds(const {'CADEAU'}) ||
+          (line.amount?.isNegative ?? false) && line.holds(paidPartWords));
+
+  static bool _isChange(_Line line) =>
+      line.holds(changeWords) || line.words.startsWith('MONNAIE');
+
+  /// Digits at the end, as an amount has them: "Nombre de lignes: 11" is none.
+  static final _cutAmount = RegExp(r'(?:\d\s?[.,]\s?\d?|\d{3,})\D{0,5}$');
+
+  static bool _isTotal(_Line line) =>
+      _startsWith(_withoutCount(line.words), totalWords) &&
+      !line.holds(neverTotal) &&
+      // "TOTAL NET" is the price before tax, "NET A PAYER" is not.
+      (!line.holds(const {'NET'}) ||
+          line.holds(const {'PAYER', 'REGLER', 'TTC'}));
+
+  /// "2 TOTAL": how many things were bought.
+  static String _withoutCount(String text) =>
+      text.replaceFirst(RegExp(r'^\d{1,3}\s?(?=\p{L})', unicode: true), '');
+
+  /// One letter of a long word may be misread: "rotal".
+  static bool _startsWith(String text, List<String> some) => some.any((word) {
+    if (text.length < word.length ||
+        text.length > word.length &&
+            RegExp('[A-Z0-9]').hasMatch(text[word.length])) {
+      return false;
+    }
+    var wrong = 0;
+    for (var at = 0; at < word.length; at++) {
+      if (text[at] != word[at]) wrong++;
+    }
+    return wrong == 0 ||
+        wrong == 1 &&
+            word.length >= 5 &&
+            !lookalikes.contains(text.substring(0, word.length));
+  });
+
+  ReceiptDraft draft({required PayeeFinder payees, required Day today}) {
+    final (:total, :proof, :end, :isAmbiguous, :payments) = _total();
+    return ReceiptDraft._(
+      currency: currency,
+      payeeId: _payee(payees),
+      shop: _shop(),
+      day: _day(today),
+      total: total,
+      isAmbiguous: isAmbiguous,
+      proof: proof,
+      stampDuty: _stamp(lines),
+      vat: [
+        for (final line in lines)
+          if (line.tax case (:final rateBp, :final tax, gross: _))
+            (rateBp: rateBp, amount: tax),
+      ],
+      payments: payments,
+      items: _items(end),
+      unread: lines.take(end).where((line) => line.isUnread).length,
+    );
+  }
+
+  static Money? _stamp(Iterable<_Line> some) => some
+      .where((line) => line.kind == _Kind.stamp)
+      .map((line) => line.amount)
+      .nonNulls
+      .firstOrNull;
+
+  static ReceiptPayment? _paidBy(_Line line) => switch (line.amount) {
+    null => null,
+    final amount => (
+      label: _labelOf(line),
+      amount:
+          _isChange(line) && !amount.isNegative ||
+              amount.isNegative && line.holds(paidPartWords)
+          ? -amount
+          : amount,
+    ),
+  };
+
+  /// Things are bought above the total: what is under it is taxes, ways to pay
+  /// and good news.
+  List<ReceiptItem> _items(int end) => _itemsTo[end] ??= _itemsAbove(end);
+  final _itemsTo = <int, List<ReceiptItem>>{};
+
+  List<ReceiptItem> _itemsAbove(int end) {
+    final items = <ReceiptItem>[];
+    int? above;
+    for (final line in lines.take(end)) {
+      final own = _quantity(line);
+      if (line.kind == _Kind.item) {
+        if (line.amount case final amount?) {
+          items.add((
+            label: _labelOf(line),
+            amount: _isDiscount(line) && !amount.isNegative ? -amount : amount,
+            quantityMilli: own ?? line.quantityMilli ?? above,
+          ));
+        }
+        above = null;
+      } else {
+        above = own;
+      }
+    }
+    return items;
+  }
+
+  /// "2 x 1,50", "0,350 kg x 12,90".
+  static int? _quantity(_Line line) {
+    final match =
+        _times.firstMatch(line.text) ?? _timesName.firstMatch(line.text);
+    if (match == null) return null;
+    final whole = int.parse(match[1]!);
+    return whole * _milli + int.parse((match[2] ?? '').padRight(3, '0'));
+  }
+
+  static final _times = RegExp(
+    r'(?<![\d.,])(\d{1,3})(?:[.,](\d{1,3}))?\s?(?:kg|l|g)?\s?[x×*]\s?\d',
+    caseSensitive: false,
+  );
+
+  /// "25,00 x SP95 45,00".
+  static final _timesName = RegExp(
+    r'^(\d{1,3})(?:[.,](\d{1,3}))?\s?[x×*]\s+(?=\p{L}{2})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The words before the amounts, or between them: "2 x 1,50 PAIN 3,00".
+  static String _labelOf(_Line line) {
+    if (_timesName.firstMatch(line.text) case final match?) {
+      final sum = line.amounts.where((it) => it.start >= match.end).firstOrNull;
+      return line.text
+          .substring(match.end, sum?.start ?? line.text.length)
+          .trim();
+    }
+    final times = _times.firstMatch(line.text);
+    var amounts = line.amounts;
+    var start = 0;
+    if (times != null && times.start == 0) {
+      amounts = [
+        for (final one in amounts)
+          if (one.end >= times.end) one,
+      ];
+      start = amounts.firstOrNull?.end ?? times.end;
+      amounts = amounts.skip(1).toList();
+    }
+    final end = times != null && times.start > 0
+        ? times.start
+        : amounts.firstOrNull?.start ?? line.text.length;
+    return line.text
+        .substring(start, end)
+        .replaceFirst(RegExp(r'[\s:.*x×|]+$'), '')
+        .trim();
+  }
+
+  Money _sum(Iterable<Money> all) =>
+      all.fold(Money.zero(currency), (one, two) => one + two);
+
+  Money _bought(int end) => _sum([for (final one in _items(end)) one.amount]);
+
+  /// Rules 4 and 6. A total is proven when something else on the paper adds up
+  /// to it, and nothing that was read says otherwise.
+  _Total _total() {
+    final found = [
+      for (final (at, line) in lines.indexed)
+        if (line.kind == _Kind.total)
+          if (_amountOfTotal(at) case (:final amount, :final isAmbiguous))
+            _weigh(at, amount, isAmbiguous: isAmbiguous),
+    ];
+    if (found.isEmpty) return _withoutTotal();
+    if (_against(found) case final other?) return other;
+
+    // Under a payment stands its slip, or what was left to pay: never the
+    // price, and never more than it.
+    final slips = found.where((one) => _isUnderPayment(one.at));
+    final own = [
+      for (final one in found)
+        if (!_isUnderPayment(one.at) &&
+            slips.every((slip) => slip.amount <= one.amount))
+          one,
+    ];
+    final proven = own.where((one) => one.proofs > 0).toList();
+    if (proven.isEmpty) {
+      final some = own.isEmpty ? found : own;
+      if ({for (final one in some) one.amount}.length > 1) {
+        // Several, and nothing tells which: the field stays empty.
+        return (
+          total: null,
+          proof: TotalProof.none,
+          end: found.first.at,
+          isAmbiguous: false,
+          payments: _allPayments,
+        );
+      }
+      final isAlone =
+          own.isNotEmpty &&
+          own.length == found.length &&
+          !own.last.isDenied &&
+          _addsUp(own.last, found);
+      return _say(some.last, isAlone ? TotalProof.alone : TotalProof.doubtful);
+    }
+
+    // What was paid has the last word: a thing bought may have been misread.
+    // Of two that were paid the first is the price; of two that only the things
+    // bought prove, a discount stands between them.
+    final paid = proven.where((one) => one.paid != null).toList();
+    final some = paid.isEmpty ? proven : paid;
+    final most = some.map((one) => one.proofs).reduce((a, b) => a > b ? a : b);
+    final best = some.where((one) => one.proofs == most);
+    final one = paid.isEmpty ? best.last : best.first;
+
+    bool differs(_Candidate it) => it.amount != one.amount;
+    final isCertain =
+        !one.isDenied &&
+        // The things bought say another.
+        (one.isBought || !own.any((it) => it.isBought && differs(it))) &&
+        _addsUp(one, found);
+    return _say(one, isCertain ? TotalProof.proven : TotalProof.doubtful);
+  }
+
+  /// The things bought make an amount that no line of a total has, and what was
+  /// paid or the taxes make it too: a figure of the total was misread.
+  _Total? _against(List<_Candidate> found) {
+    final at = found.first.at;
+    final sum = _bought(at) + (_stamp(lines.take(at)) ?? Money.zero(currency));
+    if (_items(at).isEmpty ||
+        found.any((one) => one.amount == sum || one.proofs > 0)) {
+      return null;
+    }
+    final paid = _paymentsOf(at, sum);
+    return paid == null && !_taxed.contains(sum)
+        ? null
+        : (
+            total: sum,
+            proof: TotalProof.doubtful,
+            end: at,
+            isAmbiguous: false,
+            payments: paid ?? _allPayments,
+          );
+  }
+
+  _Total _say(_Candidate one, TotalProof proof) => (
+    total: one.amount,
+    proof: proof,
+    end: one.at,
+    isAmbiguous: one.isAmbiguous && proof != TotalProof.proven,
+    payments: one.paid ?? _allPayments,
+  );
+
+  /// By line, for the lines of payments.
+  late final List<ReceiptPayment?> _paid = [
+    for (final line in lines)
+      if (line.kind == _Kind.payment) _paidBy(line) else null,
+  ];
+
+  List<ReceiptPayment> get _allPayments => _paid.nonNulls.toList();
+
+  bool _isUnderPayment(int at) => _firstPaid >= 0 && _firstPaid < at;
+  late final int _firstPaid = lines.indexWhere(
+    (it) =>
+        (it.kind == _Kind.payment || _isPayment(it)) &&
+        !_isChange(it) &&
+        (it.amount == null
+            ? it.kind == _Kind.payment && _cutAmount.hasMatch(it.text)
+            : !_paidBy(it)!.amount.isNegative),
+  );
+
+  /// Whether all that is printed around the total [one] is accounted for: each
+  /// other total, what was taken away, what was paid, and what stands under it.
+  /// A list of bad words is never complete, so what is not understood takes the
+  /// certainty away.
+  bool _addsUp(_Candidate one, List<_Candidate> found) =>
+      !one.amount.isNegative &&
+      !_givesBack &&
+      !lines.any(
+        (it) =>
+            foreignSigns.hasMatch(it.text) ||
+            foreignNearAmount.hasMatch(it.text) ||
+            // A small euro sign is read as a pound.
+            _pound.hasMatch(it.text) && !_hasSign ||
+            it.holds(insuranceWords) && !it.holds(const {'ACCEPTONS'}),
+      ) &&
+      found.every((other) => _isExplained(other, one)) &&
+      lines.take(one.at).every((line) => _isPartOf(line, one)) &&
+      (one.paid ?? const []).every((it) => _isKnownWay(it.label)) &&
+      _hasNoMore(one);
+
+  static final _pound = RegExp(r'£\s?\d|\d\s?£');
+  late final bool _hasSign = lines.any(
+    (it) => it.text.contains('€') || it.words.contains('EUR'),
+  );
+
+  bool _isExplained(_Candidate other, _Candidate one) {
+    if (other.amount == one.amount || other.amount.isZero) return true;
+    final stamp = _stamp(lines);
+    if (stamp != null && other.amount + stamp == one.amount) return true;
+    // Between the two stands what was taken off, or added.
+    if (other.at < one.at) return one.isBought;
+    // The slip of a card, or what was left after each payment.
+    var rest = one.amount;
+    for (final part in one.paid ?? const <ReceiptPayment>[]) {
+      rest = rest - part.amount;
+      if (other.amount == part.amount || other.amount == rest) return true;
+    }
+    return false;
+  }
+
+  /// What stands above the total. An amount that was taken away and is no
+  /// discount, printed with its minus or not, was paid in another way: what is
+  /// left is not what was spent. So was a part of a sub-total that the things
+  /// bought do not explain.
+  bool _isPartOf(_Line line, _Candidate one) {
+    final amount = line.amount;
+    // One pays under the total: what stands above it was read as another line.
+    if (line.kind != _Kind.item && _isPayment(line)) {
+      return amount == null
+          ? !_cutAmount.hasMatch(line.text)
+          : amount == one.amount;
+    }
+    if (amount == null) return true;
+    if (amount.isNegative || line.kind == _Kind.item && _isDiscount(line)) {
+      return _isTakenOff(line);
+    }
+    return !line.holds(const {'SOUS'}) || amount <= one.amount || one.isBought;
+  }
+
+  /// Beside a word of a payment no other word makes a discount of it, and a
+  /// rate alone does not either: "ACOMPTE 30%".
+  bool _isTakenOff(_Line line) {
+    if (line.holds(const {'TR'}) ||
+        line.parts
+            .map(_asRead)
+            .any((it) => formerPayments.any(it.startsWith))) {
+      return false;
+    }
+    if (_isDiscount(line) || line.holds(rewardWords) || _isVoid(line)) {
+      return true;
+    }
+    final names = {
+      for (final one in lines)
+        if (one.kind == _Kind.item && one != line) ...one.parts,
+    };
+    return line.text.contains('%') &&
+        line.parts.every(
+          (it) => !it.contains(_twoLetters) || names.contains(it),
+        );
+  }
+
+  /// "ANNULATION PAIN -1,20" under "PAIN 1,20".
+  bool _isVoid(_Line line) =>
+      line.kind == _Kind.item &&
+      (line.parts.firstOrNull?.startsWith('ANNUL') ?? false) &&
+      (line.amount?.isNegative ?? false) &&
+      lines
+          .takeWhile((it) => it != line && it.kind != _Kind.total)
+          .any((it) => it.kind == _Kind.item && it.amount == -line.amount!);
+
+  static final _twoLetters = RegExp('[A-Z]{2}');
+
+  /// The figures of a card that are hidden are no word.
+  static bool _isWord(String part) =>
+      part.length >= 3 &&
+      !part.contains(RegExp('[0-9%]')) &&
+      !RegExp(r'^X+$').hasMatch(part);
+
+  /// A figure in a word is a letter that was misread: "AC0MPTE".
+  static String _asRead(String part) =>
+      _digit.allMatches(part).length == 1 && part.length >= 5
+      ? part.replaceAllMapped(_digit, (it) => _letterOf[it[0]] ?? it[0]!)
+      : part;
+  static final _digit = RegExp('[0-9]');
+  static const _letterOf = {
+    '0': 'O', '1': 'I', '3': 'E', '4': 'A', '5': 'S', '8': 'B', //
+  };
+
+  /// Whether the line holds one of [some], as far as signs that look alike can
+  /// tell: "DEVlS".
+  static bool _seemsToHold(_Line line, Set<String> some) {
+    String alike(String word) => _asRead(word).replaceAll('L', 'I');
+    final words = some.map(alike).toSet();
+    return line.parts.map(alike).any(words.contains);
+  }
+
+  /// "REGLEMENT CPAM", "CHEQUE ASSURANCE": who paid is not the user.
+  static bool _isKnownWay(String label) =>
+      _Line._partsOf(foldName(label).toUpperCase())
+          .map(_asRead)
+          .every((it) => !_isWord(it) || _startsWith(it, _ways));
+
+  static final List<String> _ways = {
+    for (final way in paymentWords) ...way.split(' '),
+    ...paidPartWords,
+    ...changeWords,
+    ...knownWays,
+  }.toList();
+
+  /// Nothing under the total says that more, or less, was paid: a tip, a price
+  /// after a discount, a way to pay in words that are not known here.
+  bool _hasNoMore(_Candidate one) {
+    final printed = one.amount;
+    final off = _sum([
+      for (final it in _items(one.at))
+        if (it.amount.isNegative) it.amount,
+    ]);
+    bool isTold(Money amount) =>
+        amount.isZero ||
+        amount == printed ||
+        // The discounts, told again.
+        amount == off ||
+        amount == -off ||
+        // The price without tax.
+        _taxes.any((tax) => amount + tax == printed) ||
+        // One of the payments: the slip of a card.
+        (one.paid ?? const []).any((it) => it.amount == amount);
+    return lines.skip(one.at + 1).every((line) {
+      if (line.kind == _Kind.payment && line.amount != null ||
+          line.kind == _Kind.stamp ||
+          line.kind == _Kind.total ||
+          line.tax != null ||
+          _isTaxRow(line, printed)) {
+        return true;
+      }
+      // "POURBOIRE 5"
+      if (line.holds(tipWords) && line.amounts.isEmpty) {
+        return !line.text.contains(RegExp('[1-9]'));
+      }
+      final isNews =
+          line.parts.firstOrNull == 'DONT' ||
+          line.holds(besideTotal) ||
+          // Whether a reward was won or used is told by what was paid.
+          one.paid != null && line.holds(saysNothing);
+      return _allIn(line).every(
+        (it) =>
+            isTold(it) ||
+            !it.isNegative && (isNews || _isShare(line, it, of: printed)),
+      );
+    });
+  }
+
+  /// "1 5,00 1,00 6,00": the price without tax, the tax and the price, under a
+  /// head that names them.
+  static bool _isTaxRow(_Line line, Money printed) {
+    final some = [for (final one in line.amounts) one.amount];
+    if (some.length != 3 || _letters.hasMatch(line.text)) return false;
+    some.sort((a, b) => a.compareTo(b));
+    final [low, mid, high] = some;
+    return !low.isNegative && low + mid == high && high <= printed;
+  }
+
+  /// "SOIT PAR PERSONNE 22,50". What each pays for something is no share.
+  static bool _isShare(_Line line, Money part, {required Money of}) {
+    if (!line.holds(const {'PAR'}) ||
+        !line.holds(const {'PERS', 'PERSONNE'}) ||
+        line.parts.any((it) => _isWord(it) && !shareWords.contains(it))) {
+      return false;
+    }
+    final (one, all) = (part.minor, of.minor);
+    for (var many = 2; many <= _table; many++) {
+      final gap = one * many - all; // one currency: of one paper
+      if (gap.abs() < many) return true;
+    }
+    return false;
+  }
+
+  static const _table = 50; // not money: guests
+
+  /// Every amount of a line, wherever it stands: "50 €" too.
+  Iterable<Money> _allIn(_Line line) => [
+    for (final one in line.amounts)
+      if (!_perUnit.hasMatch(line.text.substring(one.end)) &&
+          !_measure.hasMatch(line.text.substring(one.end)))
+        one.amount,
+    for (final match in _round.allMatches(line.text))
+      Money(
+        int.parse((match[1] ?? match[2])!) * _tens(currency.storageExponent),
+        currency,
+      ),
+  ];
+
+  static final _measure = RegExp(
+    r'^\s?(?:L|LITRES?|KG|G|KM|%)(?![\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _round = RegExp(
+    r'(?<![\d.,/-])(\d{1,6})\s?(?:€|EUR(?:OS?)?\b|DT\b|TND\b)'
+    r'|(?:€|\bEUR)\s?(\d{1,6})(?![\d.,/-])',
+    caseSensitive: false,
+  );
+
+  /// Money that was given back is no purchase: the user has to look at it.
+  /// "Remboursement sous 30 jours", under the total, is a rule of the shop.
+  late final bool _givesBack = () {
+    final first = lines.indexWhere(
+      (it) =>
+          it.kind == _Kind.total || it.kind == _Kind.item && it.amount != null,
+    );
+    // Under what was paid stand the rules of the shop.
+    final paid = lines.indexWhere(
+      (it) => it.kind == _Kind.payment && it.amount != null,
+    );
+    final total = lines.indexWhere((it) => it.kind == _Kind.total);
+    return lines.indexed.any((it) {
+      final (at, line) = it;
+      bool begins(List<String> some) =>
+          line.parts.any((it) => some.any(it.startsWith));
+      return at < first &&
+              (_seemsToHold(line, noPurchase) ||
+                  noPurchasePairs.any(
+                    (it) => line.holds({it.$1}) && line.holds({it.$2}),
+                  ) ||
+                  begins(const ['RETOUR']) && !line.holds(notRefunds)) ||
+          at <= first &&
+              line.holds(const {'RETRAIT'}) &&
+              !line.holds(const {'MAGASIN'}) ||
+          line.holds(const {'RETRAIT'}) && line.holds(const {'ESPECES'}) ||
+          _seemsToHold(line, refusedWords) ||
+          line.holds(const {'NON'}) && line.holds(grantedWords) ||
+          begins(const ['RETOUR']) &&
+              line.holds(goods) &&
+              !line.holds(ruleWords) ||
+          at < total &&
+              line.kind == _Kind.item &&
+              line.parts.skip(1).any(_isGivenBack) ||
+          line.words == 'CREDIT' ||
+          begins(const ['ANNUL']) &&
+              !begins(const ['ANNULABLE']) &&
+              (at < first || line.parts.length <= 3) &&
+              !_isVoid(line) ||
+          begins(const ['AVOIR']) &&
+              (at < first || line.amount != null) &&
+              !line.holds(notRefunds) ||
+          line.holds(const {'TRANSACTION'}) && line.holds(const {'CREDIT'}) ||
+          begins(const ['REMB']) &&
+              !line.holds(const {'NON', 'NI'}) &&
+              (line.amount != null ||
+                  at <= total ||
+                  !line.holds(const {'JOURS'}) && (paid < 0 || at <= paid));
+    });
+  }();
+
+  /// "JEAN RENDU"
+  static bool _isGivenBack(String part) =>
+      part != 'RETOUR' && changeWords.contains(part);
+
+  /// Each tax that was printed, and all of them together.
+  late final Set<Money> _taxes = () {
+    final rows = [
+      for (final line in lines)
+        ?(line.tax?.tax ?? (line.holds(const {'TVA'}) ? line.amount : null)),
+    ];
+    return {...rows, _sum(rows)};
+  }();
+
+  /// Looks for what proves [printed], and for what denies it.
+  _Candidate _weigh(int at, Money printed, {required bool isAmbiguous}) {
+    final above = _stamp(lines.take(at));
+    final under = _stamp(lines.skip(at));
+    final items = _items(at);
+    final bought = _bought(at) + (above ?? Money.zero(currency));
+    // A stamp under the total is paid with it, or only told again.
+    final withStamp = under == null ? null : printed + under;
+    var amount = printed;
+    var paid = _paymentsOf(at, printed);
+    if (paid == null && withStamp != null) {
+      paid = _paymentsOf(at, withStamp);
+      if (paid != null) amount = withStamp;
+    }
+    final isBought =
+        items.isNotEmpty &&
+        (bought == printed || under != null && bought + under == printed);
+    final isRest = lines[at].holds(const {'RESTE'});
+    final isTold = under == null || paid != null || bought + under == printed;
+    final proofs = [
+      if (isBought) 1,
+      // What was left to pay is no price, though it was paid.
+      if (paid != null && !isRest) 1,
+      if (_taxed.contains(printed)) 1,
+    ].length;
+    // One payment alone is not enough when more was bought, or when the taxes
+    // make another price.
+    final isDoubted =
+        proofs == 1 &&
+        (paid != null && bought > amount ||
+            _taxed.isNotEmpty && !_taxed.contains(printed));
+    return (
+      at: at,
+      amount: amount,
+      isAmbiguous: isAmbiguous,
+      isBought: isBought,
+      paid: paid,
+      proofs: proofs,
+      isDenied:
+          isRest ||
+          !isTold ||
+          isDoubted ||
+          paid == null && _isPaidOtherwise(at),
+    );
+  }
+
+  /// The payments under the total that add up to [sum]: all of them, or those
+  /// before the slips, each of which begins with a total of its own and tells
+  /// one of them again; or the same one printed twice.
+  List<ReceiptPayment>? _paymentsOf(int at, Money sum) {
+    final paid = <ReceiptPayment>[];
+    List<ReceiptPayment>? found;
+    for (final (index, line) in lines.indexed.skip(at + 1)) {
+      if (line.kind == _Kind.payment) {
+        final one = _paid[index];
+        // A payment that was not read: nothing is known of their sum.
+        if (one == null && _cutAmount.hasMatch(line.text)) return null;
+        if (one != null) paid.add(one);
+        // "CB 15,49 / CB 15,49": from here on they are told again.
+        if (found == null && _sumOf(paid) == sum) found = [...paid];
+      }
+    }
+    if (paid.isEmpty) return null;
+    if (_sumOf(paid) == sum) return paid;
+    if (found == null) return null;
+    final amounts = {for (final it in found) it.amount};
+    return paid.every((it) => amounts.contains(it.amount)) ? found : null;
+  }
+
+  Money _sumOf(List<ReceiptPayment> some) =>
+      _sum([for (final it in some) it.amount]);
+
+  /// All that was paid could be read, and it is another sum.
+  bool _isPaidOtherwise(int at) {
+    final under = lines.skip(at).where((it) => it.kind == _Kind.payment);
+    return under.any((it) => it.amount != null) &&
+        under.every((it) => it.amount != null || !_cutAmount.hasMatch(it.text));
+  }
+
+  late final Set<Money> _taxed = _pricesOfTaxes();
+
+  /// The prices that the taxes make: the sum of the rows of their table, and
+  /// the price without tax with the taxes added.
+  Set<Money> _pricesOfTaxes() {
+    final rows = [for (final line in lines) ?line.tax];
+    if (rows.isEmpty) return <Money>{};
+    final gross = [for (final row in rows) ?row.gross];
+    final net = {
+      for (final line in lines)
+        if (_startsWith(line.words, const ['TOTAL', 'HT']) &&
+            line.holds(const {'HT', 'NET'}))
+          ?line.amount,
+    };
+    final prices = {
+      if (gross.length == rows.length) _sum(gross),
+      if (net.length == 1) net.single + _sum([for (final row in rows) row.tax]),
+    };
+    final stamp = _stamp(lines);
+    return {
+      ...prices,
+      if (stamp != null)
+        for (final price in prices) price + stamp,
+    };
+  }
+
+  /// In the line of the total, or alone in the next one.
+  ({Money amount, bool isAmbiguous})? _amountOfTotal(int at) {
+    final line = lines[at];
+    if (line.amount case final amount?) {
+      return (amount: amount, isAmbiguous: false);
+    }
+    final text = _withoutCount(line.text);
+    if (text.contains(RegExp(r'\d'))) {
+      // "TOTAL 279" where every price has its cents: a mark was not read.
+      if (currency.storageExponent > 0 &&
+          !text.contains(RegExp(r'\d\s?[.,]\s?\d')) &&
+          lines.any((it) => it.amounts.isNotEmpty)) {
+        return null;
+      }
+      // "TOTAL 12,500" in euros.
+      final parsed = parseAmount(
+        text,
+        country: country,
+        accountCurrency: currency,
+      );
+      return parsed == null || parsed.money.currency.code != currency.code
+          ? null
+          : (amount: parsed.money, isAmbiguous: parsed.isAmbiguous);
+    }
+    final next = lines.elementAtOrNull(at + 1);
+    return next?.kind == _Kind.other &&
+            next?.amount != null &&
+            _letters.allMatches(_labelOf(next!)).length < 2
+        ? (amount: next.amount!, isAmbiguous: false)
+        : null;
+  }
+
+  /// Rule 5.
+  _Total _withoutTotal() {
+    // The word may have been read, and its amount not.
+    final word = lines.indexWhere((it) => it.kind == _Kind.total);
+    final end = word < 0 || _items(word).isEmpty ? lines.length : word;
+    final sum =
+        _bought(end) + (_stamp(lines.take(end)) ?? Money.zero(currency));
+    final isFound =
+        !sum.isZero &&
+        lines.any(
+          (line) =>
+              (line.kind == _Kind.other || line.kind == _Kind.payment) &&
+              line.amount == sum,
+        );
+    return (
+      total: isFound ? sum : null,
+      proof: isFound ? TotalProof.doubtful : TotalProof.none,
+      end: end,
+      isAmbiguous: false,
+      payments: _allPayments,
+    );
+  }
+
+  static const _percent = 100; // not money: basis points in one %
+  static const int _whole = 100 * _percent; // not money: 100 %
+  static final _rate = RegExp(r'(?<![\d.,])(\d{1,2})(?:[.,](\d{1,2}))?\s?%');
+
+  /// "TVA 20,00% 0,36", or a row of the table: a rate and two or three of the
+  /// tax, the price without it and the price with it, in any order.
+  static _Tax? _taxOf(_Line line) {
+    final match = _rate.firstMatch(line.text);
+    if (match == null || _isDiscount(line)) return null;
+    final rate =
+        int.parse(match[1]!) * _percent +
+        int.parse((match[2] ?? '').padRight(2, '0'));
+    final amounts = [for (final one in line.amounts) one.amount]..sort();
+    if (amounts.firstOrNull?.isNegative ?? true) return null;
+    _Tax row(Money tax, Money? gross) => (rateBp: rate, tax: tax, gross: gross);
+    if (amounts case [final tax, final net, final gross]
+        when tax + net == gross) {
+      return row(tax, gross);
+    }
+    final isTax = line.holds(const {'TVA', 'VAT'});
+    // Without a column of its own, the rate tells which two they are, to the
+    // smallest unit. Something bought has a name, and no such row.
+    final before = line.text.substring(0, match.start);
+    if (isTax || _letters.allMatches(before).length <= 2) {
+      if (amounts case [final less, final more]) {
+        bool makes(Money net, Money tax) {
+          final made = net.minor * rate;
+          final told = tax.minor * _whole;
+          return (made - told).abs() <= _whole; // one currency: one row
+        }
+
+        if (makes(less, more - less)) return row(more - less, more);
+        if (makes(more - less, less)) return row(less, more);
+        if (makes(more, less)) return row(less, less + more);
+      }
+    }
+    return isTax && amounts.length < 3 ? row(amounts.first, null) : null;
+  }
+
+  Day? _day(Day today) {
+    for (final line in lines) {
+      for (final match in _date.allMatches(_inFigures(line.words))) {
+        final (first, middle, last) = (match[1]!, match[3]!, match[4]!);
+        final isYearFirst = first.length == 4;
+        if (isYearFirst ? last.length != 2 : last.length == 3) continue;
+        final year = isYearFirst ? first : last;
+        final day = _dayOf(
+          int.parse(year.length == 2 ? '20$year' : year),
+          int.parse(middle),
+          int.parse(isYearFirst ? last : first),
+        );
+        if (day == null || day > today) continue;
+        if (Day(day.year + 2, day.month, day.day) < today) continue;
+        return day;
+      }
+    }
+    return null;
+  }
+
+  /// "31/DEC/26", "31 DECEMBRE 2026".
+  static String _inFigures(String words) => words.replaceAllMapped(
+    RegExp(r'(\d{1,2})[ ./-]?([A-Z]{3,9})\.?[ ./-]?(\d{4}|\d{2})(?!\d)'),
+    (it) {
+      final month = monthWords.indexWhere((of) => of.contains(it[2]));
+      return month < 0 ? it[0]! : '${it[1]}/${month + 1}/${it[3]}';
+    },
+  );
+
+  static final _date = RegExp(
+    r'(?<![\d./-])(\d{4}|\d{1,2})([./-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-]|\.\d)',
+  );
+
+  static Day? _dayOf(int year, int month, int day) {
+    if (month < 1 || month > 12 || day < 1) return null;
+    final read = Day(year, month, day);
+    return read.month == month && read.day == day ? read : null;
+  }
+
+  /// Its name is at the top, or it is a drawing that no reader reads: then it
+  /// is looked for everywhere but among the things bought.
+  String? _payee(PayeeFinder payees) {
+    for (final line in lines.take(_head)) {
+      if (payees.payeeOf(line.text) case final payee?) return payee;
+    }
+    final others = {
+      for (final line in lines.skip(_head))
+        if (line.amount == null || line.kind == _Kind.other)
+          ?payees.payeeOf(line.text),
+    };
+    return others.length == 1 ? others.single : null;
+  }
+
+  static const _head = 6;
+
+  /// A reader makes words of the scripts that it reads badly.
+  static final _latin = RegExp('[A-Z]');
+  static final _numbers = RegExp(r'\d.*\d.*\d');
+
+  /// Just above the address: over it a drawing may have been read as words.
+  String? _shop() {
+    final head = lines.take(_head).toList();
+    final address = head.indexWhere(
+      (line) => line.holds(streetWords) || _town.hasMatch(line.text),
+    );
+    final towns = {
+      for (final line in head)
+        if (_town.hasMatch(line.text))
+          line.words.replaceAll(RegExp('[^A-Z ]'), '').trim(),
+    };
+    final names = [
+      for (final line in head)
+        if (_latin.allMatches(line.words).length >= 3 &&
+            line.amount == null &&
+            line.kind != _Kind.total &&
+            !line.holds(neverShops) &&
+            !line.holds(streetWords) &&
+            !towns.contains(line.words) &&
+            !_site.hasMatch(line.text) &&
+            _isName(line) &&
+            !_numbers.hasMatch(line.text))
+          line,
+    ];
+    final above = address < 0
+        ? const <_Line>[]
+        : names.where((line) => head.indexOf(line) < address);
+    final sites = {
+      for (final line in lines)
+        for (final it in _site.allMatches(line.text)) it[1]!.toLowerCase(),
+    };
+    return (above.lastOrNull ?? names.firstOrNull)?.text ??
+        (sites.length == 1 ? sites.single : null);
+  }
+
+  /// A drawing makes bits of words, and signs that no name has.
+  static bool _isName(_Line line) =>
+      !_neverInName.hasMatch(line.text) &&
+      (!line.words.trim().contains(' ') || _longWord.hasMatch(line.words));
+  static final _neverInName = RegExp(r'[\\|<>{}\[\]()~$=_]');
+  static final _longWord = RegExp('[A-Z]{4}');
+
+  /// "34000 SETE", "SETE 34000".
+  static final _town = RegExp(
+    r'^(?:F-?)?\d{4,5}\s+\p{L}{2}|^[\p{L} -]{2,}\s\d{5}$',
+    unicode: true,
+  );
+
+  /// The name is often a drawing, and the web address is not.
+  static final _site = RegExp(
+    r'(?<![\w@.-])(?:www\.)?([a-z0-9-]{3,40})\.(?:fr|tn|com|net|eu)(?![\w.-]*\w)',
+    caseSensitive: false,
+  );
+}

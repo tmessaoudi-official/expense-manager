@@ -288,6 +288,15 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
      `DeclinedTransfer`; so is a line that the user keeps as an entry of its own beside the row it was proposed with. The
      user can make such a transfer two entries again: each gets back what was put aside.
+  9. A receipt (`CAP-007` acceptance 6) is looked for in all the accounts, for it seldom says which one paid: a purchase
+     of the same amount, in the currency of the account or in the one the shop charged, dated from 1 day before the
+     receipt to 3 days after. Those whose payee or bank text names the shop of the receipt come first, then those of all
+     the purchase, then the nearest in days. The user is always asked, a matching payee included: the receipt joins the entry, or the two are kept.
+     An entry that has a receipt already is not proposed.
+     When exactly two ways to pay are printed and they make the total, once the money given back is taken off the cash
+     that was given, the bank shows only what its own card paid: a purchase of one of the two amounts, that no other
+     account pays in part, is proposed too.
+     On a yes it becomes the whole purchase, of which the other account pays the rest (`LED-014`).
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -299,6 +308,10 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   6. A purchase of 100,000 TND on a EUR account waits for a rate; statement line −30,55 EUR with original 100,000 TND →
      amount −3055, `fx_status` realised. Two such purchases → ask.
   7. The transfer of vector 5 is declined → the two rows are never proposed again; a third row that fits one of them is.
+  8. A receipt of 23,50 EUR of 31 December, shop "LIDL LYON"; the ledger has −23,50 "Lidl" that day → proposed. Of −23,51
+     → not. Of −23,50 dated 3 January → proposed; 4 January → not.
+  9. A receipt of 18,00 paid `TITRES RESTAURANT 8,00` and `CB 10,00`; the ledger has −10,00 of the bank that day →
+     proposed as a part of 10,00. Without the two lines, or when they do not make 18,00 → not.
 - **Source:** research 02 §4.1, 04 §2.1, 07 §3.d, §6
 
 ### ENG-007 — Feed coverage and reconciliation
@@ -1102,41 +1115,110 @@ them uses a model, a network request or a paid service.
 - **Inputs:** the lines of text a reader returned for one photo, from top to bottom; the chosen account and its
   currency; the payee aliases; `today`. The reader itself, which turns a photo into lines, is a replaceable part
   outside this engine [VERIFY: VER-010].
-- **Outputs:** a draft `Receipt`: shop, date, total, currency, VAT lines and stamp duty; the lines that could be
-  read; the count of lines that could not.
+- **Outputs:** a draft `Receipt`: shop, date, total, currency, VAT lines and stamp duty; the ways it was paid; the
+  lines that could be read; the count of lines that could not.
 - **Rules:**
   1. The engine works on text lines only and never sees the image, so every rule below is tested from text.
      Before reading, the photo is turned upright, cropped to the paper, turned to grey and sharpened.
   2. Each line is cleaned: runs of spaces become one. The usual reading mistakes inside an amount are repaired,
-     the letter O read for a zero, the letters l or I read for a one, a space inside the decimals, only when the
-     result is a well-formed amount.
+     the letter O read for a zero, the letters l or I or a bar read for a one, a space inside the decimals, only
+     when at least one digit was read and the result is a well-formed amount. A line ends with an amount also when
+     up to three marks of one or two letters follow it, the tax or meal-card letters of a supermarket (`1,40 A T`). On a receipt that prints `€`, an amount
+     at the end of a line with a third decimal 8 has two: a small `€` is read as an 8. A dash that stands apart from
+     its amount only separates (`CAFE - 2,50`), but for a discount. A long dash against a figure is a minus. A number of more than 11 figures is no amount, and
+     a line is read up to its 200th sign.
   3. Currency: a code or symbol printed on the receipt (`EUR`, `€`, `TND`, `DT`, `د.ت`) decides. With none, the
-     account's currency is used. Every amount is parsed by `ENG-004` with that currency, so on a dinar receipt
+     account's currency is used, and with two of them too. An amount has exactly the decimals of that currency; one
+     after a total word that has others is parsed by `ENG-004`. So on a dinar receipt
      `12,500` is twelve dinars and five hundred millimes.
-  4. Total: among the lines whose label starts with a total word (`TOTAL TTC`, `TOTAL A PAYER`, `NET A PAYER`,
-     `MONTANT TTC`, `TOTAL`, `A PAYER`, `MONTANT`), the lowest one on the receipt wins. A line whose label
-     holds `SOUS`, `HT`, `TVA`, `REMISE`, `RENDU`, `MONNAIE`, `ESPECES`, `CARTE`, `CB`, `CHEQUE` or `POINTS` is
-     never the total. Both word lists are data, one per language.
-  5. With no total line: if exactly one amount value on the receipt equals the item lines plus the stamp duty,
-     it is the total. Otherwise there is no total and the field stays empty.
-  6. Confidence of the total: 9500 when a total line was found and the item lines plus the stamp duty add up to
-     it; 7000 when a total line was found and they do not; 6000 when the total came from rule 5; 0 when there is
-     none. Below 6000 the field is shown empty.
-  7. A payment line (`ESPECES 20,00`, `RENDU 5,50`, `CB 15,40`) is never the total and never an item line.
-  8. Date: the first text that reads as a real day in `dd/MM/yyyy`, `dd/MM/yy`, `dd-MM-yyyy`, `dd.MM.yyyy` or
-     `yyyy-MM-dd`. The day comes before the month. A date after `today`, or more than two years before it, is
-     dropped and the field stays empty.
-  9. Shop: the longest payee alias found in the first 6 lines. With none, the first line that has at least 3
-     letters and is not an address, a telephone number or a tax number.
-  10. Stamp duty: a line holding `TIMBRE` gives `stamp_duty_minor`. It is part of the total and never an item
-      line.
-  11. VAT: each line holding `TVA` with a rate and an amount gives one entry of `vat_lines`. Rates are recorded
-      as printed and are not checked against any list.
-  12. Item lines: every remaining line that ends with an amount and has at least 2 letters before it. A line
-      holding `SOUS`, `HT` or `TVA`, a total line, a payment line and the stamp-duty line are not item lines.
-      A quantity written as `2 x 1,50` or `0,350 kg x 12,90`, in the line or in the line just above, is kept. A negative
-      amount, or a label holding `REMISE` or `REDUCTION`, makes the line a discount.
-  13. A line that has digits where its amount should be and cannot be parsed adds one to the unread count.
+  4. Total: a line may be the total when its label starts with a total word (`TOTAL TTC`, `TOTAL A PAYER`,
+     `NET A PAYER`, `MONTANT TTC`, `PRIX TTC`, `RESTE A PAYER`, `SOMME DUE`, `SOLDE A PAYER`, `GRAND TOTAL`, `PRIX TOTAL`,
+     `SOMME A PAYER`, `NET TTC`, `TOTAL`, `A PAYER`, `MONTANT`, `TTC`, and the same with
+     `REGLER`), a number of articles before it or after it left out (`2 TOTAL`, `TOTAL (2 ARTICLES)`). It never is when the label holds `SOUS`, `HT`, `TVA`, `NET` without `PAYER`, `REMISE`,
+     `RENDU`, `MONNAIE`, `ESPECES`, `CARTE`, `CB`, `CHEQUE`, `POINTS`, `ELIGIBLE`, `TR`, `PROMOTION`, `RECU`,
+     `ENERGIES` or another word of the same kinds. The word lists are data. `H.T.`, `HTVA` and
+     `HORS TAXES` are `HT`, `TOT.` and `T O T A L` are `TOTAL`, one letter of a word of
+     five or more may be misread, and so may the first one or two of `TOTAL`. An amount alone in the line under the
+     word belongs to it. A line under a payment is the slip of a card, or what was left to pay, and never the total;
+     and a total is never smaller than a slip. Three things prove a total:
+     - *the things bought*: the item lines above it add up to it, with the stamp duty;
+     - *what was paid*: the payments under it add up to it, all of them, or those before the slips when each slip
+       tells one of them again;
+     - *the taxes*: the rows of their table do, or the price without tax with the taxes added, and the stamp duty.
+     Among several, one that was paid wins, then the one that most things prove; then the first of those paid, the
+     last of the others. With none proven, one value alone is the total, and two different ones leave the field
+     empty. When no line that may be the total is proven, and the things bought and one of the other two agree on
+     another amount, that amount is given: a figure of the total was misread. The lowest line does not simply win:
+     under its total a supermarket prints the total of the discounts and the slip of the bank [Verified: first real
+     receipts, 2026-12-31]. A total without decimals, where other prices have them, was not read.
+  5. With no total line, or none whose amount was read: if an amount on the receipt that is no item line equals the
+     item lines plus the stamp duty, it is the total. Otherwise there is no total and the field stays empty.
+  6. Confidence of the total: 9500 when it is proven and all that was read around it is accounted for; 7000 when it is
+     the only value, nothing proves it, and the same holds; 6000 in every other case where there is one, from rule 5 too.
+     A list of bad words is never complete, so what is not understood takes the certainty away. All of these must hold:
+     - *each other total* is the same amount, or the same without the stamp duty; above it, one that the item lines
+       between the two explain; under it, one of the payments, or what was left after each of them;
+     - *each amount taken away above it*, printed with its minus or as a discount without one, is a discount: its label
+       holds a discount or a reward word, or a rate and nothing but names of things bought; and no word of a payment
+       (`ACOMPTE`, `DEPOT`, `AVANCE`, `CADEAU`, `TICKET`), whatever stands beside it. A line that takes back the price of
+       one above it (`ANNULATION PAIN -1,20`) is one too. `SWILE -8,00`
+       is a part that was paid in another way, so what is left is not what was spent; so is a sub-total that is more
+       than the total, when the item lines do not explain it;
+     - *no other payment* stands above it, read or not: then the line of the total itself was not read;
+     - *each amount under it*, wherever it stands in its line and `50 €` too, is told again (the total, a discount, a
+       payment), a tax, the price without tax, a part of it (`DONT ...`), a row of three amounts of which
+       two make the third, what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
+       what was paid makes the total: `CAGNOTTE 15,00` alone does not say whether it was won or used;
+     - *the payments* are ways of the user: their labels hold only known words, ways to pay and names of banks
+       (`CHEQUE ASSURANCE` is none), and no line holds the name of an insurance (`CPAM`, `MUTUELLE`, `AMO`);
+     - all that was paid could be read and is that sum, no thing bought makes more than one payment that is its only
+       proof, and the taxes make no other price;
+     - it is not what was left to pay (`RESTE A PAYER`), and not below zero; no money was given back (`REMB…` down to the
+       first payment or beside an amount, but for `NON REMBOURSE` and a rule of the shop that counts `JOURS`; `ANNUL…`,
+       `RETOUR ARTICLE`, `JEAN RENDU`, `NOTE DE CREDIT`,
+       `TRANSACTION CREDIT`, `AVOIR`, or `RETOUR` in a title), no payment was refused, and the title is not that of
+       another paper (`DEVIS`, `PRO FORMA`, `BON DE COMMANDE`, `ESTIMATION`, `RACHAT`, `RETRAIT`). A figure
+       read in place of a letter hides none of these words (`AC0MPTE`);
+     - no currency is printed that no account has. A small `€` is often read as `£`: that counts only when no `€` is there.
+     0 when there is none. Below 6000 the field is shown empty; at 6000 and 7000 it is filled and marked to be looked at.
+  7. A payment line (`ESPECES 20,00`, `RENDU 5,50`, `CB 15,40`, `TITRES RESTAURANT 5,90`) is never the total and
+     never an item line, nor is any line under it. Each one under the first total line, or anywhere without one, is given with its label and
+     its amount, what was given back below zero: one purchase may be paid by two cards. A payment whose amount
+     could not be read proves nothing; the name of a way to pay with no figure is not one. `CARTE POSTALE` is bought,
+     and so is a `TARTE`. Change is also `RETOUR`, `A RENDRE` or `ESPECES RENDUES`. `TICKET RESTO -8,00`, printed as
+     taken away, is a payment of 8,00. Payments told again after they made the total are given once.
+     What each way paid: cash is one sum, and a way of 0,00 is none. The money given back is taken off the cash
+     (`ESPECES`, one letter of which may be misread), or off the only way that was read when what is left of it is the
+     total; cash that all came back paid nothing. In every other case nobody can say which way it came back: the ways
+     are given as printed.
+  8. Date: the first text that reads as a real day, the day before the month or `yyyy-MM-dd`, with `/`, `-` or
+     `.` between the three and a year of two or four digits; the month may be a French or English word, whole or
+     cut (`31/DEC/26`, `3 mars 2026`). A date after `today`, or more than two years before
+     it, is dropped and the next one is tried; with none the field stays empty.
+  9. Shop: the longest payee alias found in the first 6 lines. With none, the only one found in the other lines
+     that are not item lines, since the name at the top is often a drawing. The label is then, of the 6 lines, the
+     one just above the address, or else the first; it has at least 3 Latin letters and is not an address, a
+     title, an amount, a telephone number, a tax number or the town of the address, holds no sign that a name has not,
+     and has a word of four letters unless it is one word. A drawing is often read as words, at the very top. With
+     none, the only web address printed gives it (`www.chezlea.fr`).
+  10. Stamp duty: on a receipt in dinars, a line holding the word `TIMBRE` gives `stamp_duty_minor`. It is never an
+      item line. Above the total it is part of it. Under it, it is added when that is what was paid, or is only told
+      again when the item lines and it make the total; otherwise the total is not certain.
+  11. VAT: each line holding `TVA` with a rate and an amount gives one entry of `vat_lines`, and so does each row
+      of a table: a rate and three amounts of which two make the third, the smallest being the tax; or a rate and
+      any two of the three that the rate ties to each other, to the smallest unit. A discount in % is none. Rates are
+      recorded as printed and are not checked against any list.
+  12. Item lines: every remaining line above the total that ends with an amount and has at least 2 letters before
+      it. A line holding `SOUS`, `HT`, `TVA`, a row of the table of taxes, a line that begins with a total word, a payment line
+      and the stamp-duty line are not item lines. A quantity written as `2 x 1,50` or `0,350 kg x 12,90`, in the
+      line or in the line just above, is kept; so is the number between a price and an amount that is their
+      product (`0,80 6 4,80`). When only that product was misread, it is worked out. A negative amount, or a label
+      holding `REMISE`, `REDUCTION` or `RABAIS`, or a first word `PROMO`, `PROMOTION` or `DISCOUNT`, makes the line a
+      discount. A pump prints the
+      litres, and under them the price of one (`1,850 €/`): their product, rounded to the smallest unit, is the
+      amount of the name above, when the receipt prints that amount somewhere.
+  13. A line above the total, after the first item line, that has digits where its amount should be and cannot be
+      parsed adds one to the unread count.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
       `ENG-006`.
 - **Test vectors:** (a `/` separates two lines of the receipt)
@@ -1156,6 +1238,48 @@ them uses a model, a network request or a paid service.
       ambiguous by `ENG-004` and echoed in words before it can be saved.
   11. Lines with no Latin letter and no amount that parses → every field empty; the review screen opens quick
       add with the photo attached.
+  12. A supermarket receipt of 21 lines with `A payer 15,50`, `Titres Restaurant 5,90` and `Carte 9,60`, a VAT table,
+      then `Total Promotion 0,30` and a bank slip `MONTANT 5,90 EUR` → total 1550, confidence 9500, 4 item lines
+      of which one is a discount, two payments of 590 and 960, two VAT entries, and the shop from the last lines.
+  13. `PAIN 1,20 / TOTAL 9,00 / TOTAL 8,00` → no total. With 9,00 twice → total 900, confidence 7000.
+  14. `PAIN 1,20 / LAIT 0,9S / TOTAL 2,15 / CB 2,15` → total 215, confidence 9500, one item line, one unread line.
+  15. `PAIN 1,20 / TOTAL 1,20 / TOTAL 1,00 / CB 1,00` → total 100, confidence 6000.
+  16. A grocer's receipt with `2 TOTAL 3.88€`, or `2TOTAL` and `3.88€` alone in the next line, `Carte Bancaire 3.88€`,
+      or `3,888` for it, a table row `1 5.50% 3.68€ 3.88€` and `21/DEC/26` → total 388, confidence 9500, 2 item
+      lines, one payment of 388, one VAT entry of rate 550 with 20, date 2026-12-21.
+  17. `YAOURT 12,00 / VIN 8,00 / TOTAL 20,00 / TITRES RESTAURANT 8,00 / RESTE A PAYER 12,00 / CB 12,00` → total 2000,
+      confidence 9500, payments of 800 and 1200, also when one item line was not read. Without the line of the
+      total, 1200 never has 9500.
+  18. `PULL 20,00 / TOTAL 20,00 / REMISE FIDELITE -5,00 / CB 15,00` → total 2000, confidence 6000: it is not what was
+      paid. The same with a tip.
+  19. `PNEU 100,00 / TOTAL H.T. 100,00 / T.V.A. 20% 20,00 / T.T.C. 120,00 / CB 120,00` → total 12000, confidence 9500.
+  20. TND: `PAIN 3,200 / TOTAL 3,200 / TIMBRE 0,100 / ESPECES 5,000 / RENDU 1,700` → total 3300, confidence 9500; without
+      the last two lines, 3200 and 6000. In euros, `TIMBRE 1,50` is an item line.
+  21. `CREME 8,5S / TOTAL 8,50 / MONTANT RECU 20,00 / ESPECES 20,00 / RETOUR 11,50` → total 850, confidence 9500.
+  22. `JEAN 30,00 / TOTAL REMBOURSE 30,00 / CB 30,00` → total 3000, confidence 6000. `CAFE - 2,50 / THE - 3,00 /
+      TOTAL - 5,50 / CB - 5,50` → total 550, confidence 9500.
+  23. `SP98 EXC / pompe 04 / 20,00 / 1,850 €/ / Total 37,00€` → total 3700, confidence 9500, one item line of 3700,
+      quantity 20000. With `29,00` litres → no item line, confidence 7000.
+  24. `CHIPS 1,49 / RIZ 2,39 / 2 TOTAL 33,88 / CB 3,88` → total 388, confidence 6000: the figure of the total was misread.
+  25. `PLAT 45,00 / TOTAL 45,00 / POURBOIRE 5,00 / DEBIT 50,00` → total 4500, confidence 6000: no word tells that `DEBIT`
+      was a payment, and still nothing explains it.
+  26. `VIN 20,00 / TOTAL 20,00 / TICKET RESTO -8,00 / NET A PAYER 12,00 / CB 12,00` → total 2000, confidence 9500, payments
+      of 800 and 1200. With `AVOIR -8,00` → confidence 6000.
+  27. `TICKET REMBOURSEMENT / JEAN 30,00 / TOTAL 30,00 / CB 30,00` → total 3000, confidence 6000. With the words in the last
+      line, `REMBOURSEMENT SOUS 30 JOURS`, and no title → 9500.
+  28. `VIN 20,00 / SOUS-TOTAL 20,00 / SWILE -8,00 / NET A PAYER 12,00 / CB 12,00` → total 1200, confidence 6000: 20,00
+      was spent. With `REMISE -8,00` → 9500.
+  29. `PULL 120,00 / TOTAL HT 100,00 / TVA 20% 20,00 / TOTAL TTC 120,00 / REMISE FIDELITE 20,00 / NET A PAYER 100,00` →
+      confidence 6000, though the item lines and the taxes agree on 12000.
+  30. `VIN 20,00 / REMISE CARTE CADEAU 8,00 / NET A PAYER 12,00 / CB 12,00` → total 1200, confidence 6000: 20,00 was
+      spent. So with `ACOMPTE 40% - 8,00`. With `REMISE 8,00` or `REMISE -40% - 8,00` → 9500.
+  31. `PULL 50,00 / TOTAL 50,00 / CAGNOTTE 15,00` → total 5000, confidence 6000. With `CB 50,00` under the total, or with
+      `SOIT PAR PERSONNE 25,00` in place of the reward → 9500.
+  32. `JEAN 30,00 / TOTAL 30,00 / CB 30,00 / PAIEMENT REFUSE` → total 3000, confidence 6000. So with the title
+      `BON DE COMMANDE`, and with `CHEQUE ASSURANCE 20,00 / CB 10,00` as the payments.
+  33. `CHAMBRE 102,00 / AC0MPTE 30% -30,60 / NET A PAYER 71,40 / CB 71,40` → total 7140, confidence 6000.
+      `JEAN 30,00 / TOTAL 30,00 / CB 30,00 / TAUX HT TVA TTC / 1 25,00 5,00 30,00` → total 3000, confidence 9500;
+      with `RETOUR MARCHANDISE` as its last line → 6000.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
   defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 

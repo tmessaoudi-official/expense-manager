@@ -474,7 +474,12 @@ later are at feature level: a title, a phase and a short description.
      (`DCN-026`).
   9. A draft survives the app being killed.
   10. The proposed category follows `ENG-005`, using the shop name and the words of the receipt.
-- **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5
+  11. When two ways to pay are printed and add up to the total, the review screen proposes the split of `LED-014`
+      between two accounts: what each one paid is filled in. The user says which account each printed name is; it is
+      remembered with that name and proposed the next time. The shop counts once in what was spent.
+  12. A receipt shared as a PDF is read as well. When the PDF holds its text, those lines go to `ENG-025` and no reader
+      is used; when it holds only a picture, it is read as a photo. Built after the photos.
+- **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31
 
 ### CAP-008 — OFX, QIF and PDF statement import
 - **Phase:** v1

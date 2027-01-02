@@ -789,9 +789,9 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Imported category | Nature "essential", so it is never questioned until the user says so | CAP-012, ENG-027 | Setting, per category |
 | Balance before an import | The day before the first row | ENG-027 | Fixed |
 | Receipt photo | Kept, as a copy of at most 1600 pixels on its long side | CAP-007, DCN-026 | Keeping it is a setting; the size is fixed |
-| Receipt total | Certainty 9500 when the lines add up, 7000 when not, 6000 when deduced; empty below 6000 | ENG-025 | Fixed, checked by VER-013 |
+| Receipt total | Certainty 9500 when the lines, the payments or the taxes add up and nothing denies it, 7000 when it is the only one, 6000 when deduced or contradicted; empty below 6000 | ENG-025 | Fixed, checked by VER-013 |
 | Receipt word lists | Total words, excluded words, payment words, per language | ENG-025 | Fixed, shipped as data |
-| Receipt date, shop and item lines | Not older than 2 years; shop looked for in the first 6 lines, else the first line with 3 letters; an item line has at least 2 letters | ENG-025 | Fixed |
+| Receipt date, shop and item lines | Not older than 2 years; shop looked for in the first 6 lines, then in the others, else the first line with 3 letters; an item line has at least 2 letters | ENG-025 | Fixed |
 | Capture queue | 200 records, oldest dropped and counted | 06 §6.1 | Fixed |
 | Apps read | None until ticked | CAP-004 | Setting |
 | Captured payments | Those within 10 minutes share one notification | NTF-006 | Fixed |
