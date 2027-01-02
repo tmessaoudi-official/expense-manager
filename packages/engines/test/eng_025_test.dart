@@ -1261,10 +1261,16 @@ DE 9H A 20H''';
       'M PROPRE 4,00 / TOTAL 4,00 / CB 4,00',
       // Two of them, and nothing that says a tax.
       'M PROPRE 4,00 / L OREAL 2,00 / TOTAL 6,00 / CB 6,00',
+      // Three of them, with no number of pieces.
+      'T SHIRT BLANC 5,00 / T SHIRT NOIR 5,00 / T SHIRT BLEU 6,00 / TOTAL 16,00',
+      'T 50% COTON 5,00 / T SHIRT 5,00 / T SHIRT 6,00 / TOTAL 16,00',
     ];
     expect(
       [for (final text in some) items(read(text)).first.$1],
-      ['L OREAL SHAMPOING', 'M PROPRE', 'M PROPRE'],
+      [
+        'L OREAL SHAMPOING', 'M PROPRE', 'M PROPRE', //
+        'T SHIRT BLANC', 'T 50% COTON',
+      ],
     );
     // "A PAYER" is the total, whatever letter the taxes have.
     final draft = readCoded(
@@ -1272,6 +1278,45 @@ DE 9H A 20H''';
     );
     expect(draft.total, Money(1400, euro));
     expect(draft.items, hasLength(4));
+  });
+
+  test('the letter of a tax never changes what a line is', () {
+    // Each would be a discount, a payment or a total without its letter.
+    for (final name in [
+      'PROMO YAOURT X8', 'REGLE 30CM', 'TR JAMBON', 'CARTE PAPIER', //
+      'TOT KIT', 'MONTANT TOILE', 'TY GOURMET',
+    ]) {
+      final draft = read(
+        'SHOP / A 1X LAIT 1,50 / A $name 2,50 / A PAIN 1,00 / TOTAL 5,00 / '
+        'CB 5,00 / A 20% 4,17 0,83 5,00',
+      );
+      expect(draft.total, Money(500, euro), reason: name);
+      expect(draft.proof, TotalProof.proven, reason: name);
+      expect(
+        [for (final one in draft.items) (one.label, one.amount.minor)],
+        [
+          ('LAIT', 150), (name, 250), ('PAIN', 100), //
+        ],
+      );
+    }
+  });
+
+  test('the letter is known by a rate without decimals, and under titles', () {
+    final draft = read(
+      'A LA FERME / MONTANT / A 1X LAIT 1,50 / A 2X PAIN 1,00 / '
+      'TOTAL 2,50 / CB 2,50 / A 20% 2,08 0,42 2,50',
+    );
+    expect(told(draft), [('LAIT', 150, 1000), ('PAIN', 100, 2000)]);
+    // The name of the shop is no article.
+    expect(draft.shop, 'A LA FERME');
+  });
+
+  test('the letter is taken off a name that stands above its price', () {
+    final draft = read(
+      'SHOP / A FONTAINE EAU / 6 X 1,24 EUR 7,44 EUR / A 1X LAIT 1,00 / '
+      'TOTAL 8,44 / CB 8,44 / A 20% 7,03 1,41 8,44',
+    );
+    expect(told(draft), [('FONTAINE EAU', 744, 6000), ('LAIT', 100, 1000)]);
   });
 
   test('what was weighed is of the article that it makes the price of', () {
@@ -1299,6 +1344,27 @@ DE 9H A 20H''';
       ('PAIN', null),
       ('FETA', null),
     ]);
+    // Both: nothing says which.
+    expect(of('FETA 2,00 ; $weight ; PAIN 2,00 ; TOTAL 4,00'), [
+      ('FETA', null),
+      ('PAIN', null),
+    ]);
+    // One piece of what is weighed.
+    expect(of('1X FETA 2,00 ; $weight ; PAIN 1,00 ; TOTAL 3,00'), [
+      ('FETA', 250),
+      ('PAIN', null),
+    ]);
+  });
+
+  test('a price of a kilo in dinars may have two decimals', () {
+    final draft = readReceipt(
+      const ['FETA 2,000', '0,250kg x 8,00DT/kg', 'PAIN 1,000', 'TOTAL 3,000'],
+      country: 'TN',
+      accountCurrency: Currency.of('TND'),
+      payees: PayeeFinder(const []),
+      today: today,
+    );
+    expect(draft.items.first.quantityMilli, 250);
   });
 
   test('a day whose first figure was read as a letter is none', () {
@@ -1306,6 +1372,8 @@ DE 9H A 20H''';
     // A word that touches it takes no figure away.
     expect(read('SHOP / LE14/12/2026 / TOTAL 2,00').day, Day(2026, 12, 14));
     expect(read('SHOP / LE 4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
+    // A zero that was read as the letter O changes no day.
+    expect(read('SHOP / O4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     expect(
       read('SHOP / t4/12/2026 10:02 / TOTAL 2,00 / 14/12/2026').day,
       Day(2026, 12, 14),
@@ -1317,6 +1385,18 @@ DE 9H A 20H''';
       (text) => text.replaceFirst('/ CARTE BANCAIRE', '/ SERVICE 2.00€'),
     );
     expect(draft.proof, TotalProof.doubtful);
+    for (final line in [
+      'POURBOIRE 5,00 VERSION 2',
+      'VERSION 2 POURBOIRE 5,00',
+      'TIP 5,00 LOGICIEL CAISSE',
+      'LOGICIEL COMPTA 29,90',
+    ]) {
+      expect(
+        readCoded((text) => text.replaceFirst('CARTE BANCAIRE', line)).proof,
+        TotalProof.doubtful,
+        reason: line,
+      );
+    }
   });
 
   test('a long receipt is read at once', () {
