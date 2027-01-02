@@ -86,6 +86,7 @@ const _typed = {
   'new entry, more': '0 €',
   'for whom': '0 €',
   'a loan': '40 €',
+  'a new expense in an event': '9 €',
   'a loan for nobody yet': '0 €',
   'a first name': '0 €',
   'names to offer': '0 €',

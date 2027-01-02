@@ -8,6 +8,7 @@ import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/events/event_form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -50,6 +51,11 @@ Widget pictureOf(BuildContext context, Insight insight) {
         Icons.currency_exchange,
         color: Theme.of(context).colorScheme.primary,
       );
+    case StayInsight():
+      return Icon(
+        Icons.luggage_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      );
     case UncategorisedInsight():
       return Icon(
         Icons.label_off_outlined,
@@ -82,9 +88,19 @@ void openInsight(BuildContext context, WidgetRef ref, Insight insight) =>
               ? context.texts.insightConversionsGone
               : context.conversionsSaid(now.cost),
         ),
+        StayInsight(:final stay) => EventForm(
+          start: (
+            name: '',
+            kind: EventKind.trip,
+            first: stay.first,
+            last: stay.goesOn ? null : stay.last,
+            currency: Currency.of(stay.usual),
+            planned: null,
+          ),
+        ),
         UncategorisedInsight() => const UncategorisedScreen(),
         UncountedInsight(:final account) => CountScreen(account.id!),
-      }, isForm: insight is UncountedInsight),
+      }, isForm: insight is UncountedInsight || insight is StayInsight),
     );
 
 /// The entries that wait for a category, as many as are counted now.

@@ -29,7 +29,8 @@ enum ExportColumn {
   status('status'),
   transactionId('transaction_id'),
   splitIndex('split_index'),
-  paidFor('paid_for');
+  paidFor('paid_for'),
+  event('event');
 
   new(this.header);
 
@@ -211,6 +212,8 @@ Iterable<ExportRow> _payment(
       ExportColumn.splitIndex: ExportedText('$index'),
       if (split.person case final person?)
         ExportColumn.paidFor: ExportedText(person),
+      if (entry.event case final event?)
+        ExportColumn.event: ExportedText(event.name),
     };
   }
 }

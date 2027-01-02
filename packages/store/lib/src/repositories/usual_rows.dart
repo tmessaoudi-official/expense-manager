@@ -5,6 +5,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/tables/identity.dart';
@@ -52,16 +53,21 @@ final class UsualRows {
   /// entries [ids].
   bool holdsOneOf(Set<String> ids, Currency currency) {
     if (ids.isEmpty || of(currency) is! UsualWeek) return false;
-    final (weeks: _, :first, :thisWeek) = Week.lookedAtOn(
+    final variable = variableOf(
+      _entries,
+      currency: currency,
+      leftOut: _leftOut,
+    );
+    final looked = Week.lookedAtOn(
       _today,
       since: _since,
       weekStart: _weekStart,
+      variable: _isWithoutOccasional ? variable : const [],
     );
-    return variableOf(_entries, currency: currency, leftOut: _leftOut).any(
+    return variable.any(
       (one) =>
           ids.contains(one.id) &&
-          one.day >= first &&
-          one.day < thisWeek &&
+          Week.holds(looked, one.day) &&
           !one.amount.isZero &&
           !(_isWithoutOccasional && one.isOccasional),
     );
@@ -87,8 +93,12 @@ extension UsualRead on StoreDatabase {
     List<Followed> all,
     List<AccountBalance> accounts,
   ) async {
-    // The weeks that are over, and the one that runs.
-    final first = today.addDays(-7 * (Week.mostWeeks + 1));
+    // The weeks that are over, and the one that runs. One that holds an event
+    // may leave its place to an older one, which must then be read too.
+    final farthest = today.addDays(-7 * (Week.farthestWeek + 1));
+    final first = await _hasEventsSince(household, farthest)
+        ? farthest
+        : today.addDays(-7 * (Week.mostWeeks + 1));
     final apart = [
       for (final AccountBalance(:account, :balance) in accounts)
         if (!AccountState(
@@ -110,7 +120,7 @@ extension UsualRead on StoreDatabase {
           },
       ],
       leftOut: {
-        ..._settling(all),
+        ...all.settling,
         ...(await _elsewhere(
           household,
           first,
@@ -137,18 +147,17 @@ extension UsualRead on StoreDatabase {
     return owner?.weekStart ?? DateTime.monday;
   }
 
-  /// The entries that paid a date of a series.
-  static Set<String> _settling(List<Followed> all) => {
-    for (final one in all) ...[
-      for (final date in one.dates) ?date.paidBy?.id,
-      for (final said in one.series.said.values)
-        ...switch (said) {
-          PaidBy(:final paymentId) ||
-          SettledBefore(:final paymentId) => [paymentId],
-          Skipped() => const [],
-        },
-    ],
-  };
+  /// Whether an expense since the day [first] is in an event that is out of
+  /// what is usual.
+  Future<bool> _hasEventsSince(String household, Day first) async {
+    final row = await customSelect(
+      'SELECT EXISTS (SELECT 1 FROM "transaction" t '
+      'WHERE t.household_id = ? AND t.event_id IS NOT NULL AND t.date >= ? '
+      'AND ${isOfEvent('t')} AND ${isOutgoing('t')}) AS has',
+      variables: [Variable(household), Variable('$first')],
+    ).getSingle();
+    return row.read<bool>('has');
+  }
 
   /// What accounts to spend from paid of the purchases from [first] to [until]
   /// that one of [apart], or what covers it, is not.

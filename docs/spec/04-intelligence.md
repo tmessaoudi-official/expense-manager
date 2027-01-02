@@ -357,6 +357,21 @@ Each guardrail has a test that runs in the build. The tests live in the work pac
 - **Drill-down:** The paid and upcoming contributions.
 - **Guardrails:** GRD-001, GRD-005, GRD-012
 
+### INS-017 — A stay in another currency
+- **Phase:** MVP-1
+- **Basis:** charge currency
+- **Data:** `Transaction`, `Event`
+- **Trigger:** Expenses typed in one and the same currency, which is not the usual one, at least 5 of them on at least 3 different days, with no more than 4 days
+  between two of them; the last one is not older than 30 days, and no event holds any day of the stay. Those that settle a date of a
+  series, or whose shop is that of a series, fees, and what was recorded as history are left out.
+- **Text:** "You have been paying in {currency} since {first_day}: {count} expenses. Keep them together as an event?" When the last one is more than 4 days old: "You paid in
+  {currency} from {first_day} to {last_day}: {count} expenses."
+- **Min data:** The usual currency: that of more than half of the expenses of the 180 days before the stay, of at least 20. Those of a series and the
+  history count there.
+- **Cold start:** None: nothing is said.
+- **Drill-down:** The form of an event: a trip, with the first day, the last one when the stay is over, and the usual currency.
+- **Guardrails:** GRD-001, GRD-005, GRD-006, GRD-010, GRD-016
+
 ## 4. Suggestions
 
 Each suggestion has one action from the closed list of `ENG-018` rule 8, an estimated impact where one

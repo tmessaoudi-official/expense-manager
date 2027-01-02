@@ -8661,6 +8661,796 @@ class PayeeAliasTableCompanion extends UpdateCompanion<PayeeAliasRow> {
   }
 }
 
+class $EventTableTable extends EventTable
+    with TableInfo<$EventTableTable, EventRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EventTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _householdIdMeta = const VerificationMeta(
+    'householdId',
+  );
+  @override
+  late final GeneratedColumn<String> householdId = GeneratedColumn<String>(
+    'household_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household (id)',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    check: () => isIdentifier(id),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($EventTableTable.$convertercreatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> updatedAt =
+      GeneratedColumn<int>(
+        'updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($EventTableTable.$converterupdatedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> deletedAt =
+      GeneratedColumn<int>(
+        'deleted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($EventTableTable.$converterdeletedAtn);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EventKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        check: () => kind.isIn(const ['trip', 'party', 'move', 'other']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EventKind>($EventTableTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> firstDay =
+      GeneratedColumn<String>(
+        'first_day',
+        aliasedName,
+        false,
+        check: () => isDay(firstDay),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($EventTableTable.$converterfirstDay);
+  @override
+  late final GeneratedColumnWithTypeConverter<Day, String> lastDay =
+      GeneratedColumn<String>(
+        'last_day',
+        aliasedName,
+        false,
+        check: () => isDay(lastDay),
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Day>($EventTableTable.$converterlastDay);
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES currency (code)',
+    ),
+  );
+  static const VerificationMeta _plannedMinorMeta = const VerificationMeta(
+    'plannedMinor',
+  );
+  @override
+  late final GeneratedColumn<int> plannedMinor = GeneratedColumn<int>(
+    'planned_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(plannedMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isOutOfUsualMeta = const VerificationMeta(
+    'isOutOfUsual',
+  );
+  @override
+  late final GeneratedColumn<bool> isOutOfUsual = GeneratedColumn<bool>(
+    'is_out_of_usual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_out_of_usual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _isProposedMeta = const VerificationMeta(
+    'isProposed',
+  );
+  @override
+  late final GeneratedColumn<bool> isProposed = GeneratedColumn<bool>(
+    'is_proposed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_proposed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    firstDay,
+    lastDay,
+    currency,
+    plannedMinor,
+    isOutOfUsual,
+    isProposed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'event';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EventRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('household_id')) {
+      context.handle(
+        _householdIdMeta,
+        householdId.isAcceptableOrUnknown(
+          data['household_id']!,
+          _householdIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_householdIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('planned_minor')) {
+      context.handle(
+        _plannedMinorMeta,
+        plannedMinor.isAcceptableOrUnknown(
+          data['planned_minor']!,
+          _plannedMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_out_of_usual')) {
+      context.handle(
+        _isOutOfUsualMeta,
+        isOutOfUsual.isAcceptableOrUnknown(
+          data['is_out_of_usual']!,
+          _isOutOfUsualMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_proposed')) {
+      context.handle(
+        _isProposedMeta,
+        isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EventRow(
+      householdId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: $EventTableTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+      updatedAt: $EventTableTable.$converterupdatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}updated_at'],
+        )!,
+      ),
+      deletedAt: $EventTableTable.$converterdeletedAtn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}deleted_at'],
+        ),
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: $EventTableTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      firstDay: $EventTableTable.$converterfirstDay.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}first_day'],
+        )!,
+      ),
+      lastDay: $EventTableTable.$converterlastDay.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}last_day'],
+        )!,
+      ),
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      plannedMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_minor'],
+      ),
+      isOutOfUsual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_out_of_usual'],
+      )!,
+      isProposed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_proposed'],
+      )!,
+    );
+  }
+
+  @override
+  $EventTableTable createAlias(String alias) {
+    return $EventTableTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterupdatedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime, int> $converterdeletedAt =
+      const InstantConverter();
+  static TypeConverter<DateTime?, int?> $converterdeletedAtn =
+      NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<EventKind, String> $converterkind = const EnumConverter(
+    EventKind.values,
+  );
+  static TypeConverter<Day, String> $converterfirstDay = const DayConverter();
+  static TypeConverter<Day, String> $converterlastDay = const DayConverter();
+  @override
+  bool get isStrict => true;
+}
+
+class EventRow extends DataClass implements Insertable<EventRow> {
+  final String householdId;
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String name;
+  final EventKind kind;
+  final Day firstDay;
+  final Day lastDay;
+  final String currency;
+  final int? plannedMinor;
+
+  /// Its expenses are occasional (`LED-013`).
+  final bool isOutOfUsual;
+
+  /// It is proposed for the new expenses of its dates.
+  final bool isProposed;
+  const EventRow({
+    required this.householdId,
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.name,
+    required this.kind,
+    required this.firstDay,
+    required this.lastDay,
+    required this.currency,
+    this.plannedMinor,
+    required this.isOutOfUsual,
+    required this.isProposed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['household_id'] = Variable<String>(householdId);
+    map['id'] = Variable<String>(id);
+    {
+      map['created_at'] = Variable<int>(
+        $EventTableTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    {
+      map['updated_at'] = Variable<int>(
+        $EventTableTable.$converterupdatedAt.toSql(updatedAt),
+      );
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<int>(
+        $EventTableTable.$converterdeletedAtn.toSql(deletedAt),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    {
+      map['kind'] = Variable<String>(
+        $EventTableTable.$converterkind.toSql(kind),
+      );
+    }
+    {
+      map['first_day'] = Variable<String>(
+        $EventTableTable.$converterfirstDay.toSql(firstDay),
+      );
+    }
+    {
+      map['last_day'] = Variable<String>(
+        $EventTableTable.$converterlastDay.toSql(lastDay),
+      );
+    }
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || plannedMinor != null) {
+      map['planned_minor'] = Variable<int>(plannedMinor);
+    }
+    map['is_out_of_usual'] = Variable<bool>(isOutOfUsual);
+    map['is_proposed'] = Variable<bool>(isProposed);
+    return map;
+  }
+
+  EventTableCompanion toCompanion(bool nullToAbsent) {
+    return EventTableCompanion(
+      householdId: Value(householdId),
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      name: Value(name),
+      kind: Value(kind),
+      firstDay: Value(firstDay),
+      lastDay: Value(lastDay),
+      currency: Value(currency),
+      plannedMinor: plannedMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plannedMinor),
+      isOutOfUsual: Value(isOutOfUsual),
+      isProposed: Value(isProposed),
+    );
+  }
+
+  factory EventRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EventRow(
+      householdId: serializer.fromJson<String>(json['householdId']),
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<EventKind>(json['kind']),
+      firstDay: serializer.fromJson<Day>(json['firstDay']),
+      lastDay: serializer.fromJson<Day>(json['lastDay']),
+      currency: serializer.fromJson<String>(json['currency']),
+      plannedMinor: serializer.fromJson<int?>(json['plannedMinor']),
+      isOutOfUsual: serializer.fromJson<bool>(json['isOutOfUsual']),
+      isProposed: serializer.fromJson<bool>(json['isProposed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'householdId': serializer.toJson<String>(householdId),
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<EventKind>(kind),
+      'firstDay': serializer.toJson<Day>(firstDay),
+      'lastDay': serializer.toJson<Day>(lastDay),
+      'currency': serializer.toJson<String>(currency),
+      'plannedMinor': serializer.toJson<int?>(plannedMinor),
+      'isOutOfUsual': serializer.toJson<bool>(isOutOfUsual),
+      'isProposed': serializer.toJson<bool>(isProposed),
+    };
+  }
+
+  EventRow copyWith({
+    String? householdId,
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? name,
+    EventKind? kind,
+    Day? firstDay,
+    Day? lastDay,
+    String? currency,
+    Value<int?> plannedMinor = const Value.absent(),
+    bool? isOutOfUsual,
+    bool? isProposed,
+  }) => EventRow(
+    householdId: householdId ?? this.householdId,
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    firstDay: firstDay ?? this.firstDay,
+    lastDay: lastDay ?? this.lastDay,
+    currency: currency ?? this.currency,
+    plannedMinor: plannedMinor.present ? plannedMinor.value : this.plannedMinor,
+    isOutOfUsual: isOutOfUsual ?? this.isOutOfUsual,
+    isProposed: isProposed ?? this.isProposed,
+  );
+  EventRow copyWithCompanion(EventTableCompanion data) {
+    return EventRow(
+      householdId: data.householdId.present
+          ? data.householdId.value
+          : this.householdId,
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      firstDay: data.firstDay.present ? data.firstDay.value : this.firstDay,
+      lastDay: data.lastDay.present ? data.lastDay.value : this.lastDay,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      plannedMinor: data.plannedMinor.present
+          ? data.plannedMinor.value
+          : this.plannedMinor,
+      isOutOfUsual: data.isOutOfUsual.present
+          ? data.isOutOfUsual.value
+          : this.isOutOfUsual,
+      isProposed: data.isProposed.present
+          ? data.isProposed.value
+          : this.isProposed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventRow(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('currency: $currency, ')
+          ..write('plannedMinor: $plannedMinor, ')
+          ..write('isOutOfUsual: $isOutOfUsual, ')
+          ..write('isProposed: $isProposed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    householdId,
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    name,
+    kind,
+    firstDay,
+    lastDay,
+    currency,
+    plannedMinor,
+    isOutOfUsual,
+    isProposed,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EventRow &&
+          other.householdId == this.householdId &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.firstDay == this.firstDay &&
+          other.lastDay == this.lastDay &&
+          other.currency == this.currency &&
+          other.plannedMinor == this.plannedMinor &&
+          other.isOutOfUsual == this.isOutOfUsual &&
+          other.isProposed == this.isProposed);
+}
+
+class EventTableCompanion extends UpdateCompanion<EventRow> {
+  final Value<String> householdId;
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> name;
+  final Value<EventKind> kind;
+  final Value<Day> firstDay;
+  final Value<Day> lastDay;
+  final Value<String> currency;
+  final Value<int?> plannedMinor;
+  final Value<bool> isOutOfUsual;
+  final Value<bool> isProposed;
+  final Value<int> rowid;
+  const EventTableCompanion({
+    this.householdId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.firstDay = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.plannedMinor = const Value.absent(),
+    this.isOutOfUsual = const Value.absent(),
+    this.isProposed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EventTableCompanion.insert({
+    required String householdId,
+    required String id,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required String name,
+    required EventKind kind,
+    required Day firstDay,
+    required Day lastDay,
+    required String currency,
+    this.plannedMinor = const Value.absent(),
+    this.isOutOfUsual = const Value.absent(),
+    this.isProposed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : householdId = Value(householdId),
+       id = Value(id),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       name = Value(name),
+       kind = Value(kind),
+       firstDay = Value(firstDay),
+       lastDay = Value(lastDay),
+       currency = Value(currency);
+  static Insertable<EventRow> custom({
+    Expression<String>? householdId,
+    Expression<String>? id,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? deletedAt,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<String>? firstDay,
+    Expression<String>? lastDay,
+    Expression<String>? currency,
+    Expression<int>? plannedMinor,
+    Expression<bool>? isOutOfUsual,
+    Expression<bool>? isProposed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (householdId != null) 'household_id': householdId,
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (firstDay != null) 'first_day': firstDay,
+      if (lastDay != null) 'last_day': lastDay,
+      if (currency != null) 'currency': currency,
+      if (plannedMinor != null) 'planned_minor': plannedMinor,
+      if (isOutOfUsual != null) 'is_out_of_usual': isOutOfUsual,
+      if (isProposed != null) 'is_proposed': isProposed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EventTableCompanion copyWith({
+    Value<String>? householdId,
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? name,
+    Value<EventKind>? kind,
+    Value<Day>? firstDay,
+    Value<Day>? lastDay,
+    Value<String>? currency,
+    Value<int?>? plannedMinor,
+    Value<bool>? isOutOfUsual,
+    Value<bool>? isProposed,
+    Value<int>? rowid,
+  }) {
+    return EventTableCompanion(
+      householdId: householdId ?? this.householdId,
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      firstDay: firstDay ?? this.firstDay,
+      lastDay: lastDay ?? this.lastDay,
+      currency: currency ?? this.currency,
+      plannedMinor: plannedMinor ?? this.plannedMinor,
+      isOutOfUsual: isOutOfUsual ?? this.isOutOfUsual,
+      isProposed: isProposed ?? this.isProposed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (householdId.present) {
+      map['household_id'] = Variable<String>(householdId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $EventTableTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(
+        $EventTableTable.$converterupdatedAt.toSql(updatedAt.value),
+      );
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<int>(
+        $EventTableTable.$converterdeletedAtn.toSql(deletedAt.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $EventTableTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (firstDay.present) {
+      map['first_day'] = Variable<String>(
+        $EventTableTable.$converterfirstDay.toSql(firstDay.value),
+      );
+    }
+    if (lastDay.present) {
+      map['last_day'] = Variable<String>(
+        $EventTableTable.$converterlastDay.toSql(lastDay.value),
+      );
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (plannedMinor.present) {
+      map['planned_minor'] = Variable<int>(plannedMinor.value);
+    }
+    if (isOutOfUsual.present) {
+      map['is_out_of_usual'] = Variable<bool>(isOutOfUsual.value);
+    }
+    if (isProposed.present) {
+      map['is_proposed'] = Variable<bool>(isProposed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventTableCompanion(')
+          ..write('householdId: $householdId, ')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('firstDay: $firstDay, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('currency: $currency, ')
+          ..write('plannedMinor: $plannedMinor, ')
+          ..write('isOutOfUsual: $isOutOfUsual, ')
+          ..write('isProposed: $isProposed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransactionTableTable extends TransactionTable
     with TableInfo<$TransactionTableTable, TransactionRow> {
   @override
@@ -9127,6 +9917,20 @@ class $TransactionTableTable extends TransactionTable
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<Day?>($TransactionTableTable.$converterexpiresOnn);
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES event (id)',
+    ),
+  );
   static const VerificationMeta _repaysTransactionIdMeta =
       const VerificationMeta('repaysTransactionId');
   @override
@@ -9181,6 +9985,7 @@ class $TransactionTableTable extends TransactionTable
     isToReview,
     isByCard,
     expiresOn,
+    eventId,
     repaysTransactionId,
   ];
   @override
@@ -9404,6 +10209,12 @@ class $TransactionTableTable extends TransactionTable
         isByCard.isAcceptableOrUnknown(data['is_by_card']!, _isByCardMeta),
       );
     }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    }
     if (data.containsKey('repays_transaction_id')) {
       context.handle(
         _repaysTransactionIdMeta,
@@ -9598,6 +10409,10 @@ class $TransactionTableTable extends TransactionTable
           data['${effectivePrefix}expires_on'],
         ),
       ),
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      ),
       repaysTransactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}repays_transaction_id'],
@@ -9706,6 +10521,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// what it takes off (`LED-015`).
   final Day? expiresOn;
 
+  /// The event this expense is in (`LED-021`). It stays when the event is
+  /// deleted, and counts only while the event is there.
+  final String? eventId;
+
   /// On money that came in: the purchase it repays (`LED-011`).
   final String? repaysTransactionId;
   const TransactionRow({
@@ -9747,6 +10566,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     required this.isToReview,
     this.isByCard,
     this.expiresOn,
+    this.eventId,
     this.repaysTransactionId,
   });
   @override
@@ -9872,6 +10692,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn),
       );
     }
+    if (!nullToAbsent || eventId != null) {
+      map['event_id'] = Variable<String>(eventId);
+    }
     if (!nullToAbsent || repaysTransactionId != null) {
       map['repays_transaction_id'] = Variable<String>(repaysTransactionId);
     }
@@ -9962,6 +10785,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       expiresOn: expiresOn == null && nullToAbsent
           ? const Value.absent()
           : Value(expiresOn),
+      eventId: eventId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventId),
       repaysTransactionId: repaysTransactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(repaysTransactionId),
@@ -10016,6 +10842,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       isToReview: serializer.fromJson<bool>(json['isToReview']),
       isByCard: serializer.fromJson<bool?>(json['isByCard']),
       expiresOn: serializer.fromJson<Day?>(json['expiresOn']),
+      eventId: serializer.fromJson<String?>(json['eventId']),
       repaysTransactionId: serializer.fromJson<String?>(
         json['repaysTransactionId'],
       ),
@@ -10063,6 +10890,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'isToReview': serializer.toJson<bool>(isToReview),
       'isByCard': serializer.toJson<bool?>(isByCard),
       'expiresOn': serializer.toJson<Day?>(expiresOn),
+      'eventId': serializer.toJson<String?>(eventId),
       'repaysTransactionId': serializer.toJson<String?>(repaysTransactionId),
     };
   }
@@ -10106,6 +10934,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     bool? isToReview,
     Value<bool?> isByCard = const Value.absent(),
     Value<Day?> expiresOn = const Value.absent(),
+    Value<String?> eventId = const Value.absent(),
     Value<String?> repaysTransactionId = const Value.absent(),
   }) => TransactionRow(
     householdId: householdId ?? this.householdId,
@@ -10162,6 +10991,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     isToReview: isToReview ?? this.isToReview,
     isByCard: isByCard.present ? isByCard.value : this.isByCard,
     expiresOn: expiresOn.present ? expiresOn.value : this.expiresOn,
+    eventId: eventId.present ? eventId.value : this.eventId,
     repaysTransactionId: repaysTransactionId.present
         ? repaysTransactionId.value
         : this.repaysTransactionId,
@@ -10242,6 +11072,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : this.isToReview,
       isByCard: data.isByCard.present ? data.isByCard.value : this.isByCard,
       expiresOn: data.expiresOn.present ? data.expiresOn.value : this.expiresOn,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
       repaysTransactionId: data.repaysTransactionId.present
           ? data.repaysTransactionId.value
           : this.repaysTransactionId,
@@ -10289,6 +11120,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('isToReview: $isToReview, ')
           ..write('isByCard: $isByCard, ')
           ..write('expiresOn: $expiresOn, ')
+          ..write('eventId: $eventId, ')
           ..write('repaysTransactionId: $repaysTransactionId')
           ..write(')'))
         .toString();
@@ -10334,6 +11166,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     isToReview,
     isByCard,
     expiresOn,
+    eventId,
     repaysTransactionId,
   ]);
   @override
@@ -10378,6 +11211,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.isToReview == this.isToReview &&
           other.isByCard == this.isByCard &&
           other.expiresOn == this.expiresOn &&
+          other.eventId == this.eventId &&
           other.repaysTransactionId == this.repaysTransactionId);
 }
 
@@ -10420,6 +11254,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<bool> isToReview;
   final Value<bool?> isByCard;
   final Value<Day?> expiresOn;
+  final Value<String?> eventId;
   final Value<String?> repaysTransactionId;
   final Value<int> rowid;
   const TransactionTableCompanion({
@@ -10461,6 +11296,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.isToReview = const Value.absent(),
     this.isByCard = const Value.absent(),
     this.expiresOn = const Value.absent(),
+    this.eventId = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -10503,6 +11339,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.isToReview = const Value.absent(),
     this.isByCard = const Value.absent(),
     this.expiresOn = const Value.absent(),
+    this.eventId = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : householdId = Value(householdId),
@@ -10557,6 +11394,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<bool>? isToReview,
     Expression<bool>? isByCard,
     Expression<String>? expiresOn,
+    Expression<String>? eventId,
     Expression<String>? repaysTransactionId,
     Expression<int>? rowid,
   }) {
@@ -10601,6 +11439,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       if (isToReview != null) 'is_to_review': isToReview,
       if (isByCard != null) 'is_by_card': isByCard,
       if (expiresOn != null) 'expires_on': expiresOn,
+      if (eventId != null) 'event_id': eventId,
       if (repaysTransactionId != null)
         'repays_transaction_id': repaysTransactionId,
       if (rowid != null) 'rowid': rowid,
@@ -10646,6 +11485,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<bool>? isToReview,
     Value<bool?>? isByCard,
     Value<Day?>? expiresOn,
+    Value<String?>? eventId,
     Value<String?>? repaysTransactionId,
     Value<int>? rowid,
   }) {
@@ -10688,6 +11528,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       isToReview: isToReview ?? this.isToReview,
       isByCard: isByCard ?? this.isByCard,
       expiresOn: expiresOn ?? this.expiresOn,
+      eventId: eventId ?? this.eventId,
       repaysTransactionId: repaysTransactionId ?? this.repaysTransactionId,
       rowid: rowid ?? this.rowid,
     );
@@ -10836,6 +11677,9 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
         $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn.value),
       );
     }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
     if (repaysTransactionId.present) {
       map['repays_transaction_id'] = Variable<String>(
         repaysTransactionId.value,
@@ -10888,6 +11732,7 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('isToReview: $isToReview, ')
           ..write('isByCard: $isByCard, ')
           ..write('expiresOn: $expiresOn, ')
+          ..write('eventId: $eventId, ')
           ..write('repaysTransactionId: $repaysTransactionId, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -34216,6 +35061,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
   late final $PayeeAliasTableTable payeeAliasTable = $PayeeAliasTableTable(
     this,
   );
+  late final $EventTableTable eventTable = $EventTableTable(this);
   late final $TransactionTableTable transactionTable = $TransactionTableTable(
     this,
   );
@@ -34337,6 +35183,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'transaction_repays',
     'CREATE INDEX transaction_repays ON "transaction" (repays_transaction_id) WHERE repays_transaction_id IS NOT NULL',
   );
+  late final Index transactionEvent = Index(
+    'transaction_event',
+    'CREATE INDEX transaction_event ON "transaction" (event_id) WHERE event_id IS NOT NULL',
+  );
   late final Index splitTransaction = Index(
     'split_transaction',
     'CREATE INDEX split_transaction ON transaction_split (transaction_id)',
@@ -34421,6 +35271,10 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     'loan_change_person',
     'CREATE INDEX loan_change_person ON loan_change (household_id, person_id, currency)',
   );
+  late final Index eventFirstDay = Index(
+    'event_first_day',
+    'CREATE INDEX event_first_day ON event (household_id, first_day)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -34438,6 +35292,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     categoryTable,
     payeeTable,
     payeeAliasTable,
+    eventTable,
     transactionTable,
     personTable,
     transactionSplitTable,
@@ -34483,6 +35338,7 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     transactionFeeOf,
     transactionRestOf,
     transactionRepays,
+    transactionEvent,
     splitTransaction,
     splitCategory,
     splitPerson,
@@ -34504,5 +35360,6 @@ abstract class _$StoreDatabase extends GeneratedDatabase {
     receiptLineOrder,
     paymentNameKey,
     loanChangePerson,
+    eventFirstDay,
   ];
 }

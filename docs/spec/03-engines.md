@@ -287,7 +287,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      the account and the payee of one: the series would lose its payment; none that another account pays in part (`LED-014`), and none that takes off money that nobody used in time (`LED-015`). The transfer keeps the note and the tags of the row that was there; the splits and the payees of the two are put aside. Two rows that are both in the
      ledger already are proposed the same way, in "to confirm", when neither is history. A no is kept in
      `DeclinedTransfer`; so is a line that the user keeps as an entry of its own beside the row it was proposed with. The
-     user can make such a transfer two entries again: each gets back what was put aside.
+     user can make such a transfer two entries again: each gets back what was put aside. When it was turned round
+     meanwhile, the expense of before is money that came in: it is for no one and in no event, and
+     the undo of that gives both back.
   9. A receipt (`CAP-007` acceptance 6) is looked for in all the accounts, for it seldom says which one paid: a purchase
      of the same amount, in the currency of the account or in the one the shop charged, dated from 1 day before the
      receipt to 3 days after. Those whose payee or bank text names the shop of the receipt come first, then those of all
@@ -834,6 +836,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   3. Weekly variable spending of a pocket: the last 8 complete weeks. Typical = median; low = the 2nd smallest;
      high = the 2nd largest. With 4 to 7 weeks: typical = median, low = smallest, high = largest. Weeks count from the
      first entry of the ledger, those without a purchase too. A week in which more came back than was spent is zero.
+     A week is none of them when more than half of its purchases, fees not counted, are in an event that is out of what is usual (`LED-021`), while the switch of
+     rule 8 is on: an earlier one takes its place, up to 26 weeks back.
   4. Enough data: at least 4 complete weeks **and** at least 20 variable transactions for a pocket's weekly
      figure; at least 3 complete periods for a category; at least 6 earlier occurrences for a payee.
   5. Every output carries the count it was computed from, so the interface can say "based on 8 weeks".
@@ -849,6 +853,7 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
   2. Earlier amounts 12, 13, 12, 14, 13, 13 for one payee, then 58 → median 13, MAD 0,5 → 58 is unusual.
   3. Three complete weeks → "not enough data, 3 of 4 weeks".
   4. Earlier amounts 10, 10, 10, 10, 10, 10, then 12 → MAD 0; 12 differs by 20 % → not unusual; 16 would be.
+  5. Ten weeks of 200,00 each, all that was bought in the last three of them in an event out of what is usual → typical 200,00, based on 7 weeks.
 - **Source:** research 08 §B.2 and §B.5. The floors are defaults, listed in [07-delivery.md](07-delivery.md)
 
 ### ENG-017 — Fact registry
@@ -1460,7 +1465,7 @@ them uses a model, a network request or a paid service.
   1. Columns, in this order: `date`, `account`, `account_currency`, `type`, `amount`, `currency`,
      `original_amount`, `original_currency`, `payee`, `category`, `subcategory`, `note`, `tags`,
      `transfer_account`, `transfer_amount`, `transfer_currency`, `transfer_date`, `status`, `transaction_id`,
-     `split_index`, `paid_for`. The header names are the same in every interface language. `status` is empty for a transfer:
+     `split_index`, `paid_for`, `event`. The header names are the same in every interface language. `status` is empty for a transfer:
      each of its two sides has its own.
   2. `type` is `expense`, `income`, `transfer`, `opening`, `loan_given` or `loan_received`. The last two are of `LED-020`, with the person in `paid_for` and no
      category: what was lent or given back, and what was borrowed or came back. A transfer is one row: `account` is where the money
@@ -1993,7 +1998,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      owed last or since what is owed changed sides, is without a pair. Both say it, with the day of the other. Two that fit are not certain: no pair. A pair changes no sum.
   6. What was settled pays back nothing: it is in no pair.
   7. A loan may have been a gift when it was lent, today or before, since nothing was owed last, is without a pair, and is no more than what was owed
-     after each line from its own to the last: less was still out at a time when it is more, so a part of it came back. Several may be one together when the same is
+     after each line from its own to the last: less was still out at a time when it is more, so a part of it came back or was owed the other way. Several may be one together when the same is
      true of all of them at once. None may be, and nothing can be settled, while a line with a day to come is written.
 - **Test vectors:**
   1. Given 200,00 on 3 January; received 200,00 on 12 March → owed 0,00, settled on 12 March, one pair.
@@ -2011,3 +2016,38 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   13. Given 50,00 in January; received 80,00 in February; given 100,00 in March → owed 70,00, and none may have been a gift: part of what was given in March
       paid a debt. Received 50,00 in April → owed 20,00, no pair.
 - **Source:** DCN-041
+
+### ENG-042 — What an event cost
+- **Phase:** MVP-1
+- **Basis:** rate of the day
+- **Data:** `Event`, `Transaction`, `TransactionSplit`, `FxRate`
+- **Inputs:** the event; its expenses and their fees, with what came back for each (`LED-011`); the stored rates; `today`.
+- **Outputs:** what was spent and what is to come, by category; what was paid in each currency; what is left, and for each day; the rates used and the entries that are left out.
+- **Rules:**
+  1. What an expense cost in the currency of the event: what its account paid when that is the currency of the account; otherwise its price when it was typed in that
+     currency; otherwise what its account paid, converted at the reference rate of its own day (`ENG-002`). The total then says "about", and the rate: one for a currency
+     when all its expenses used the same, otherwise "at the rate of each day". It says "about" as well while an amount it rests on is an estimate (`CUR-003`).
+  2. What came back is taken off as in `LED-011`. An expense costs never less than zero, and what came back beyond it is no part of the event.
+  3. An expense to which rule 1 gives no worth is left out of the total, and the event says how many: no rate is known for its day, or its account waits for
+     one and its price is not in the currency of the event. Money that came back and has
+     no known worth is not taken off, and the event says so as well.
+  4. Spent is what is dated today or before. What is dated later is to come, and said apart.
+  5. Left is the planned amount less what was spent and what is to come. Below zero it is not "left": the event says by how much it is above what was planned.
+  6. For each day: what is left divided by the days from today, or from the first day when that is later, to the last day, both counted, rounded down to the smallest unit of the
+     currency. None after the last day, or when nothing is left.
+  7. The categories add up to what was spent: each expense is rounded once, and its parts share it (largest remainder). The largest comes first, then by name.
+  8. What was paid in each currency is the price as it was typed, less what came back in proportion, without a conversion. It is said when any of it is in another currency than the event.
+- **Test vectors:**
+  1. An event in euro, 900,00 planned, 19 December to 3 January; today 22 December; 320,40 EUR, and 400,000 TND paid by an account in dinar at 1 EUR = 3,3353 TND → spent
+     440,33; left 459,67; 35,35 for each of 13 days; paid 320,40 EUR and 400,000 TND.
+  2. 66,706 TND typed and paid by an account in euro for 20,15 EUR → 20,15 in an event in euro, without a conversion; 66,706 in an event in dinar.
+  3. 100,00, of which 30,00 came back → 70,00. 120,00 came back → 0,00.
+  4. 1 284,60 spent of 1 200,00 planned → 84,60 above; nothing for each day.
+  5. 300,00 planned, 1 to 10 June; today 20 May; 60,00 paid on 15 May, 40,00 dated 5 June → spent 60,00, to come 40,00, left 200,00, 20,00 for each of 10 days.
+  6. 10,00 in dinar without a rate, and 5,00 EUR → spent 5,00, one left out.
+  7. One expense of 100,000 TND divided 33,333, 33,333 and 33,334, worth 29,98 EUR → the three categories add up to 29,98.
+  8. A fee of 1,20 taken for an expense of 40,00 of the event → spent 41,20.
+  9. No expense → spent 0,00; with 300,00 planned over 10 days that begin today, 30,00 for each.
+  10. 66,706 TND typed on an account in euro that waits for the rate → 66,706 in an event in dinar; left out of one in euro.
+  11. 20,15 EUR that an account in euro is thought to have paid for 66,706 TND, before the bank says it → "about 20,15" in an event in euro.
+- **Source:** DCN-042

@@ -38,6 +38,7 @@ final class MonthEntry {
     this.isKnown = true,
     this.isEstimated = false,
     this.isOccasional = false,
+    this.isOfEvent = false,
     this.original,
     this.repaid,
     this.backOn = const [],
@@ -52,8 +53,12 @@ final class MonthEntry {
   final bool isKnown;
   final bool isEstimated;
 
-  /// The user called this expense occasional (`LED-013`).
+  /// The user called this expense occasional (`LED-013`), or the event that it
+  /// is in.
   final bool isOccasional;
+
+  /// It is in an event that is out of what is usual (`LED-021`).
+  final bool? isOfEvent;
 
   /// All of it in the currency of the price, when that is another one.
   final Money? original;
@@ -97,6 +102,7 @@ final class MonthEntry {
       isKnown: isKnown,
       isEstimated: isEstimated,
       isOccasional: isOccasional,
+      isOfEvent: isOfEvent,
       repaid: back == null
           ? null
           : (

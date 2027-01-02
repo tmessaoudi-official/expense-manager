@@ -298,6 +298,7 @@ Index: `(household_id, pattern)`.
 | `repays_transaction_id` | TEXT | yes | References `Transaction.id`. On money that came in: the purchase it repays, in whole or in part. It counts only while both are there, this one is money that came in and that one money that left. Several rows may name one purchase |
 | `is_occasional` | INTEGER | no | 1 = the user calls this expense occasional (`LED-013`). Only on money that left, and never on a leg of a transfer |
 | `is_to_review` | INTEGER | no | 1 = the user wants to come back to this entry (`LED-017`). Both legs of a transfer have the same |
+| `event_id` | TEXT | yes | References `Event.id` (`LED-021`). Only on an expense, never on a fee, a transfer written as one, or a loan. It stays when the event is deleted, or when the expense becomes a leg (`ENG-006` rule 8), and counts only while the event is there and the row is no leg |
 | `is_by_card` | INTEGER | yes | Whether it was paid with the card of its account, as the user said (`LED-018`): 1 or 0. Null = not said. Only on a purchase. An entry moved to another account, and a copy, lose it |
 | `expires_on` | TEXT | yes | On money that arrived: its last day of use (`LED-015`). On money that left: the last day of what it takes off, that has passed (`ENG-034`) |
 
@@ -305,9 +306,10 @@ Constraints: `fx_status = 'none'` exactly when `original_currency` is null; a ro
 and `fee_of_id`; one with `rest_of_id` has `transfer_peer_id`.
 Indexes: `(account_id, date)`, `(household_id, date)`, `(payee_id, date)`, `(import_hash)`,
 `(account_id, external_ref)`, `(transfer_peer_id)`, `(status)`, `(is_history, date)`, `(fee_of_id)`,
-`(repays_transaction_id)`, `(rest_of_id)`.
+`(repays_transaction_id)`, `(rest_of_id)`, `(event_id)`.
 
-The indexes on `external_ref`, `fee_of_id`, `repays_transaction_id` and `rest_of_id` hold only the rows that have one.
+The indexes on `external_ref`, `fee_of_id`, `repays_transaction_id`, `rest_of_id` and `event_id` hold only the rows that
+have one.
 
 ### Entity: TransactionSplit
 
@@ -354,6 +356,23 @@ The index on `person_id` holds only the rows that have one.
 | `reason` | TEXT | no | `start` or `settled`. Owed before the app, or brought to zero |
 
 Index: `(household_id, person_id, currency)`.
+
+### Entity: Event
+
+*Phase: MVP-1 · Synced: yes · A trip, a party, a move: expenses that belong together (`LED-021`).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | Two events may have the same: a feast comes back each year |
+| `kind` | TEXT | no | `trip`, `party`, `move` or `other` |
+| `first_day` | TEXT | no | |
+| `last_day` | TEXT | no | The first one or later |
+| `currency` | TEXT(3) | no | References `Currency.code`. That of its total |
+| `planned_minor` | INTEGER | yes | Above zero. Null when nothing was planned |
+| `is_out_of_usual` | INTEGER | no | 1 = its expenses are occasional (`LED-013`) |
+| `is_proposed` | INTEGER | no | 1 = it is proposed for the new expenses of its dates |
+
+Index: `(household_id, first_day)`.
 
 ### Entity: Tag
 

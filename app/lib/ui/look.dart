@@ -90,6 +90,24 @@ class LookBadge extends StatelessWidget {
   final double size;
 
   @override
+  Widget build(BuildContext context) =>
+      IconBadge(icon: icon.icon, colour: colour, size: size);
+}
+
+/// The same, with a picture that no category has.
+class IconBadge extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.colour,
+    this.size = 40,
+    super.key,
+  });
+
+  final IconData icon;
+  final LookColour colour;
+  final double size;
+
+  @override
   Widget build(BuildContext context) {
     final color = colour.on(Theme.of(context).brightness);
     return ExcludeSemantics(
@@ -100,7 +118,7 @@ class LookBadge extends StatelessWidget {
           color: color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(size * 0.3),
         ),
-        child: Icon(icon.icon, size: size * 0.55, color: color),
+        child: Icon(icon, size: size * 0.55, color: color),
       ),
     );
   }

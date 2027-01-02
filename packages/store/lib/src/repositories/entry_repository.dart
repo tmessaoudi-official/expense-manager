@@ -265,6 +265,7 @@ final class EntryRepository {
     _db.payeeTable,
     _db.conversionTable,
     _db.fxRateTable,
+    _db.eventTable,
   };
 
   /// The transfers between two currencies and the purchases in another one,
@@ -554,6 +555,15 @@ final class EntryRepository {
         row.id: row.name,
     };
     final moved = people.isEmpty ? null : await _db.transferCategory();
+    final events = {
+      for (final row in await _in(
+        {for (final row in rows) ?row.eventId}.toList(),
+        (some) => (_db.select(
+          _db.eventTable,
+        )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
+      ))
+        row.id: (id: row.id, name: row.name, isOutOfUsual: row.isOutOfUsual),
+    };
     final tags = await _tagsOf(ids);
     final fees = await _feesOf([...ids, ...peers.keys]);
     final conversions = {
@@ -595,6 +605,7 @@ final class EntryRepository {
             fees[row.id] ?? const [],
             rates[row.referenceRateId],
             covers[row.id],
+            events[row.eventId],
             isLoan: switch (splits[row.id]) {
               [final only] => only.personId != null && only.categoryId == moved,
               _ => false,
@@ -695,7 +706,8 @@ final class EntryRepository {
     Map<String, Set<String>> tags,
     List<Fee> fees,
     FxRate? reference,
-    (TransactionRow, TransactionRow)? cover, {
+    (TransactionRow, TransactionRow)? cover,
+    InEvent? event, {
     required bool isLoan,
   }) {
     final currency = Currency.of(row.currency);
@@ -744,6 +756,7 @@ final class EntryRepository {
       country: row.jurisdictionOverride,
       isExpectedBack: row.isReimbursable,
       isOccasional: row.isOccasional,
+      event: event,
       isToReview: row.isToReview,
       isByCard: row.isByCard,
       isLoan: isLoan,
@@ -807,6 +820,9 @@ final class _Writer {
   late final Map<String, String> _payees;
   late final Map<String, String> _tags;
   late final Map<String, String> _people;
+
+  /// The events that are there.
+  late final Set<String> _events;
 
   // New rows are sent together at the end: one trip to the database instead of
   // one for each row.
@@ -880,6 +896,9 @@ final class _Writer {
     final tags = _db.select(_db.tagTable)
       ..where((row) => row.deletedAt.isNull());
     _tags = {for (final row in await tags.get()) foldName(row.name): row.id};
+    final events = _db.select(_db.eventTable)
+      ..where((row) => row.deletedAt.isNull());
+    _events = {for (final row in await events.get()) row.id};
     final people = _db.select(_db.personTable)
       ..where((row) => row.deletedAt.isNull());
     _people = {
@@ -931,6 +950,7 @@ final class _Writer {
       referenceRateId: Value(yardstick),
       isReimbursable: Value(entry.isExpectedBack && isPurchase),
       isOccasional: Value(entry.isOccasional && isPurchase),
+      eventId: Value(isPurchase ? entry.event?.id : null),
       isByCard: Value(isPurchase ? entry.isByCard : null),
       expiresOn: Value(entry.expiresOn),
     );
@@ -941,9 +961,18 @@ final class _Writer {
       final before = await _existing(id, isTransfer: false);
       final isAlone = before.transferPeerId != null;
       if (isAlone) await _forgetConversions(id);
+      // The user saw no event, for it was deleted: the undo of that brings back
+      // its expenses too, and those that were changed meanwhile.
+      final isGone =
+          before.eventId != null && !_events.contains(before.eventId);
       await _update(
         before,
-        isAlone ? values.copyWith(transferPeerId: const Value(null)) : values,
+        values.copyWith(
+          transferPeerId: isAlone ? const Value(null) : const Value.absent(),
+          eventId: isPurchase && entry.event == null && isGone
+              ? const Value.absent()
+              : values.eventId,
+        ),
       );
     }
     await _writeSplits(

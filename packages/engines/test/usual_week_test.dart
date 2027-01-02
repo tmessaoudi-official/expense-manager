@@ -16,6 +16,7 @@ List<FreeSpend> _weeks(List<int> totals) => [
         day: _monday.addDays(7 * (at - totals.length) + days),
         amount: euros(total * 100 ~/ 4 * (part == 0 ? 2 : 1)),
         isOccasional: false,
+        isOfEvent: false,
       ),
 ];
 
@@ -49,6 +50,70 @@ void main() {
     final week = _week(_weeks([100, 100, 100]), since: _monday.addDays(-7 * 3));
     expect(week, isA<Learning>());
     expect((week.weeks, week.purchases), (3, 9));
+  });
+
+  test('eng_016_v_5', () {
+    // Ten weeks of 200, the last three of them on a trip.
+    final all = _weeks(List.filled(10, 200));
+    final trip = _monday.addDays(-21);
+    final away = [
+      for (final one in all)
+        (
+          id: one.id,
+          day: one.day,
+          amount: one.amount,
+          isOccasional: one.day >= trip,
+          isOfEvent: one.day >= trip,
+        ),
+    ];
+    final since = _monday.addDays(-70);
+    final week = _week(away, since: since) as UsualWeek;
+    expect(
+      (week.weeks, week.typical, week.low),
+      (7, euros(20000), euros(20000)),
+    );
+    expect(week.occasional, euros(60000));
+    final counted = _week(away, since: since, isWithoutOccasional: false);
+    expect((counted.weeks, counted.purchases), (8, 24));
+  });
+
+  test('a week of an event leaves its place only when most of it is', () {
+    List<FreeSpend> at(int purchases) => [
+      for (final (index, one) in _weeks(List.filled(9, 200)).indexed)
+        (
+          id: one.id,
+          day: one.day,
+          amount: one.amount,
+          // The week before the last one.
+          isOccasional: index >= 21 && index < 21 + purchases,
+          isOfEvent: index >= 21 && index < 21 + purchases,
+        ),
+    ];
+    final since = _monday.addDays(-63);
+    final one = _week(at(1), since: since);
+    // The one before takes no place: 23 purchases, and 100 is said to be out.
+    expect((one.weeks, one.purchases), (8, 23));
+    expect(one.occasional, euros(10000));
+    final two = _week(at(2), since: since);
+    // That of nine weeks ago is looked at instead, and the rest is still said.
+    expect((two.weeks, two.purchases), (8, 24));
+    expect(two.occasional, euros(15000));
+  });
+
+  test('no week is looked for more than half a year back', () {
+    final away = [
+      for (final one in _weeks(List.filled(30, 200)))
+        (
+          id: one.id,
+          day: one.day,
+          amount: one.amount,
+          isOccasional: one.day >= _monday.addDays(-7 * 23),
+          isOfEvent: one.day >= _monday.addDays(-7 * 23),
+        ),
+    ];
+    final week = _week(away, since: _monday.addDays(-7 * 30));
+    expect(week, isA<Learning>());
+    expect(week.weeks, 3);
   });
 
   test('from four weeks on, the edges are the least and the most', () {
@@ -102,6 +167,7 @@ void main() {
           day: Day(2026, 3, 1),
           amount: euros(100),
           isOccasional: false,
+          isOfEvent: false,
         ),
     ];
     expect(_week(sunday).purchases, 20);
@@ -120,6 +186,7 @@ void main() {
           day: _monday.addDays(-7 * at),
           amount: euros(-5000),
           isOccasional: false,
+          isOfEvent: false,
         ),
     ]) as UsualWeek;
     expect(week.low, euros(0));
@@ -134,6 +201,7 @@ void main() {
           day: _monday.addDays(days),
           amount: euros(90000),
           isOccasional: true,
+          isOfEvent: false,
         ),
     ];
     final without = _week(variable) as UsualWeek;

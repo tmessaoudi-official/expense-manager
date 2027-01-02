@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
+import 'package:expense_manager/ledger/events.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
 
@@ -1378,19 +1379,31 @@ void main() {
           payee: 'Marché',
         ),
       );
-      ({bool mark, bool card}) said(EntryForm form) => form.onlySaid;
-      const none = (mark: false, card: false);
+      ({bool mark, bool card, bool event}) said(EntryForm form) =>
+          form.onlySaid;
+      const none = (mark: false, card: false, event: false);
+      const trip = (id: 'v', name: 'Djerba', isOutOfUsual: true);
       final marked = saved.copyWith(isToReview: true);
       expect(said(saved), none);
-      expect(said(marked), (mark: true, card: false));
+      expect(said(marked), (mark: true, card: false, event: false));
       expect(said(saved.copyWith(isByCard: () => false)), (
         mark: false,
         card: true,
+        event: false,
       ));
       expect(said(marked.copyWith(isByCard: () => true)), (
         mark: true,
         card: true,
+        event: false,
       ));
+      final inTrip = marked.copyWith(event: () => trip, isEventSaid: true);
+      expect(said(inTrip), (mark: true, card: false, event: true));
+      expect(said(inTrip.copyWith(event: () => null)), (
+        mark: true,
+        card: false,
+        event: false,
+      ), reason: 'put in, then taken out again');
+      expect(said(inTrip.copyWith(note: 'x')), none);
       // Anything else is a change to agree to.
       expect(said(marked.copyWith(note: 'x')), none);
       expect(said(marked.copyWith(amount: typed(1))), none);
@@ -1407,6 +1420,97 @@ void main() {
       );
       // A new one is written whole.
       expect(said(bought.copyWith(isToReview: true)), none);
+    });
+  });
+
+  group('of an event (LED-021)', () {
+    EntryForm drafted(EntryForm form) =>
+        EntryForm.read(form.toDraft(today: today), today: today)!;
+    const trip = (id: 'v', name: 'Djerba', isOutOfUsual: true);
+    const move = (id: 'd', name: 'Déménagement', isOutOfUsual: false);
+    Event event(InEvent of, Day first, Day last) => Event(
+      id: of.id,
+      writtenAt: now,
+      facts: (
+        name: of.name,
+        kind: .trip,
+        first: first,
+        last: last,
+        currency: eur,
+        planned: null,
+        isOutOfUsual: of.isOutOfUsual,
+        isProposed: true,
+      ),
+    );
+    final events = [
+      event(trip, today, today.addDays(5)),
+      event(move, today.addDays(-9), today.addDays(-8)),
+    ];
+    final bought = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(1450),
+      accountId: 'courant',
+    );
+
+    test('is saved, and only for an expense', () {
+      final form = bought.copyWith(event: () => trip, isEventSaid: true);
+      final spent = entryOf(form) as Payment;
+      expect(spent.event, trip);
+      expect(EntryForm.of(spent).event, trip);
+      final turned = form.withKind(
+        EntryKind.income,
+        incomeCategories: const {},
+        account: accounts['courant']!,
+      );
+      expect((entryOf(turned) as Payment).event, isNull);
+      // That of its own day is for a copy.
+      final copy = EntryForm.of(spent).duplicate();
+      expect((copy.event, copy.isEventSaid), (null, false));
+    });
+
+    test('is drafted once it was chosen, and told again with its name', () {
+      // A proposal is made again when the draft is back.
+      final proposed = drafted(bought.copyWith(event: () => trip));
+      expect((proposed.event, proposed.isEventSaid), (null, false));
+      final chosen = drafted(
+        bought.copyWith(event: () => trip, isEventSaid: true),
+      );
+      expect(withEventOf(chosen, events: events, proposed: null).event, trip);
+      // A no is worth keeping, even alone.
+      const empty = EntryForm(kind: EntryKind.expense);
+      final no = empty.copyWith(isEventSaid: true);
+      expect(no.isEmpty, isFalse);
+      expect(
+        withEventOf(drafted(no), events: events, proposed: trip).event,
+        isNull,
+      );
+    });
+
+    test('is the proposed one until the user chose', () {
+      EntryForm said(EntryForm form, [InEvent? proposed = trip]) =>
+          withEventOf(form, events: events, proposed: proposed);
+      expect(said(bought).event, trip);
+      expect(said(said(bought), null).event, isNull);
+      final chosen = bought.copyWith(event: () => move, isEventSaid: true);
+      expect(said(chosen).event, move);
+      // One that was deleted since was not chosen.
+      expect(
+        withEventOf(chosen, events: events.sublist(0, 1), proposed: trip),
+        isA<EntryForm>()
+            .having((form) => form.event, 'event', trip)
+            .having((form) => form.isEventSaid, 'is said', isFalse),
+      );
+      // Nothing is proposed for an entry that is there.
+      final saved = EntryForm.of(
+        Payment(
+          id: 'e',
+          accountId: 'courant',
+          day: today,
+          amount: Money(-1450, eur),
+          splits: [Split(amount: Money(-1450, eur))],
+        ),
+      );
+      expect(said(saved).event, isNull);
     });
   });
 

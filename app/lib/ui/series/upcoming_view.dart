@@ -3,6 +3,7 @@ import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/reminders/reminders.dart';
+import 'package:expense_manager/ui/events/events_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -42,24 +43,22 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
     final read = ref.watch(seriesProvider);
     final all = read.value;
     if (all == null || all.isEmpty) {
-      return Column(
+      return ListView(
         children: [
           ...widget.above,
-          Expanded(
-            child: read.hasError
-                ? Message(sentence: texts.notRead)
-                : all == null
-                ? const SizedBox.shrink()
-                : Message(
-                    sentence: texts.planEmpty,
-                    actions: [
-                      FilledButton(
-                        onPressed: () => openSeriesForm(context),
-                        child: Text(texts.seriesAdd),
-                      ),
-                    ],
-                  ),
-          ),
+          const EventsTile(),
+          if (read.hasError)
+            Message(sentence: texts.notRead)
+          else if (all != null)
+            Message(
+              sentence: texts.planEmpty,
+              actions: [
+                FilledButton(
+                  onPressed: () => openSeriesForm(context),
+                  child: Text(texts.seriesAdd),
+                ),
+              ],
+            ),
         ],
       );
     }
@@ -74,6 +73,7 @@ class _UpcomingViewState extends ConsumerState<UpcomingView> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         ...widget.above,
+        const EventsTile(),
         if (!(ref.watch(remindersAllowedProvider).value?.toShow ?? true) &&
             (ref.watch(comingRemindersProvider).value ?? const []).isNotEmpty)
           LedgerTile(

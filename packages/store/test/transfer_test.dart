@@ -659,6 +659,68 @@ void main() {
       expect(await _pairs(), isEmpty);
     });
 
+    test('turned round, what was paid for someone is for nobody', () async {
+      out = await _save(
+        _entry(
+          20,
+          -20000,
+          splits: [
+            Split(
+              amount: _money(-15000),
+              categoryId: _categories.first,
+              person: 'Amina',
+            ),
+            Split(amount: _money(-5000), person: 'Sami'),
+          ],
+        ),
+      );
+      came = await _save(_entry(21, 20000));
+      await join();
+      Future<void> turn(String from, String to) => _save(
+        Transfer(
+          id: out,
+          fromId: from,
+          toId: to,
+          day: _day(20),
+          sent: _money(20000),
+          received: _money(20000),
+        ),
+      );
+      Future<List<String?>> names(String id) async => [
+        for (final part in ((await _store.entries.read(id))! as Payment).splits)
+          part.person,
+      ];
+      await turn(_other, _bank);
+      await turn(_bank, _other);
+      final apart = (await _store.transfers.part(out, _change()))!;
+      expect(await names(out), ['Amina', 'Sami']);
+
+      expect(await _store.transfers.joinAgain(apart, _change()), isTrue);
+      await turn(_other, _bank);
+      final again = (await _store.transfers.part(came, _change()))!;
+      final back = (await _store.entries.read(out))! as Payment;
+      expect(back.amount, _money(20000));
+      expect(await names(out), [null, null]);
+      final month = await _store.months
+          .watch(
+            first: const Month(2026, 12),
+            last: const Month(2026, 12),
+            until: today,
+          )
+          .first;
+      expect([
+        for (final one in paidFor(month.results.values.single, const {}, _eur))
+          if (one.personId != null) one.paid,
+      ], isEmpty);
+
+      // The undo gives the names back to the transfer, which keeps them for
+      // the day it is turned round once more.
+      expect(await _store.transfers.joinAgain(again, _change()), isTrue);
+      await turn(_bank, _other);
+      await _store.transfers.part(out, _change());
+      expect(await names(out), ['Amina', 'Sami']);
+    });
+
     test('goes away with the file that brought one of the two', () async {
       final line = StatementLine(
         line: 1,

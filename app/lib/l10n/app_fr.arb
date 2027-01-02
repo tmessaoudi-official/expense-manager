@@ -10957,5 +10957,371 @@
   "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux. Décochez-en au moins un.",
   "@loanGiftMany": {
     "description": "When the loans that are ticked cannot all be gifts."
+  },
+  "eventsTitle": "Événements",
+  "@eventsTitle": {
+    "description": "Title of the page with trips, parties and moves, and of the filter by one of them"
+  },
+  "eventsOpenHelp": "Un voyage, une fête, un déménagement\u00a0: ce que chacun coûte",
+  "@eventsOpenHelp": {
+    "description": "Under the way to the page of the events"
+  },
+  "eventsEmpty": "Aucun événement",
+  "@eventsEmpty": {
+    "description": "The page of the events when there is none"
+  },
+  "eventsHelp": "Un événement réunit les dépenses d’un voyage, d’une fête ou d’un déménagement, et dit ce qu’il a coûté. Il est proposé pour les nouvelles dépenses de ses dates.",
+  "@eventsHelp": {
+    "description": "What an event is for, when there is none"
+  },
+  "eventsNow": "En cours",
+  "@eventsNow": {
+    "description": "Title above the events that go on today"
+  },
+  "eventsAhead": "À venir",
+  "@eventsAhead": {
+    "description": "Title above the events that start later"
+  },
+  "eventsOver": "Terminés",
+  "@eventsOver": {
+    "description": "Title above the events that ended"
+  },
+  "eventNew": "Nouvel événement",
+  "@eventNew": {
+    "description": "Button that opens the form of a new event, and its title"
+  },
+  "eventChange": "Modifier l’événement",
+  "@eventChange": {
+    "description": "Button that opens the form of an event, and its title"
+  },
+  "eventDelete": "Supprimer l’événement",
+  "@eventDelete": {
+    "description": "Button that deletes an event"
+  },
+  "eventDeleted": "Événement supprimé. Ses dépenses restent.",
+  "@eventDeleted": {
+    "description": "Said after an event was deleted, with a way to undo it"
+  },
+  "eventSaved": "Événement enregistré",
+  "@eventSaved": {
+    "description": "Said after an event was written or changed, with a way to undo it"
+  },
+  "eventGone": "Cet événement n’est plus là",
+  "@eventGone": {
+    "description": "The page of an event that was deleted meanwhile"
+  },
+  "eventTrip": "Voyage",
+  "@eventTrip": {
+    "description": "A kind of event"
+  },
+  "eventParty": "Fête",
+  "@eventParty": {
+    "description": "A kind of event: a wedding, a birthday"
+  },
+  "eventMove": "Déménagement",
+  "@eventMove": {
+    "description": "A kind of event: moving house"
+  },
+  "eventOther": "Autre",
+  "@eventOther": {
+    "description": "A kind of event: none of the others"
+  },
+  "eventName": "Nom",
+  "@eventName": {
+    "description": "Label of the field with the name of an event"
+  },
+  "gapEventName": "Donnez un nom à l’événement",
+  "@gapEventName": {
+    "description": "On the button that saves an event, while its name is missing"
+  },
+  "eventFirst": "Premier jour",
+  "@eventFirst": {
+    "description": "The day an event starts"
+  },
+  "gapEventFirst": "Choisissez le premier jour",
+  "@gapEventFirst": {
+    "description": "On the button that saves an event, while its first day is missing"
+  },
+  "eventLast": "Dernier jour",
+  "@eventLast": {
+    "description": "The day an event ends"
+  },
+  "gapEventLast": "Choisissez le dernier jour",
+  "@gapEventLast": {
+    "description": "On the button that saves an event, while its last day is missing"
+  },
+  "eventCurrency": "Devise du total",
+  "@eventCurrency": {
+    "description": "The currency the cost of an event is told in"
+  },
+  "eventPlanned": "Montant prévu",
+  "@eventPlanned": {
+    "description": "What the user means to spend on an event"
+  },
+  "eventPlannedNone": "Aucun",
+  "@eventPlannedNone": {
+    "description": "No planned amount"
+  },
+  "eventPlannedHelp": "Il est facultatif. Il n’est pas mis de côté\u00a0: ce que vous pouvez dépenser n’en tient pas compte.",
+  "@eventPlannedHelp": {
+    "description": "Under the planned amount of an event"
+  },
+  "eventPropose": "Le proposer pour les dépenses de ses dates",
+  "@eventPropose": {
+    "description": "Switch in the form of an event"
+  },
+  "eventProposeHelp": "À couper pour une fête ou un déménagement où les courses de tous les jours continuent.",
+  "@eventProposeHelp": {
+    "description": "Under the switch that proposes an event for new expenses"
+  },
+  "eventDay": "Jour {day} sur {days}",
+  "@eventDay": {
+    "description": "How far an event is",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "example": "4"
+      },
+      "days": {
+        "type": "int",
+        "example": "16"
+      }
+    }
+  },
+  "eventOf": "sur {planned} prévus",
+  "@eventOf": {
+    "description": "After what an event cost: what was planned",
+    "placeholders": {
+      "planned": {
+        "type": "String",
+        "example": "900,00 €"
+      }
+    }
+  },
+  "eventSpent": "Dépensé",
+  "@eventSpent": {
+    "description": "Above what an event cost so far"
+  },
+  "eventSpentAbout": "Dépensé, environ",
+  "@eventSpentAbout": {
+    "description": "Above what an event cost so far, when a rate of it is a guess"
+  },
+  "eventAbove": "{amount} de plus que prévu",
+  "@eventAbove": {
+    "description": "An event cost more than what was planned",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "54,00 €"
+      }
+    }
+  },
+  "eventLeftPerDay": "{days, plural, =1{Reste {left} pour le dernier jour} other{Reste {left}, soit {perDay} par jour pendant {days} jours}}",
+  "@eventLeftPerDay": {
+    "description": "What is left of the planned amount of an event, and for each of its days that are left, today included",
+    "placeholders": {
+      "left": {
+        "type": "String",
+        "example": "565,60 €"
+      },
+      "perDay": {
+        "type": "String",
+        "example": "35,35 €"
+      },
+      "days": {
+        "type": "int",
+        "example": "16"
+      }
+    }
+  },
+  "eventComing": "À venir\u00a0: {amount}",
+  "@eventComing": {
+    "description": "Expenses of an event that are dated later than today",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "120,00 €"
+      }
+    }
+  },
+  "tickAll": "Tout cocher",
+  "@tickAll": {
+    "description": "Button that ticks every line of a list"
+  },
+  "untickAll": "Tout décocher",
+  "@untickAll": {
+    "description": "Button that takes every tick of a list away"
+  },
+  "eventPaid": "Payé en",
+  "@eventPaid": {
+    "description": "Title above what was paid in each currency during an event"
+  },
+  "eventRate": "à {rate}",
+  "@eventRate": {
+    "description": "The rate that a part of the cost of an event rests on",
+    "placeholders": {
+      "rate": {
+        "type": "String",
+        "example": "1 € = 3,3353 DT"
+      }
+    }
+  },
+  "eventRates": "à plusieurs taux",
+  "@eventRates": {
+    "description": "The cost of an event rests on more than one rate"
+  },
+  "eventWhere": "Où c’est parti",
+  "@eventWhere": {
+    "description": "Title above the categories of what an event cost"
+  },
+  "eventExpenses": "Ses dépenses",
+  "@eventExpenses": {
+    "description": "Title above the expenses of an event; the list says how many"
+  },
+  "eventNoExpense": "Aucune dépense dans cet événement",
+  "@eventNoExpense": {
+    "description": "The list of the expenses of an event when it has none"
+  },
+  "eventOutOfUsual": "Laisser hors des dépenses habituelles",
+  "@eventOutOfUsual": {
+    "description": "Switch on the page of an event"
+  },
+  "eventOutOfUsualHelp": "Ses dépenses comptent à part, sans que leur marque change.",
+  "@eventOutOfUsualHelp": {
+    "description": "Under the switch that leaves an event out of what is usual"
+  },
+  "eventAgain": "Refaire un événement semblable",
+  "@eventAgain": {
+    "description": "Button that opens a new event filled like this one, without dates"
+  },
+  "eventLeftOut": "{count, plural, =1{1 dépense de ces dates n’est dans aucun événement} other{{count} dépenses de ces dates ne sont dans aucun événement}}",
+  "@eventLeftOut": {
+    "description": "On the page of an event: the expenses of its dates that could be added",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "eventLeftOutHelp": "Choisir celles à ajouter",
+  "@eventLeftOutHelp": {
+    "description": "Under the number of expenses that are in no event"
+  },
+  "eventGather": "Ajouter des dépenses",
+  "@eventGather": {
+    "description": "Title of the page where the expenses of the dates of an event are ticked"
+  },
+  "eventGatherHelp": "Cochez ce qui fait partie de «\u00a0{name}\u00a0».",
+  "@eventGatherHelp": {
+    "description": "Above the expenses to tick",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Tunis"
+      }
+    }
+  },
+  "eventIsOfIt": "Fait partie de l’événement",
+  "@eventIsOfIt": {
+    "description": "What the box of an expense says to a screen reader"
+  },
+  "eventAdd": "{count, plural, =1{Ajouter 1 dépense} other{Ajouter {count} dépenses}}",
+  "@eventAdd": {
+    "description": "Button that puts the ticked expenses in an event",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gapEventExpense": "Cochez au moins une dépense",
+  "@gapEventExpense": {
+    "description": "On the button that adds expenses to an event, while none is ticked"
+  },
+  "eventGathered": "{count, plural, =0{Rien n’a changé} =1{1 dépense ajoutée} other{{count} dépenses ajoutées}}",
+  "@eventGathered": {
+    "description": "Said after expenses were put in an event, with a way to undo it",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "eventNoneLeftOut": "Toutes les dépenses de ces dates sont déjà dans un événement",
+  "@eventNoneLeftOut": {
+    "description": "The page where expenses are ticked, when there is none left"
+  },
+  "eventIn": "Événement",
+  "@eventIn": {
+    "description": "Button in the form of an expense that puts it in an event"
+  },
+  "eventProposed": "Proposé car la date est dans l’événement. Touchez la croix pour l’enlever.",
+  "@eventProposed": {
+    "description": "Under the event that is proposed for a new expense"
+  },
+  "insightsStays": "Un séjour à réunir",
+  "@insightsStays": {
+    "description": "Name of a kind of thing the app points out"
+  },
+  "insightsStaysHelp": "Des dépenses rapprochées dans une autre devise que la vôtre, qui pourraient former un événement.",
+  "@insightsStaysHelp": {
+    "description": "What that kind is about"
+  },
+  "insightStay": "Vous payez en {currency} depuis le {day}\u00a0: {count} dépenses. Les réunir dans un événement\u00a0?",
+  "@insightStay": {
+    "description": "A stay in another currency that goes on",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "dinars tunisiens"
+      },
+      "day": {
+        "type": "String",
+        "example": "19 déc."
+      },
+      "count": {
+        "type": "int",
+        "example": "7"
+      }
+    }
+  },
+  "insightStayOver": "Vous avez payé en {currency} du {first} au {last}\u00a0: {count} dépenses. Les réunir dans un événement\u00a0?",
+  "@insightStayOver": {
+    "description": "A stay in another currency that ended",
+    "placeholders": {
+      "currency": {
+        "type": "String",
+        "example": "dinars tunisiens"
+      },
+      "first": {
+        "type": "String",
+        "example": "2 nov."
+      },
+      "last": {
+        "type": "String",
+        "example": "14 nov."
+      },
+      "count": {
+        "type": "int",
+        "example": "7"
+      }
+    }
+  },
+  "insightStayAction": "Créer l’événement",
+  "@insightStayAction": {
+    "description": "Button that opens the form of an event for a stay"
+  },
+  "saveInEvent": "dans « {name} »",
+  "@saveInEvent": {
+    "description": "On the save button, under its word: the event that is proposed for the expense, which may be out of sight",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Tunis en famille"
+      }
+    }
   }
 }

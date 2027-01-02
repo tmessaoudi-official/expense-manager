@@ -77,5 +77,8 @@ enum CountBasis { accountAmount, originalAmount }
 /// spent, or that and what was spent too much.
 enum CarryOver { none, carrySurplus, carryBoth }
 
+/// What an event is (`LED-021`).
+enum EventKind { trip, party, move, other }
+
 /// Who thought of a limit.
 enum LimitOrigin { user, proposed }

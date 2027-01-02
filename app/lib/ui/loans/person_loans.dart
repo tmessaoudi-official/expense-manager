@@ -107,8 +107,9 @@ class _InOneCurrency extends ConsumerWidget {
     );
   }
 
-  /// A part of what was lent since nothing was owed came back.
-  bool get _cameBackInPart {
+  /// A part of what was lent since nothing was owed is owed no more: it came
+  /// back, or the user owed it before.
+  bool get _isOwedInPart {
     final LoanTrail(:now, :lines, :gifts, :coming) = loans.trail;
     if (now.isZero || now.isNegative || gifts.isNotEmpty || coming != null) {
       return false;
@@ -203,7 +204,7 @@ class _InOneCurrency extends ConsumerWidget {
                   ),
                 ],
               ),
-              if (_cameBackInPart) ...[
+              if (_isOwedInPart) ...[
                 const SizedBox(height: 8),
                 Text(texts.loanNoGift),
               ],

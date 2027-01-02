@@ -10,8 +10,17 @@ import 'package:engines/src/money/exact.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
 
-/// A purchase that no bill explains, above zero. What was paid back is off.
-typedef FreeSpend = ({String id, Day day, Money amount, bool isOccasional});
+/// A purchase that no bill explains, above zero. What was paid back is off. One
+/// that is of an event out of what is usual is occasional too.
+typedef FreeSpend = ({
+  String id,
+  Day day,
+  Money amount,
+  bool isOccasional,
+
+  /// Whether it was paid at an event. Null for a fee, which is no purchase.
+  bool? isOfEvent,
+});
 
 /// What the [entries] of one [currency] hold of spending that is not planned.
 /// Those in [leftOut] are not: they settled a date of a series, or are of an
@@ -41,6 +50,7 @@ List<FreeSpend> variableOf(
       day: one.day,
       amount: Money.sum(mine, currency),
       isOccasional: one.isOccasional,
+      isOfEvent: one.isOfEvent,
     ));
   }
   return all;
@@ -93,12 +103,14 @@ sealed class Week {
     bool isWithoutOccasional = true,
     int enough = enoughPurchases,
   }) {
-    final (:weeks, :first, :thisWeek) = lookedAtOn(
+    final (weeks: days, :first, :thisWeek) = lookedAtOn(
       today,
       since: since,
       weekStart: weekStart,
+      variable: isWithoutOccasional ? variable : const [],
     );
-    final totals = List.filled(weeks, Money.zero(currency));
+    final weeks = days.length;
+    final totals = {for (final day in days) day: Money.zero(currency)};
     var purchases = 0;
     var occasional = Money.zero(currency);
     for (final one in variable) {
@@ -107,8 +119,12 @@ sealed class Week {
         occasional += one.amount;
         continue;
       }
-      totals[one.day.daysSince(first) ~/ 7] += one.amount;
-      purchases++;
+      final week = _weekOf(one.day, thisWeek);
+      // One that was mostly spent at an event says nothing of the others.
+      if (totals[week] case final sofar?) {
+        totals[week] = sofar + one.amount;
+        purchases++;
+      }
     }
     if (weeks < enoughWeeks || purchases < enough) {
       return Learning(
@@ -119,7 +135,7 @@ sealed class Week {
     }
     // More was given back than spent: nothing was spent.
     final sorted = [
-      for (final total in totals)
+      for (final total in totals.values)
         if (total.isNegative) Money.zero(currency) else total,
     ]..sort();
     // One week out of the ordinary, on each side, is not what is usual.
@@ -138,25 +154,59 @@ sealed class Week {
     );
   }
 
-  /// The weeks that are looked at: how many, the first day of them, and that
-  /// of this week, which is not over.
-  static ({int weeks, Day first, Day thisWeek}) lookedAtOn(
+  /// The weeks that are looked at, each by its first day; the first day of all,
+  /// and that of this week, which is not over. One with more than half of its
+  /// [variable] purchases at an event leaves its place to an earlier one.
+  static ({Set<Day> weeks, Day first, Day thisWeek}) lookedAtOn(
     Day today, {
     required Day? since,
     required int weekStart,
+    required Iterable<FreeSpend> variable,
   }) {
     final thisWeek = today.addDays(-((today.weekday - weekStart) % 7));
     // The first week is whole when the ledger begins with it.
     final whole = since == null ? 0 : thisWeek.daysSince(since) ~/ 7;
-    final weeks = whole.clamp(0, mostWeeks);
+    final atEvents = <Day, int>{};
+    for (final one in variable) {
+      if (one.day >= thisWeek) continue;
+      final week = _weekOf(one.day, thisWeek);
+      atEvents[week] =
+          (atEvents[week] ?? 0) +
+          switch (one.isOfEvent) {
+            true => 1,
+            false => -1,
+            null => 0,
+          };
+    }
+    final weeks = <Day>{};
+    for (var back = 1; back <= whole && back <= farthestWeek; back++) {
+      if (weeks.length == mostWeeks) break;
+      final week = thisWeek.addDays(-7 * back);
+      if ((atEvents[week] ?? 0) <= 0) weeks.add(week);
+    }
     return (
       weeks: weeks,
-      first: thisWeek.addDays(-7 * weeks),
+      first: weeks.lastOrNull ?? thisWeek,
       thisWeek: thisWeek,
     );
   }
 
+  /// The first day of the week of [day], which is before [thisWeek].
+  static Day _weekOf(Day day, Day thisWeek) =>
+      thisWeek.addDays(-7 * ((thisWeek.daysSince(day) + 6) ~/ 7));
+
+  /// Whether [day] is in one of the [weeks] of [lookedAtOn].
+  static bool holds(
+    ({Set<Day> weeks, Day first, Day thisWeek}) looked,
+    Day day,
+  ) =>
+      day < looked.thisWeek &&
+      looked.weeks.contains(_weekOf(day, looked.thisWeek));
+
   static const mostWeeks = 8;
+
+  /// How many weeks back one may take the place of a week of an event.
+  static const farthestWeek = 26;
   static const enoughWeeks = 4;
   static const enoughPurchases = 20;
 

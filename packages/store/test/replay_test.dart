@@ -19,19 +19,21 @@ const _operations = 300;
 
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, what becomes of a limit, what the user
-/// makes of two entries that may be one transfer, what becomes of a name, and
-/// what is lent.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7;
+/// makes of two entries that may be one transfer, what becomes of a name, what
+/// is lent, and what becomes of an event.
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8;
 
-/// The first meets the undo of the first of two imports on one entry, and a
-/// table corrected after it was carried to another day. A new kind of operation
-/// gives every seed another history: look for those again, by taking
-/// `_handOver` out of the imports, and `_correct` out of the rate repository.
-/// Try a hundred others then, too: these three had passed while a quarter of
-/// the others found something, in the naive ledger or in the real one.
+/// The first meets the undo of the first of two imports on one entry, the
+/// second a table corrected after it was carried to another day, and the third
+/// an expense for somebody whose transfer is turned round, then two entries
+/// again. A new kind of operation gives every seed another history: look for
+/// those again, by taking `_handOver` out of the imports, `_correct` out of the
+/// rate repository, and `_forNobody` out of `joining.dart`.
+/// Try a hundred others then, too: three had passed while one in eight of the
+/// others found something, in the naive ledger or in the real one.
 /// An exchange that is two payments again was met by none of a hundred: a test
 /// of `health_test.dart` holds the end of its conversion.
-const _seeds = [9, 14, 32];
+const _seeds = [32, 27, 87];
 
 /// Money that comes or goes on a day.
 class Move {
@@ -51,6 +53,18 @@ class Move {
   bool held = false;
 
   bool get follows => typed != null && !realised;
+}
+
+/// A trip, a party or a move.
+class Happening {
+  new(this.id, this.name, this.code, {required this.isOut});
+  String id;
+  String name;
+  String code;
+
+  /// What is in it is not usual.
+  bool isOut;
+  bool deleted = false;
 }
 
 class Model {
@@ -97,6 +111,8 @@ class Model {
   bool isLoan = false;
   // the user calls it occasional
   bool isOccasional = false;
+  // what it was for, which may be deleted
+  Happening? event;
   // what a count of the cash found missing, or too much
   bool isFromCount = false;
   // two payments that an import, or the user, made one transfer of
@@ -117,6 +133,12 @@ class Model {
   /// Money that came in, or left, and is still there.
   bool get isIncoming => !deleted && kind == 'pay' && !isLoan && sign > 0;
   bool get isOutgoing => !deleted && kind == 'pay' && !isLoan && sign < 0;
+
+  /// The event it is in, as long as it is there.
+  Happening? get isIn => isOutgoing && !(event?.deleted ?? true) ? event : null;
+
+  /// No usual expense: the user said so, or its event does.
+  bool get isApart => isOccasional || (isIn?.isOut ?? false);
 
   Iterable<Move> moves() sync* {
     if (deleted) return;
@@ -156,6 +178,10 @@ class Twin {
 }
 
 typedef Words = ({String? note, Set<String> tags});
+
+/// What the bank wrote, as the app knows it again.
+String _written(StatementLine line) =>
+    '${line.day} ${line.amount.minor} ${line.label}';
 
 bool _same(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);
@@ -354,6 +380,7 @@ Future<Map<String, int>> replay(int seed) async {
   final e = Random(12000 + seed);
   final n = Random(13000 + seed);
   final o = Random(14000 + seed);
+  final g = Random(15000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -418,6 +445,15 @@ Future<Map<String, int>> replay(int seed) async {
     'owed before': 0,
     'settled': 0,
     'name in loans': 0,
+    // what became of an event
+    'event': 0,
+    'event changed': 0,
+    'event deleted': 0,
+    'event back': 0,
+    'put in an event': 0,
+    'in no event': 0,
+    'bought for an event': 0,
+    'cost of an event': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -457,6 +493,10 @@ Future<Map<String, int>> replay(int seed) async {
   final people = <String>{};
   List<String?> forWhom(Model m) =>
       whom[m.id] ?? List.filled(m.splits.length, null);
+  final happenings = <Happening>[];
+  InEvent? inEntry(Happening? of) => of == null || of.deleted
+      ? null
+      : (id: of.id, name: of.name, isOutOfUsual: of.isOut);
   final cash = [
     for (final (i, id) in accounts.indexed)
       if (i.isOdd) id,
@@ -890,9 +930,16 @@ Future<Map<String, int>> replay(int seed) async {
       for (final _ in cut)
         if (n.nextInt(3) == 0) null else 'n${n.nextInt(4)}',
     ];
+    final living = [
+      for (final one in happenings)
+        if (!one.deleted) one,
+    ];
+    final event = living.isEmpty || g.nextInt(3) == 0
+        ? null
+        : living[g.nextInt(living.length)];
     log.add(
       'pay ${before?.id} $a $code d$day $minor $cut $originalCode '
-      '${cover?.account} ${cover?.minor}',
+      '${cover?.account} ${cover?.minor} ${event?.name}',
     );
     final entry = Payment(
       id: before?.id,
@@ -920,6 +967,7 @@ Future<Map<String, int>> replay(int seed) async {
       tags: tags,
       isExpectedBack: isMarked,
       isOccasional: isOccasional,
+      event: inEntry(event),
       expiresOn: until,
       cover: switch (cover) {
         Move(:final account, minor: final given) => (
@@ -1013,7 +1061,15 @@ Future<Map<String, int>> replay(int seed) async {
       // Money that came in is not expected back.
       ..isExpected = isMarked && sign < 0
       // Nor is it an expense.
-      ..isOccasional = isOccasional && sign < 0;
+      ..isOccasional = isOccasional && sign < 0
+      // The form shows no event that was deleted: saying none is not meant
+      // for it.
+      ..event = sign > 0
+          ? null
+          : event ?? ((m.event?.deleted ?? false) ? m.event : null);
+    if (m.isIn != null) {
+      met['bought for an event'] = met['bought for an event']! + 1;
+    }
     if (m.isLoan) met['lent no more'] = met['lent no more']! + 1;
     m.isLoan = false;
     whom[id] = [
@@ -1225,6 +1281,7 @@ Future<Map<String, int>> replay(int seed) async {
       ..payee = null
       ..isExpected = false
       ..isOccasional = false
+      ..event = null
       ..edits += 1
       ..heldOut = now.heldOut && now.day <= (statements[now.account]?.$1 ?? 0);
     whom[id] = [name];
@@ -1284,6 +1341,7 @@ Future<Map<String, int>> replay(int seed) async {
       tags: read.tags,
       isExpectedBack: read.isExpectedBack,
       isOccasional: read.isOccasional,
+      event: read.event,
       expiresOn: read.expiresOn,
       cover: now == null
           ? null
@@ -1748,6 +1806,177 @@ Future<Map<String, int>> replay(int seed) async {
     }
   }
 
+  /// A trip is written, changed, deleted or brought back, or the user puts
+  /// some entries in one or in none.
+  Future<void> happen() async {
+    final there = [
+      for (final one in happenings)
+        if (!one.deleted) one,
+    ];
+    final gone = [
+      for (final one in happenings)
+        if (one.deleted) one,
+    ];
+    Future<String> write(Happening one, {String? id}) => store.events.save(
+      (
+        name: one.name,
+        kind: EventKind.values[g.nextInt(EventKind.values.length)],
+        first: d(1 + g.nextInt(10)),
+        last: d(11 + g.nextInt(12)),
+        currency: Currency.of(one.code),
+        planned: g.nextBool() ? money(1 + g.nextInt(90000), one.code) : null,
+        isOutOfUsual: one.isOut,
+        isProposed: g.nextBool(),
+      ),
+      changeAt(minute++),
+      id: id,
+    );
+    String someCode() => codes.values.elementAt(g.nextInt(codes.length));
+    String kind;
+    switch (g.nextInt(10)) {
+      case 0 when there.length < 4:
+      case _ when there.isEmpty && gone.isEmpty:
+        kind = 'event';
+        // Searches look for a part of it.
+        final name = g.nextBool() ? 'Café ${happenings.length}' : 'Voyage';
+        final one = Happening('', name, someCode(), isOut: g.nextBool());
+        one.id = await write(one);
+        happenings.add(one);
+      case 1 when there.isNotEmpty:
+        kind = 'event changed';
+        final one = there[g.nextInt(there.length)]
+          ..code = someCode()
+          ..isOut = g.nextBool();
+        await write(one, id: one.id);
+      case 2 when there.isNotEmpty:
+        kind = 'event deleted';
+        final one = there[g.nextInt(there.length)];
+        await store.events.delete(one.id, changeAt(minute++));
+        one.deleted = true;
+      case 3 || 4 when gone.isNotEmpty:
+        kind = 'event back';
+        final one = gone[g.nextInt(gone.length)];
+        await store.events.bringBack(one.id, changeAt(minute++));
+        one.deleted = false;
+      case _ when all.isNotEmpty:
+        final into = there.isEmpty || g.nextInt(3) == 0
+            ? null
+            : there[g.nextInt(there.length)];
+        kind = into == null ? 'in no event' : 'put in an event';
+        final some = {
+          for (var i = 1 + g.nextInt(4); i > 0; i--) all[g.nextInt(all.length)],
+        };
+        // What is no expense is left as it is.
+        final before = await store.events.put({
+          for (final m in some) m.id: into?.id,
+        }, changeAt(minute++));
+        final moved = [
+          for (final m in some)
+            if (m.isOutgoing) m,
+        ];
+        expect(before, {
+          for (final m in moved) m.id: m.event?.id,
+        }, reason: 'seed $seed after ${log.last}');
+        if (g.nextInt(4) == 0) {
+          await store.events.put(before, changeAt(minute++));
+        } else {
+          for (final m in moved) {
+            m.event = into;
+          }
+        }
+        if (moved.isEmpty) return;
+      case _:
+        return;
+    }
+    log.add(kind);
+    met[kind] = met[kind]! + 1;
+  }
+
+  /// Every event holds what the user put in it, and each expense costs what the
+  /// account paid, less what came back, in the currency of the event.
+  Future<void> eventsHold() async {
+    final why = 'events, seed $seed after ${log.last}';
+    final told = {
+      for (final one in await store.events.watchSpent(d(22)).first)
+        one.event.id: one,
+    };
+    expect(told.keys.toSet(), {
+      for (final one in happenings)
+        if (!one.deleted) one.id,
+    }, reason: why);
+    for (final one in happenings) {
+      if (one.deleted) continue;
+      final into = one.code;
+      final cost = told[one.id]!.cost;
+      final its = [
+        for (final m in all)
+          if (m.isIn == one) m,
+      ];
+      expect(told[one.id]!.expenses, its.length, reason: why);
+      final expected = <String, int>{};
+      final unknown = <String>{};
+      var isSimple = true;
+      void worth(String id, int minor, String code, int day) {
+        final there = code == into
+            ? minor
+            : tables.convert(minor, code, into, day);
+        if (there == null && minor != 0) {
+          unknown.add(id);
+        } else {
+          expected[id] = there ?? 0;
+        }
+      }
+
+      for (final m in its) {
+        for (final MapEntry(key: id, value: fee) in m.fees.entries) {
+          final of = codes[fee.account]!;
+          if (fee.code == into && of != into) {
+            expected[id] = -fee.typed!;
+          } else if (fee.follows &&
+              tables.convert(fee.typed!, fee.code!, of, fee.day) == null) {
+            unknown.add(id);
+          } else {
+            worth(id, -fee.minor, of, fee.day);
+          }
+        }
+        final own = codes[m.account]!;
+        // Typed in the currency of the event, it is counted as it was typed:
+        // what came back of it then is for the tests of the engine.
+        if (m.originalCode == into && own != into) {
+          isSimple = false;
+          continue;
+        }
+        if (waits(m)) {
+          unknown.add(m.id);
+          continue;
+        }
+        final (back, _) = backFor(m);
+        worth(m.id, max(0, -m.minor - back), own, m.day);
+      }
+      final costs = {
+        for (final MapEntry(:key, :value) in cost.costs.entries)
+          key: value.minor,
+      };
+      expect(
+        {
+          for (final MapEntry(:key, :value) in costs.entries)
+            if (isSimple || expected.containsKey(key)) key: value,
+        },
+        expected,
+        reason: why,
+      );
+      expect(cost.withoutRate, containsAll(unknown), reason: why);
+      expect(
+        cost.spent.minor,
+        costs.values.fold(0, (a, b) => a + b),
+        reason: why,
+      );
+      if (costs.isNotEmpty) {
+        met['cost of an event'] = met['cost of an event']! + 1;
+      }
+    }
+  }
+
   /// The result of the month until a day, by hand: one line after the other.
   Future<void> monthHolds() async {
     final until = z.nextBool() ? 22 : 1 + z.nextInt(22);
@@ -1835,7 +2064,7 @@ Future<Map<String, int>> replay(int seed) async {
       }
       behind(code, 'out', m.id);
       if (isGuess) behind(code, 'guess', m.id);
-      if (m.isOccasional) {
+      if (m.isApart) {
         add(code, 'occasional', rest);
         behind(code, 'occasional', m.id);
         said['occasional'] = said['occasional']! + 1;
@@ -1858,7 +2087,7 @@ Future<Map<String, int>> replay(int seed) async {
         add(of, 'out', -fee.minor);
         behind(of, 'out', id);
         if (fee.follows) behind(of, 'guess', id);
-        if (m.isOccasional) {
+        if (m.isApart) {
           add(of, 'occasional', -fee.minor);
           behind(of, 'occasional', id);
         }
@@ -2125,7 +2354,7 @@ Future<Map<String, int>> replay(int seed) async {
       var (sum, slack) = (0, 0);
       final waiting = <String>{};
       for (final m in all) {
-        if (m.deleted || m.isLoan || isWithout && m.isOccasional) continue;
+        if (m.deleted || m.isLoan || isWithout && m.isApart) continue;
         for (final MapEntry(key: id, value: fee) in m.fees.entries) {
           if (!isIn(fee.day) || !within.contains(feeCategory)) continue;
           final isPriced = basis == .originalAmount && fee.code != null;
@@ -2425,6 +2654,7 @@ Future<Map<String, int>> replay(int seed) async {
                 tags: seen.tags,
                 isExpectedBack: seen.isExpectedBack,
                 isOccasional: seen.isOccasional,
+                event: seen.event,
                 expiresOn: seen.expiresOn,
               ),
             ], changeAt(minute++));
@@ -2595,6 +2825,7 @@ Future<Map<String, int>> replay(int seed) async {
       m.cover == null &&
       !m.isExpected &&
       !m.isOccasional &&
+      m.isIn == null &&
       !m.isFromCount &&
       // The purchase that is gone leaves the money free, and so does the
       // repayment.
@@ -2685,7 +2916,10 @@ Future<Map<String, int>> replay(int seed) async {
       ..minor = received
       ..until = until
       ..heldOut = heldIn
-      ..fees = {};
+      ..fees = {}
+      // It may have been the expense before it was turned round.
+      ..event = null;
+    whom.remove(into.id);
     if (twin.file != '') other.splits = [(other.guess, other.minor)];
     all.add(other);
     for (final file in files) {
@@ -2929,6 +3163,8 @@ Future<Map<String, int>> replay(int seed) async {
     log.add('two again ${m.id}, $isUndone');
     met['two again'] = met['two again']! + 1;
     final words = (note: m.note, tags: m.tags);
+    final names = {...whom};
+    final events = (m.event, twin.other.event);
     final done = await store.transfers.part(
       m.id,
       changeAt(minute++),
@@ -2947,6 +3183,10 @@ Future<Map<String, int>> replay(int seed) async {
         ..splits = m.splits
         ..line = m.line;
       tie(m, twin, words);
+      // What the one that is money in lost comes back with the transfer.
+      whom.addAll(names);
+      m.event = events.$1;
+      twin.other.event = events.$2;
       return;
     }
     notOne.add(m.minor < 0 ? (m.id, twin.other.id) : (twin.other.id, m.id));
@@ -3113,7 +3353,12 @@ Future<Map<String, int>> replay(int seed) async {
       switch (seen) {
         case KnownLine():
           met['known'] = met['known']! + 1;
-          expect(again, contains(seen.line), reason: why);
+          // Two entries may be so alike that the bank writes them as one.
+          expect(
+            [for (final line in again) _written(line)],
+            contains(_written(seen.line)),
+            reason: why,
+          );
           choice = null;
         case MergeLine(:final entry):
           met['merge'] = met['merge']! + 1;
@@ -3411,6 +3656,8 @@ Future<Map<String, int>> replay(int seed) async {
         ..realised = one.realised;
       if (isAsWritten) {
         m.splits = one.splits;
+      } else if (m.splits.length == 1) {
+        m.splits = [(m.splits.single.$1, one.minor)];
       } else if (!m.deleted) {
         await reshare(m);
       }
@@ -3690,6 +3937,7 @@ Future<Map<String, int>> replay(int seed) async {
                   m.payee ?? '',
                 // It names the person in the place of a payee.
                 if (m.isLoan) forWhom(m).single!,
+                ?m.isIn?.name,
               ].join(' ').toLowerCase(),
               tags: m.tags,
               splits: m.splits,
@@ -4128,6 +4376,12 @@ Future<Map<String, int>> replay(int seed) async {
       log.add('undo ${m.id}');
       await store.entries.bringBack(m.id, changeAt(minute++));
       m.deleted = false;
+      // What became a loan meanwhile is repaid by nothing, and repays nothing.
+      for (final by in all) {
+        if (by.repays case final of? when by == m || of == m) {
+          if (by.isLoan || of.isLoan) by.repays = null;
+        }
+      }
       await settle();
     } else if (x < 90) {
       final m = pick(live);
@@ -4190,6 +4444,8 @@ Future<Map<String, int>> replay(int seed) async {
     }
     if (n.nextInt(8) == 0) await rename();
     if (o.nextInt(3) == 0) await lend();
+    if (g.nextInt(3) == 0) await happen();
+    await eventsHold();
     await loansHold();
     await repaymentsHold();
     await monthHolds();

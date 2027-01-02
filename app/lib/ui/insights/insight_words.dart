@@ -66,6 +66,21 @@ Said wordsOf(BuildContext context, WidgetRef ref, Insight insight) {
       title: context.texts.conversionsTitle,
       sentence: context.conversionsSaid(cost),
     ),
+    StayInsight(:final stay) => (
+      title: context.currencyName(Currency.of(stay.currency)),
+      sentence: stay.goesOn
+          ? context.texts.insightStay(
+              context.currencyInside(Currency.of(stay.currency)),
+              context.dayInside(stay.first, today: today),
+              stay.expenses,
+            )
+          : context.texts.insightStayOver(
+              context.currencyInside(Currency.of(stay.currency)),
+              context.dayInside(stay.first, today: today),
+              context.dayInside(stay.last, today: today),
+              stay.expenses,
+            ),
+    ),
     UncategorisedInsight(:final count) => (
       title: context.texts.noCategory,
       sentence: context.texts.insightNoCategorySaid(count),

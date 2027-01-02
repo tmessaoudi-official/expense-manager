@@ -191,6 +191,9 @@ final class Split {
 /// whole (`LED-014`): above zero, and less than the purchase.
 typedef Cover = ({String accountId, Money amount});
 
+/// The event an expense is in (`LED-021`).
+typedef InEvent = ({String id, String name, bool isOutOfUsual});
+
 /// An expense, an income, a refund, or money lent or borrowed.
 final class Payment extends Entry {
   const new({
@@ -215,6 +218,7 @@ final class Payment extends Entry {
     this.country,
     this.isExpectedBack = false,
     this.isOccasional = false,
+    this.event,
     this.isByCard,
     this.isLoan = false,
   });
@@ -265,6 +269,7 @@ final class Payment extends Entry {
       status: status,
       isExpectedBack: isExpectedBack,
       isOccasional: isOccasional,
+      event: event,
       isToReview: isToReview,
       isByCard: isByCard,
       isLoan: isLoan,
@@ -319,6 +324,12 @@ final class Payment extends Entry {
   /// The store keeps it for what left an account only. A fee has the mark of
   /// the entry it was taken for, and none of its own.
   final bool isOccasional;
+
+  /// The store keeps it for what left an account only, and never for a loan.
+  final InEvent? event;
+
+  /// Not what is usual: the user said so, or its event does.
+  bool get isOutOfUsual => isOccasional || (event?.isOutOfUsual ?? false);
 
   /// Whether the card of its account paid it, as the user said (`LED-018`).
   /// Null while they said nothing. The store keeps it for a purchase only.

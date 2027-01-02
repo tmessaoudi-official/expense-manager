@@ -567,7 +567,7 @@ void main() {
               !key.startsWith('zakat_') &&
               !const {
                 'attachment', 'receipt', 'receipt_line', 'payment_name', //
-                'person', 'loan_change',
+                'person', 'loan_change', 'event',
               }.contains(key))
             key: value,
         'account': without('account', [
@@ -578,7 +578,11 @@ void main() {
           'monthly_fee_minor',
           'monthly_use_said_on',
         ]),
-        'transaction': without('transaction', ['is_to_review', 'is_by_card']),
+        'transaction': without('transaction', [
+          'is_to_review',
+          'is_by_card',
+          'event_id',
+        ]),
         'series': without('series', [
           'is_estimate_counted',
           'asked_from',

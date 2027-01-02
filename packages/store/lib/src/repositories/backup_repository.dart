@@ -118,6 +118,7 @@ final class BackupRepository {
     'receipt_line',
     'payment_name',
     'loan_change',
+    'event',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -133,6 +134,7 @@ final class BackupRepository {
     'attachment': 22, 'receipt': 22, 'receipt_line': 22, 'payment_name': 22,
     'person': 23,
     'loan_change': 25,
+    'event': 26,
   };
 
   /// The tables that a backup of a [version] has.
@@ -596,10 +598,20 @@ final class BackupRepository {
     23: _fromTwentyThree,
     // A new table.
     24: _asItWas,
+    25: _fromTwentyFive,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No expense was in an event.
+  static _Step _fromTwentyFive(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      _transaction => {...row, 'event_id': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No card was to be used each month, and no entry was marked.
   static _Step _fromTwentyThree(LedgerRows _) => (

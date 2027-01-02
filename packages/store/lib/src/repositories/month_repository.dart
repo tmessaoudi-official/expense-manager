@@ -63,6 +63,10 @@ final class MonthRepository {
       }, () => _db.daysOf(month, today));
 }
 
+/// What an event holds: its expenses, by their identifiers, and the entries of
+/// those and of what was taken for them.
+typedef EventEntries = ({List<MonthEntry> entries, Set<String> expenses});
+
 /// Every figure of a month, and every list that one opens, is read here.
 extension MonthsRead on StoreDatabase {
   Future<Months> monthsBetween(Month first, Month last, Day until) async {
@@ -238,26 +242,88 @@ extension MonthsRead on StoreDatabase {
       Variable('$first'),
       Variable('$last'),
     ];
-    final repaid = await paidBack(
-      'p.id IN (SELECT r.repays_transaction_id FROM "transaction" r '
-      'WHERE r.repays_transaction_id IS NOT NULL AND ${isIncoming('r')} '
-      'AND ${_within('r')} '
-      'UNION SELECT p.id FROM "transaction" p JOIN "transaction" r '
-      'ON r.repays_transaction_id = p.id AND ${isIncoming('r')} '
-      'WHERE ${_within('p')})',
-      [...range, ...range],
+    return await _entriesOf(
+      _within('t'),
+      range,
+      repaid:
+          'p.id IN (SELECT r.repays_transaction_id FROM "transaction" r '
+          'WHERE r.repays_transaction_id IS NOT NULL AND ${isIncoming('r')} '
+          'AND ${_within('r')} '
+          'UNION SELECT p.id FROM "transaction" p JOIN "transaction" r '
+          'ON r.repays_transaction_id = p.id AND ${isIncoming('r')} '
+          'WHERE ${_within('p')})',
+      repaidOf: [...range, ...range],
       until: until,
     );
+  }
+
+  /// The expenses of each event that is there (`LED-021`), by event, and what
+  /// was taken for each. Nothing that came back after [until] is taken off.
+  Future<Map<String, EventEntries>> entriesOfEvents({
+    required Day until,
+  }) async {
+    final household = await householdOrNull();
+    if (household == null) return const {};
+    final found = await customSelect(
+      'WITH RECURSIVE its(id, event, is_fee) AS ( '
+      'SELECT t.id, t.event_id, 0 FROM "transaction" t '
+      'WHERE t.household_id = ? AND ${isInEvent('t')} AND ${isOutgoing('t')} '
+      'UNION SELECT f.id, its.event, 1 FROM "transaction" f '
+      'JOIN its ON f.fee_of_id = its.id WHERE ${isOutgoing('f')}) '
+      'SELECT id, event, is_fee FROM its',
+      variables: [Variable(household)],
+    ).get();
+    if (found.isEmpty) return const {};
+    final ids = [
+      Variable<String>(
+        jsonEncode([for (final row in found) row.read<String>('id')]),
+      ),
+    ];
+    final entries = {
+      for (final one in await _entriesOf(
+        't.id IN (SELECT value FROM json_each(?))',
+        ids,
+        repaid: 'p.id IN (SELECT value FROM json_each(?))',
+        repaidOf: ids,
+        until: until,
+      ))
+        one.id: one,
+    };
+    final events = <String, EventEntries>{};
+    for (final row in found) {
+      final of = events[row.read<String>('event')] ??= (
+        entries: [],
+        expenses: {},
+      );
+      final id = row.read<String>('id');
+      of.entries.add(entries[id]!);
+      if (!row.read<bool>('is_fee')) of.expenses.add(id);
+    }
+    return events;
+  }
+
+  /// Every payment [which] holds for, which names it `t`, and each purchase
+  /// that [repaid] does, which names it `p`.
+  Future<List<MonthEntry>> _entriesOf(
+    String which,
+    List<Variable> variables, {
+    required String repaid,
+    required List<Variable> repaidOf,
+    required Day until,
+  }) async {
+    final back = await paidBack(repaid, repaidOf, until: until);
     final rows = await customSelect(
       'SELECT t.id, t.date, t.currency, t.fx_status AS status, '
       // What was taken for an occasional expense is a part of it, and so is
       // what was taken for that.
-      't.is_occasional OR EXISTS (WITH RECURSIVE above(parent, mark) AS ( '
-      'SELECT o.fee_of_id, o.is_occasional FROM "transaction" o '
+      '${isOccasional('t')} OR EXISTS (WITH RECURSIVE above(parent, mark) AS ( '
+      'SELECT o.fee_of_id, ${isOccasional('o')} FROM "transaction" o '
       'WHERE o.id = t.fee_of_id '
-      'UNION SELECT o.fee_of_id, o.is_occasional FROM "transaction" o '
-      'JOIN above ON o.id = above.parent) '
+      'UNION SELECT o.fee_of_id, ${isOccasional('o')} '
+      'FROM "transaction" o JOIN above ON o.id = above.parent) '
       'SELECT 1 FROM above WHERE mark) AS occasional, '
+      // A fee is no purchase: it says nothing of the week it was taken in.
+      'CASE WHEN t.fee_of_id IS NULL THEN ${isOfEvent('t')} END AS of_event, '
       'ifnull(s.amount_minor, t.amount_minor) AS amount, '
       't.original_currency, c.id AS category_id, s.person_id, '
       's.original_amount_minor AS original, '
@@ -269,11 +335,11 @@ extension MonthsRead on StoreDatabase {
       'ON s.transaction_id = t.id AND s.deleted_at IS NULL '
       'LEFT JOIN category c ON c.id = s.category_id '
       'WHERE t.deleted_at IS NULL AND t.transfer_peer_id IS NULL '
-      'AND NOT ${isLoan('t')} AND ${_within('t')} '
+      'AND NOT ${isLoan('t')} AND $which '
       'AND NOT (${isIncoming('t')} AND EXISTS (SELECT 1 FROM "transaction" p '
       'WHERE p.id = t.repays_transaction_id AND ${isOutgoing('p')})) '
       'ORDER BY t.id, s.sort_order',
-      variables: range,
+      variables: variables,
     ).get();
     final kinds = categoryTable.kind.converter;
     final states = transactionTable.fxStatus.converter;
@@ -307,13 +373,14 @@ extension MonthsRead on StoreDatabase {
             isKnown: status != FxStatus.unconverted,
             isEstimated: status == FxStatus.estimated,
             isOccasional: row.read<bool>('occasional'),
+            isOfEvent: row.read<bool?>('of_event'),
             original: _original(row, 'original_whole'),
-            repaid: _repayments(repaid[id]),
-            backOn: repaid[id]?.days ?? const [],
+            repaid: _repayments(back[id]),
+            backOn: back[id]?.days ?? const [],
           ),
       // Out of the range, a purchase only tells what came back beyond it.
-      for (final MapEntry(key: id, value: back) in repaid.entries)
-        if (!firsts.containsKey(id)) _onlyBack(id, back),
+      for (final MapEntry(key: id, value: one) in back.entries)
+        if (!firsts.containsKey(id)) _onlyBack(id, one),
     ];
   }
 
