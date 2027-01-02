@@ -155,7 +155,9 @@ final class CheckRepository {
   /// An entry that was found since may have taken its part of what a count
   /// added ([CountRepository.explain]). So what is dated before the count, and
   /// some of what was written later of its own day, must make what was counted:
-  /// nothing tells which of these came before it (`ENG-044` rule 2).
+  /// nothing tells which of these came before it (`ENG-044` rule 2). What an
+  /// earlier count of a later day held, before a journey west, was in the
+  /// pocket by then.
   Future<Set<String>> _changed(Day until) async {
     final rows = await _db
         .customSelect(
@@ -204,7 +206,11 @@ FROM last l LEFT JOIN (
     t.date = c.counted_on AND t.created_at > c.created_at
       AND t.created_at < ?2 AS is_open
   FROM last c JOIN "transaction" t ON t.account_id = c.account_id
-  WHERE t.deleted_at IS NULL AND t.date <= c.counted_on
+  WHERE t.deleted_at IS NULL AND (t.date <= c.counted_on OR EXISTS (
+      SELECT 1 FROM cash_count o
+      WHERE o.account_id = c.account_id AND o.deleted_at IS NULL
+        AND o.counted_on >= t.date AND o.counted_on <= ?1
+        AND o.created_at >= t.created_at AND o.created_at < c.created_at))
     AND t.fx_status <> 'unconverted'
     AND NOT (c.is_opening_known AND t.date < c.opening_date)
 ) m ON m.account_id = l.account_id

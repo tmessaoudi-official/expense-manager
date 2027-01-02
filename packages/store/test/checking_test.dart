@@ -367,6 +367,46 @@ void main() {
       expect(held.count?.counted, _euros(4500));
     });
 
+    test('what a count of tomorrow added is not added twice', () async {
+      // Counted after midnight, then again further west: it is the day before.
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(5000),
+        change: changeAt(_minute++, on: Day(2027, 1, 5)),
+      );
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(5000),
+        change: changeAt(_minute++, on: Day(2027, 1, 4)),
+      );
+      expect(await _states(next), containsPair('Caisse', CheckState.toCheck));
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(3600),
+        change: changeAt(_minute++, on: Day(2027, 1, 5)),
+      );
+      expect(await _states(next), containsPair('Caisse', CheckState.checked));
+    });
+
+    test('what is planned for tomorrow is not in a count of today', () async {
+      await count(5000, 5000);
+      await _store.entries.save([
+        Payment(
+          accountId: _cash,
+          day: Day(2027, 1, 5),
+          amount: _euros(-500),
+          splits: [Split(amount: _euros(-500))],
+        ),
+      ], changeAt(_minute++, on: Day(2027, 1, 4)));
+      await count(5000, 5000);
+      final row = (await _store.checks.on(Day(2027, 1, 5)))
+          .firstWhere((one) => one.held.account.id == _cash);
+      expect(row.agrees, isTrue);
+    });
+
     test('more than the difference is to be checked', () async {
       await count(4300, 5000);
       final found = _paid(-700, 21, account: _cash);
