@@ -36,7 +36,7 @@ const neverTotal = {
   'PROMOTION', 'PROMOTIONS', 'PROMO', 'REDUCTION', 'REDUCTIONS',
   'AVANTAGE', 'AVANTAGES', 'ECONOMIE', 'ECONOMIES', 'FIDELITE',
   'ARTICLES', 'ARTICLE',
-  'TICKETS', 'GAGNE', 'GAGNES',
+  'TICKETS', 'GAGNE', 'GAGNES', 'BON', 'BONS', 'IMMEDIAT',
   // Cash that was handed over.
   'RECU', 'VERSE', 'DONNE', 'REMIS', 'RENDRE', 'RENDUE', 'RENDUS', 'RENDUES',
   // The petrol company.
@@ -104,7 +104,12 @@ const firstDiscountWords = {
 /// Under the total, amounts that never say anything against it: a tax, the
 /// company, what a meal card may pay.
 const besideTotal = {
-  'HT', 'TVA', 'CAPITAL', 'SIRET', 'RCS', 'TEL', 'ELIGIBLE', //
+  'HT', 'TVA', 'CAPITAL', 'SIRET', 'RCS', 'TEL', 'ELIGIBLE', 'ELIGIBLES', //
+};
+
+/// Beside "SOLDE": the points or the savings of a customer.
+const accountWords = {
+  'ANCIEN', 'NOUVEAU', 'PRECEDENT', 'ACTUEL', 'VOTRE', //
 };
 
 /// The same once what was paid makes the total: good news, a share for each.
@@ -112,7 +117,7 @@ const saysNothing = {
   'PROMOTION', 'PROMOTIONS', 'POINTS', 'AVANTAGE', 'AVANTAGES', //
   'ECONOMIE', 'ECONOMIES', 'ECONOMISE', 'ECONOMISEZ', 'CAGNOTTE', 'FIDELITE',
   'GAGNE', 'GAGNES', 'TICKETS', 'PLAFOND', 'PERSONNE', 'PERS',
-  'PREAUTORISATION',
+  'PREAUTORISATION', 'CUMUL', 'CUMULEZ', 'OBTENU', 'OBTENUS',
 };
 
 /// Beside a discount: "AVANTAGE CARTE -2,00".
@@ -210,12 +215,18 @@ final RegExp foreignNearAmount = RegExp(
 const neverShops = {
   'TICKET', 'FACTURE', 'DUPLICATA', 'BIENVENUE', 'BONJOUR', 'TEL', //
   'TELEPHONE', 'SIRET', 'TVA', 'MF', 'RCS', 'ARTICLE',
+  'OUVERT', 'OUVERTURE', 'HORAIRE', 'HORAIRES', 'ACCUEILLI', 'VENTE',
+};
+
+/// The form of a company, which is not the name of its shop.
+const companyWords = {
+  'SAS', 'SASU', 'SARL', 'EURL', 'SNC', 'SUARL', //
 };
 
 /// What an address holds.
 const streetWords = {
   'RUE', 'AVENUE', 'AV', 'BOULEVARD', 'BD', 'PLACE', 'ROUTE', 'CHEMIN', //
-  'IMPASSE', 'ALLEE', 'QUAI', 'ZA', 'ZI', 'ZAC', 'CEDEX',
+  'IMPASSE', 'ALLEE', 'QUAI', 'PL', 'CHAUSSEE', 'ZA', 'ZI', 'ZAC', 'CEDEX',
 };
 
 /// How the months are written, from January.

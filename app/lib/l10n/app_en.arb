@@ -1684,5 +1684,7 @@
   "personMergeBody": "Everything noted for {from} will be for {into}. This cannot be undone.",
   "paidForPart": "A divided purchase counts here only for its part, without what was paid back.",
   "gapEmptyPart": "A part has no amount",
-  "receiptNoShop": "The shop was not found. Type it."
+  "receiptNoShop": "The shop was not found. Type it.",
+  "receiptDiscountOwn": "Follows the item above.",
+  "receiptDiscountWhole": "Stays in the main category: its item is not certain."
 }

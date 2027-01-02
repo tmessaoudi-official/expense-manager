@@ -1155,6 +1155,9 @@ them uses a model, a network request or a paid service.
      another amount, that amount is given: a figure of the total was misread. The lowest line does not simply win:
      under its total a supermarket prints the total of the discounts and the slip of the bank [Verified: first real
      receipts, 2026-12-31]. A total without decimals, where other prices have them, was not read.
+     A hypermarket prints its discounts under its total, and then what is left: when `RESTE A PAYER` or `NET A PAYER` is
+     to the smallest unit the total without those discounts, it is the price, and the total above it a sub-total. A
+     voucher (`BON D'ACHAT`) is no discount: it paid a part.
   5. With no total line, or none whose amount was read: if an amount on the receipt that is no item line equals the
      item lines plus the stamp duty, it is the total. Otherwise there is no total and the field stays empty.
   6. Confidence of the total: 9500 when it is proven and all that was read around it is accounted for; 7000 when it is
@@ -1172,12 +1175,13 @@ them uses a model, a network request or a paid service.
      - *each amount under it*, wherever it stands in its line and `50 €` too, is told again (the total, a discount, a
        payment), a tax, the price without tax, a part of it (`DONT ...`), a row of three amounts of which
        two make the third, what a meal card may pay, an equal share for each person with no other word beside it, or the capital of the company: a tip is none of these. Points, rewards and good news count only when
-       what was paid makes the total: `CAGNOTTE 15,00` alone does not say whether it was won or used;
+       what was paid makes the total: `CAGNOTTE 15,00` alone does not say whether it was won or used. So does the part
+       that meal vouchers paid, told again (`TOT. PAIEMENTS PAR TR`);
      - *the payments* are ways of the user: their labels hold only known words, ways to pay and names of banks
        (`CHEQUE ASSURANCE` is none), and no line holds the name of an insurance (`CPAM`, `MUTUELLE`, `AMO`);
      - all that was paid could be read and is that sum, no thing bought makes more than one payment that is its only
        proof, and the taxes make no other price;
-     - it is not what was left to pay (`RESTE A PAYER`), and not below zero; no money was given back (`REMB…` down to the
+     - it is not what was left to pay (`RESTE A PAYER`), but for the price after discounts of rule 4, and not below zero; no money was given back (`REMB…` down to the
        first payment or beside an amount, but for `NON REMBOURSE` and a rule of the shop that counts `JOURS`; `ANNUL…`,
        `RETOUR ARTICLE`, `JEAN RENDU`, `NOTE DE CREDIT`,
        `TRANSACTION CREDIT`, `AVOIR`, or `RETOUR` in a title), no payment was refused, and the title is not that of
@@ -1203,14 +1207,18 @@ them uses a model, a network request or a paid service.
      that are not item lines, since the name at the top is often a drawing. The label is then, of the 6 lines, the
      one just above the address, or else the first; it has at least 3 Latin letters and is not an address, a
      title, an amount, a telephone number, a tax number or the town of the address, holds no sign that a name has not,
-     and has a word of four letters unless it is one word. A drawing is often read as words, at the very top. With
-     none, the only web address printed gives it (`www.chezlea.fr`).
+     and has a word of four letters unless it is one word. A drawing is often read as words, at the very top. The
+     hours of the shop, a sentence, and the company that keeps it (`SAS ...`) are no names, and the number of the shop
+     after its name is left out. On the slip of a card the line under the day and the hour is the merchant, and the
+     next one its town: a line at the top that only holds that town is no name either. With
+     none, the merchant of the slip gives it, or else the only web address printed (`www.chezlea.fr`).
   10. Stamp duty: on a receipt in dinars, a line holding the word `TIMBRE` gives `stamp_duty_minor`. It is never an
       item line. Above the total it is part of it. Under it, it is added when that is what was paid, or is only told
       again when the item lines and it make the total; otherwise the total is not certain.
   11. VAT: each line holding `TVA` with a rate and an amount gives one entry of `vat_lines`, and so does each row
       of a table: a rate and three amounts of which two make the third, the smallest being the tax; or a rate and
-      any two of the three that the rate ties to each other, to the smallest unit. A discount in % is none. Rates are
+      any two of the three that the rate ties to each other, to the smallest unit. The sign of the rate may stand in
+      the head of the table alone: then the rate has to give the tax, to one smallest unit for each thing bought. A discount in % is none. Rates are
       recorded as printed and are not checked against any list.
   12. Item lines: every remaining line above the total that ends with an amount and has at least 2 letters before
       it. A line holding `SOUS`, `HT`, `TVA`, a row of the table of taxes, a line that begins with a total word, a payment line
@@ -1220,11 +1228,19 @@ them uses a model, a network request or a paid service.
       holding `REMISE`, `REDUCTION` or `RABAIS`, or a first word `PROMO`, `PROMOTION` or `DISCOUNT`, makes the line a
       discount. A pump prints the
       litres, and under them the price of one (`1,850 €/`): their product, rounded to the smallest unit, is the
-      amount of the name above, when the receipt prints that amount somewhere.
+      amount of the name above, when the receipt prints that amount somewhere. A name may stand alone, and under it
+      how many there were with the price (`6 X 1,24 EUR 7,44 EUR`), or a bar code with the price: they are one item line. The
+      title of a shelf (`>> EPICERIE`) is no name. `3X500G` in a name is no quantity. `DT` in front of a line is `DONT`
+      where the money is no dinar.
   13. A line above the total, after the first item line, that has digits where its amount should be and cannot be
       parsed adds one to the unread count.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
       `ENG-006`.
+  15. A discount is of one article when that is certain: the article that it names, or the one just above it when
+      another follows (under the last one it may be of all). The discounts of a hypermarket under its total are told
+      again under what was paid, one by one, each with the name of its article: when those lines add up to them, each
+      takes its place under its article, and the same part of it under each of those that bear the same name. A
+      discount never takes more than the article cost. In every other case it is of the whole receipt.
 - **Test vectors:** (a `/` separates two lines of the receipt)
   1. `CARREFOUR CITY / 12/03/2026 14:02 / PAIN 1,20 / LAIT 0,95 / TOTAL TTC 2,15 / CB 2,15`, alias `CARREFOUR`,
      EUR account → shop Carrefour, date 2026-03-12, total 215, confidence 9500, 2 item lines.
@@ -1284,6 +1300,15 @@ them uses a model, a network request or a paid service.
   33. `CHAMBRE 102,00 / AC0MPTE 30% -30,60 / NET A PAYER 71,40 / CB 71,40` → total 7140, confidence 6000.
       `JEAN 30,00 / TOTAL 30,00 / CB 30,00 / TAUX HT TVA TTC / 1 25,00 5,00 30,00` → total 3000, confidence 9500;
       with `RETOUR MARCHANDISE` as its last line → 6000.
+  34. `THE BIO 9,30 / PAIN 2,00 / TOTAL 11,30 / BON IMMEDIAT 3,10 / RESTE A PAYER 8,20 / CB 8,20 / BONS DE REDUCTION /
+      BON IMMEDIAT 3,10 / THE BIO / TOTAL BON IMMEDIAT 3,10` → total 820, confidence 9500, three item lines, the discount of
+      −310 is of `THE BIO`. With `BON D'ACHAT 3,10` under the total → never 820 with 9500.
+  35. `FONTAINE EAU / 6 X 1,24 EUR 7,44 EUR / TOTAL 7,44 EUR / CB 7,44` → one item line `FONTAINE EAU` of 744,
+      quantity 6000.
+  36. `FROMAGE 1,79 / REMISE -0,36 / PAIN 1,00 / TOTAL 2,43` → the discount is of `FROMAGE`. `FROMAGE 1,79 / PAIN 1,00 /
+      REMISE -0,36 / TOTAL 2,43` → it is of the whole receipt.
+  37. `BELLEVILLE / PAIN 1,20 / TOTAL 1,20 / CB 1,20 / LE 25/07/26 A 16:00:01 / BELMARCHE BELLEVILLE` → the shop is
+      `BELMARCHE`.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
   defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 
@@ -1824,8 +1849,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   1. What was recorded on a day is counted by the rules of `ENG-029`, for that day alone. So the days until today add up to
      the figures of the month.
   2. An entry that is dated after today counts on its own day, and changes nothing of the days until today: a purchase of
-     yesterday that is expected back tomorrow still cost what it cost. Of what comes back beyond a purchase, each day has
-     its own part.
+     yesterday that is expected back tomorrow still cost what it cost. Of what comes back beyond a purchase, the part
+     that is here today keeps its day, and what is dated after it adds only the rest.
   3. Planned out = the dates of bills, at their usual amount. Planned in = the income the user counts on, and the income
      that waits for its amount (`ENG-035`). What is late is planned today. A date that was paid is recorded, and not
      planned any more.

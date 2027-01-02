@@ -496,6 +496,7 @@
 - [2026-12-31 20:26] AGREED: PDF receipts and the layouts of four more shops (Auchan, Leclerc, Intermarché, Leroy Merlin) come right after "For whom", before the calendar.
 - [2026-12-31 20:26] AGREED: A discount follows the article it is printed for, when that is certain; otherwise it stays in the main category and the page says so. This changes CAP-011 acceptance 2.
 - [2026-12-31 20:26] AGREED: Of a PDF receipt the app keeps the real PDF, sealed on the phone, with a size limit; the setting to keep receipt photos covers it; photos and PDFs join the backup together. A PDF with a password, Word files and e-mails are not taken: a screenshot is.
+- [2026-12-31 20:52] ASSUMED (review): A receipt PDF is read with PDFium (packages pdfium_flutter 0.4.4 and pdfium_dart 0.4.5, MIT; PDFium BSD), on every phone - because CAP-007 acceptance 12 asks for the text of the file itself, Android gives it only from version 15 and the app starts at 7; measured on three real shop PDFs: every shop, day, total, article, discount and tax right, against damaged names and a lost shop when the page is drawn and read. The files are pinned by SHA-256. Cost: 3.4 MB more to download. Alternatives: Android's own page drawing plus the receipt reader (nothing added, names damaged); the version published 2 days ago (too young)
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

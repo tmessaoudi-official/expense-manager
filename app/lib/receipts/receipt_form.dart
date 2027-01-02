@@ -108,6 +108,13 @@ EntryForm formOfReceipt(
   return form.withCurrency(draft.currency, account);
 }
 
+/// The line of [order] with the discounts that are of it (`ENG-025` rule 15).
+Set<int> withDiscounts(List<ReceiptItem> items, int order) => {
+  order,
+  for (final (at, item) in items.indexed)
+    if (item.discountOf == order) at,
+};
+
 /// What the lines of [moved] take out of the main category (`CAP-011`): the sum
 /// of each category they were moved to. A line is named by its order.
 Map<String, Money> movedSums(

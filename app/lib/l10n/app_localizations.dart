@@ -10245,6 +10245,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le magasin n’a pas été trouvé. Écrivez-le.'**
   String get receiptNoShop;
+
+  /// Under a discount that is certainly of one article
+  ///
+  /// In fr, this message translates to:
+  /// **'Suit l’article au-dessus.'**
+  String get receiptDiscountOwn;
+
+  /// Under a discount that may be of the whole receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste dans la catégorie principale : son article n’est pas certain.'**
+  String get receiptDiscountWhole;
 }
 
 class _AppLocalizationsDelegate

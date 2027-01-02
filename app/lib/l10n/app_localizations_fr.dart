@@ -6756,4 +6756,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get receiptNoShop => 'Le magasin n’a pas été trouvé. Écrivez-le.';
+
+  @override
+  String get receiptDiscountOwn => 'Suit l’article au-dessus.';
+
+  @override
+  String get receiptDiscountWhole =>
+      'Reste dans la catégorie principale : son article n’est pas certain.';
 }

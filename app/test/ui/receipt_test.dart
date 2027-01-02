@@ -872,6 +872,46 @@ void main() {
       );
     });
 
+    testWidgets('take their own discount along', (tester) async {
+      receipts.lines = someReceiptOfDiscounts;
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('Courses'));
+      // A discount of one article is no line of its own.
+      await tapAndSettle(tester, find.text('4 lignes lues'));
+      expect(find.byType(CheckboxListTile), findsNWidgets(4));
+      expect(find.text('Suit l’article au-dessus.'), findsOneWidget);
+      expect(
+        find.text(
+          'Reste dans la catégorie principale : son article n’est pas certain.',
+        ),
+        findsOneWidget,
+      );
+      await tick(tester, 'VIN ROUGE');
+      expect(find.text('Choisir la catégorie de cette ligne'), findsOneWidget);
+      await moveTo(tester, 'Restaurants');
+      // It comes back whole, and goes again.
+      await tick(tester, 'VIN ROUGE');
+      await tick(tester, 'VIN ROUGE');
+      await moveTo(tester, 'Restaurants');
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect([for (final one in paid.splits) one.amount.minor], [-800, -1300]);
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      final lines = await readLedger(tester, store.receipts.linesOf(kept!.id));
+      final moved = paid.splits.last.categoryId;
+      expect(
+        [for (final one in lines) one.categoryId],
+        [null, moved, moved, null, null],
+      );
+    });
+
     testWidgets('are worth no more than the total', (tester) async {
       await show(tester);
       await photograph(tester, form);
