@@ -59,7 +59,9 @@ final _withdrawal = RegExp(
 /// it: "CB X1234 RETRAIT 12/12 PARIS".
 final _taken = RegExp(r'^(?:(?:VISA|MASTERCARD) )?RETRAIT\b');
 final _charged = RegExp(
-  r'^(?:(?:VISA|MASTERCARD) )?(?:COTISATION|FRAIS|COMMISSION|FEES?)\b',
+  '^(?:(?:VISA|MASTERCARD|BLEUE|ELECTRON|CLASSIC|PREMIER|GOLD|PLATINUM|'
+  'INFINITE|WORLD|ELITE|BUSINESS|DEBIT|CREDIT|INTERNATIONALE?) )*'
+  r'(?:COTIS(?:ATIONS?)?|FRAIS|COMMISSIONS?|FEES?)\b',
 );
 
 /// What the bank takes for the card, or for a withdrawal: nobody paid with it.
