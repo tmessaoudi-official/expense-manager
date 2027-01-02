@@ -53,6 +53,37 @@ class Touchable extends StatelessWidget {
   );
 }
 
+/// In the place of something that shows amounts and cannot be masked: a touch
+/// shows all of them.
+class AmountsCover extends StatelessWidget {
+  const new(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+    child: Semantics(
+      button: true,
+      hint: AppLocalizations.of(context).showAmounts,
+      child: InkWell(
+        onTap: AmountsScope._of(context)?.onToggle,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.visibility_outlined, size: 32),
+              const SizedBox(height: 8),
+              Text(text, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Words in a dialog, with the eye under them once they hid a figure: the one
 /// of the page is out of reach.
 class SaidWithAmounts extends StatefulWidget {

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_pdf.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
@@ -10,18 +11,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The photo of a receipt, or its PDF, at the top of what was read of it. A tap
-/// shows all of it.
+/// shows all of it. While amounts are hidden, it is covered (`TRU-004`), but
+/// for the one that is being read: it is compared to the paper.
 class ReceiptStrip extends StatelessWidget {
-  const new(this.photo, {super.key});
+  const new(this.photo, {this.isBeingRead = false, super.key});
 
   final Uint8List photo;
+  final bool isBeingRead;
 
   static const double height = 170;
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    void open() => openPhoto(context, photo);
+    if (!isBeingRead && AmountsScope.hides(context)) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: height),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AmountsCover(texts.receiptPhotoHidden),
+        ),
+      );
+    }
+    void open() => openPhoto(context, photo, isBeingRead: isBeingRead);
     return SizedBox(
       height: height,
       child: ClipRRect(
@@ -83,18 +95,39 @@ class _FirstPage extends ConsumerWidget {
       };
 }
 
-Future<void> openPhoto(BuildContext context, Uint8List photo) =>
-    openPage(context, PhotoScreen(photo), isForm: true);
+Future<void> openPhoto(
+  BuildContext context,
+  Uint8List photo, {
+  required bool isBeingRead,
+}) => openPage(
+  context,
+  PhotoScreen(photo, isBeingRead: isBeingRead),
+  isForm: true,
+);
 
 /// The whole photo, or all the pages of the PDF, that two fingers make larger.
 class PhotoScreen extends StatelessWidget {
-  const new(this.photo, {super.key});
+  const new(this.photo, {required this.isBeingRead, super.key});
 
   final Uint8List photo;
+  final bool isBeingRead;
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    // The app was left while it was open.
+    if (!isBeingRead && AmountsScope.hides(context)) {
+      return Scaffold(
+        appBar: AppBar(
+          title: PageTitle(
+            isPdf(photo) ? texts.receiptPdf : texts.receiptPhoto,
+          ),
+        ),
+        body: SafeArea(
+          child: SizedBox.expand(child: AmountsCover(texts.receiptPhotoHidden)),
+        ),
+      );
+    }
     if (isPdf(photo)) return _PdfScreen(photo);
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.receiptPhoto)),

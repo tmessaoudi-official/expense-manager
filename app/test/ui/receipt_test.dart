@@ -1484,6 +1484,56 @@ void main() {
       expect(files['photo-1.jpg'], somePhoto);
     });
 
+    testWidgets('that was saved is covered while amounts are hidden', (
+      tester,
+    ) async {
+      final store = await show(tester, ledger: receipts.fillKept);
+      await readLedger(
+        tester,
+        store.settings.write(.amountsHidden, 'yes', now: testNow),
+      );
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Chez Lea').first);
+      await tapAndSettle(tester, find.text('Voir le ticket et ses lignes'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      final cover = find.text('Photo cachée avec les montants');
+      expect(cover, findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('Agrandir'), findsNothing);
+      // A touch shows it with all the amounts, and opens nothing.
+      await tapAndSettle(tester, cover);
+      expect(cover, findsNothing);
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.byType(PhotoScreen), findsNothing);
+      await tapAndSettle(tester, find.text('Agrandir'));
+      expect(find.byType(PhotoScreen), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      // The app is left while the whole photo is there.
+      <AppLifecycleState>[
+        .inactive, .hidden, .paused, .hidden, .inactive, .resumed, //
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsNothing);
+      expect(cover, findsOneWidget);
+      await tapAndSettle(tester, cover);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('that is being read stays with its photo', (tester) async {
+      final store = await show(tester);
+      await readLedger(
+        tester,
+        store.settings.write(.amountsHidden, 'yes', now: testNow),
+      );
+      await photograph(tester, form);
+      expect(find.byType(ReceiptStrip), findsOneWidget);
+      expect(find.text('Photo cachée avec les montants'), findsNothing);
+      await tapAndSettle(tester, find.text('Agrandir'));
+      expect(find.byType(PhotoScreen), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
     testWidgets('hides its text with the amounts', (tester) async {
       final store = await show(tester, ledger: receipts.fillKept);
       await readLedger(
@@ -1498,6 +1548,8 @@ void main() {
       await openShare(tester);
       expect(find.textContaining('VIN ROUGE'), findsNothing);
       expect(find.textContaining('Masqué avec les montants'), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('Photo cachée avec les montants'), findsOneWidget);
     });
 
     testWidgets('asks who is there first', (tester) async {

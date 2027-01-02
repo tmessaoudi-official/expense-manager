@@ -6442,6 +6442,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get receiptAgain => 'Réessayer';
 
   @override
+  String get receiptPhotoHidden => 'Photo cachée avec les montants';
+
+  @override
   String get receiptPhoto => 'Photo du ticket';
 
   @override

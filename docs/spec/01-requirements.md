@@ -1547,11 +1547,13 @@ later are at feature level: a title, a phase and a short description.
   currency and loses its sign. An eye on each page, or a tap on an amount that stands alone, shows all of them until
   the eye is tapped again or the app is left. What the user types now stays readable, and so do bars, shares,
   rates and the words around an amount. A key pressed on an amount that was kept begins a new one: added to it, it
-  would show all of it. A sheet or a dialog that hides one has an eye of its own.
+  would show all of it. A sheet or a dialog that hides one has an eye of its own. The photo or the PDF of a saved receipt
+  is covered too, and a touch shows it with the amounts; the one that is being read is not, for it is compared to the paper.
 - **iOS:** Same, except that screenshots cannot be blocked; the app blurs in the task switcher instead.
 - **Acceptance:**
   1. With "hide amounts" on, no figure that the app kept is readable until tapped, a screen reader included.
   2. Notification text contains no amount unless the user turned it on.
+  3. With "hide amounts" on, the photo of a saved receipt is covered on each page, and again once the app was left.
 - **Source:** research 05 §2
 
 ### TRU-005 — Nothing leaves the phone

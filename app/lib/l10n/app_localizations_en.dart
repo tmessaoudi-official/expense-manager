@@ -6364,6 +6364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptAgain => 'Try again';
 
   @override
+  String get receiptPhotoHidden => 'Photo hidden with the amounts';
+
+  @override
   String get receiptPhoto => 'Photo of the receipt';
 
   @override

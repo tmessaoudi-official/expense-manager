@@ -1606,6 +1606,7 @@
   "receiptLocked": "The phone did not give the key that protects your receipts. Try again.",
   "receiptFailed": "The receipt could not be kept. Try again.",
   "receiptAgain": "Try again",
+  "receiptPhotoHidden": "Photo hidden with the amounts",
   "receiptPhoto": "Photo of the receipt",
   "receiptEnlarge": "Enlarge",
   "receiptNoPhoto": "The receipt could not be opened. What was read is here.",

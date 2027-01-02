@@ -9445,6 +9445,10 @@
   "@receiptAgain": {
     "description": "Button"
   },
+  "receiptPhotoHidden": "Photo cachée avec les montants",
+  "@receiptPhotoHidden": {
+    "description": "In the place of the photo of a saved receipt while amounts are hidden. A touch shows them and the photo."
+  },
   "receiptPhoto": "Photo du ticket",
   "@receiptPhoto": {
     "description": "Title of the whole photo"

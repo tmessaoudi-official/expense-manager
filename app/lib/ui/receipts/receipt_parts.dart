@@ -46,7 +46,8 @@ class ReceiptTop extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (photo != null && !isUnderAmount) ReceiptStrip(photo),
+        if (photo != null && !isUnderAmount)
+          ReceiptStrip(photo, isBeingRead: true),
         const SizedBox(height: 8),
         if (photo == null) ReceiptNote(texts.receiptNoPhoto),
         if (draft == null)
@@ -65,7 +66,7 @@ class ReceiptTop extends StatelessWidget {
           ReceiptNote(texts.receiptCompletes(context.money(pays.amount.abs()))),
         if (photo != null && isUnderAmount) ...[
           const SizedBox(height: 8),
-          ReceiptStrip(photo),
+          ReceiptStrip(photo, isBeingRead: true),
         ],
       ],
     );

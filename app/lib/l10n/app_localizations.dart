@@ -9772,6 +9772,12 @@ abstract class AppLocalizations {
   /// **'Réessayer'**
   String get receiptAgain;
 
+  /// In the place of the photo of a saved receipt while amounts are hidden. A touch shows them and the photo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo cachée avec les montants'**
+  String get receiptPhotoHidden;
+
   /// Title of the whole photo
   ///
   /// In fr, this message translates to:

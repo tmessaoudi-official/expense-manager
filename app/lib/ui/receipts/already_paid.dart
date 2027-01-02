@@ -46,7 +46,8 @@ class AlreadyPaid extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (hand.photo case final photo?) ReceiptStrip(photo),
+              if (hand.photo case final photo?)
+                ReceiptStrip(photo, isBeingRead: true),
               const SizedBox(height: 16),
               Semantics(
                 liveRegion: true,
