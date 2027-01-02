@@ -1369,7 +1369,9 @@ DE 9H A 20H''';
 
   test('a day whose first figure was read as a letter is none', () {
     expect(read('SHOP / t4/12/2026 10:02 / TOTAL 2,00').day, isNull);
+    expect(read('SHOP / |4/12/2026 17:10 / TOTAL 2,00').day, isNull);
     // A word that touches it takes no figure away.
+    expect(read('SHOP / Le4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     expect(read('SHOP / LE14/12/2026 / TOTAL 2,00').day, Day(2026, 12, 14));
     expect(read('SHOP / LE 4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     // A zero that was read as the letter O changes no day.
@@ -1390,12 +1392,58 @@ DE 9H A 20H''';
       'VERSION 2 POURBOIRE 5,00',
       'TIP 5,00 LOGICIEL CAISSE',
       'LOGICIEL COMPTA 29,90',
+      // Only the number of the version is none of the money.
+      'Service 5 EUR version 8.27Z',
+      'SERVICE 5 € VERSION 8.27',
+      'TillSoft version 8.27 SERVICE 5,00',
+      'TillSoft version 8.27Z POURB0IRE 5,00',
+      'VERSION 8.27 PAYE 12,00',
+      'VERSION 8.27 POURBOIRE 5',
+      'TillSoft version SERVICE 5,00',
     ]) {
       expect(
         readCoded((text) => text.replaceFirst('CARTE BANCAIRE', line)).proof,
         TotalProof.doubtful,
         reason: line,
       );
+      final bar = 'BAR / CAFE 10,00 / TOTAL 10,00 / CB 10,00 / $line';
+      expect(read(bar).proof, TotalProof.doubtful, reason: bar);
+    }
+  });
+
+  test('a discount told under what was paid loses the letter too', () {
+    final draft = read(
+      'PRE / A YAOURT 3,00 / A LAIT 1,00 / TOTAL 4,00 / '
+      'Bon immediat 1,00 / Reste a payer 3,00 / CB 3,00 / A YAOURT 1,00 / '
+      'TOTAL BONS IMMEDIATS 1,00 / A 5,50% 0,16 2,84 3,00',
+    );
+    expect(
+      [
+        for (final one in draft.items)
+          (one.label, one.amount.minor, one.discountOf),
+      ],
+      [('YAOURT', 300, null), ('Bon immediat', -100, 0), ('LAIT', 100, null)],
+    );
+  });
+
+  test('a name keeps its letter where that of the tax is after the price', () {
+    final draft = read(
+      'SHOP / T SHIRT BLEU 10,00 T / T SHIRT ROUGE 20,00 T / TOTAL 30,00 / '
+      'CB 30,00 / T 20,00% 5,00 25,00 30,00',
+    );
+    expect(
+      [for (final one in draft.items) one.label],
+      ['T SHIRT BLEU', 'T SHIRT ROUGE'],
+    );
+  });
+
+  test('how many there were is read in a name above a bar code', () {
+    for (final letter in ['', 'A ']) {
+      final draft = read(
+        'SHOP / ${letter}2X LAIT FERME / 3250391234567 3,00 / '
+        '${letter}PAIN 1,00 / TOTAL 4,00 / CB 4,00 / A 5,50% 0,21 3,79 4,00',
+      );
+      expect(told(draft), [('LAIT FERME', 300, 2000), ('PAIN', 100, null)]);
     }
   });
 

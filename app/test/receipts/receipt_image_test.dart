@@ -69,14 +69,20 @@ void main() {
     }
     final opened = (await images.open(image.encodePng(photo)))!;
     final cut = await images.cut(opened.pixels, wholePhoto);
-    final paper = straightened(opened.pixels, wholePhoto, width: 900);
-    final (:width, :height) = (width: paper.width, height: paper.height);
-    final grey = forReader(paper);
-    final level = levelled(grey, width, height);
-    expect(level, isNot(grey));
-    expect(sharpened(level, width, height), isNot(level));
-    expect(cut.forReader.grey, sharpened(level, width, height));
-    expect((await images.again(cut.kept))!.grey, isNotEmpty);
+    // So is that of the copy that was kept, when it is read again.
+    final kept = (await images.open(cut.kept))!.pixels;
+    for (final (pixels, read) in [
+      (opened.pixels, cut.forReader),
+      (kept, (await images.again(cut.kept))!),
+    ]) {
+      final paper = straightened(pixels, wholePhoto, width: 900);
+      final (:width, :height) = (width: paper.width, height: paper.height);
+      final grey = forReader(paper);
+      final level = levelled(grey, width, height);
+      expect(level, isNot(grey));
+      expect(sharpened(level, width, height), isNot(level));
+      expect(read.grey, sharpened(level, width, height));
+    }
   });
 
   test('it is upright, as the camera was held', () async {
