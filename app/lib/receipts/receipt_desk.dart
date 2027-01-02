@@ -158,7 +158,11 @@ final class ReceiptDesk {
       return null;
     }
     final kept = await _store.receipts.read(hand.id);
-    if (kept == null || kept.source == ReceiptSource.none) return null;
+    if (kept == null ||
+        kept.state != ReceiptState.draft ||
+        kept.source == ReceiptSource.none) {
+      return null;
+    }
     final draft = await _readAs(kept.lines, currency, country);
     await _keepRead(hand.id, kept.lines, draft);
     return await _made(

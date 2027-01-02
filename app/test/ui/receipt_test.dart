@@ -516,6 +516,47 @@ void main() {
       expect(paid.amount, Money(-189000, Currency.of('TND')));
     });
 
+    testWidgets('read again keeps what was typed, there and back', (
+      tester,
+    ) async {
+      // 12 000 euros, or 12 dinars: what was typed is what is read there.
+      receipts.lines = ['CHEZ LEA', '21/12/2026', 'TOTAL 12,000'];
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.byType(TypedAmountText).first);
+      for (var i = 0; i < 3; i++) {
+        await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined));
+      }
+      for (final (from, to) in const [
+        ('Compte courant', 'Compte à Tunis'),
+        ('Compte à Tunis', 'Compte courant'),
+      ]) {
+        await tapAndSettle(tester, chip(from));
+        await tapAndSettle(tester, find.text(to).last);
+        await letLedgerWork(tester);
+      }
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount, Money(-1200, Currency.of('EUR')));
+    });
+
+    testWidgets('read again waits for nobody who left', (tester) async {
+      await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('EUR'));
+      await tester.tap(find.textContaining('TND').last);
+      Navigator.of(tester.element(form)).popUntil((page) => page.isFirst);
+      // The page is gone before the ledger answers.
+      await tester.pumpAndSettle();
+      await letLedgerWork(tester);
+      expect(form, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('read again shows the two ways that paid', (tester) async {
       receipts.lines = someReceiptOfTwo;
       await show(

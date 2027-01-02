@@ -188,6 +188,21 @@ void main() {
       });
     });
 
+    test('leave no fee of an account that does not pay', () {
+      final review = ReceiptReview.of(_hand(draft, accounts: known));
+      final typed = form.copyWith(
+        accountId: 'tunis',
+        currency: () => _eur,
+        fee: TypedAmount.of(Money(1500, _tnd)),
+      );
+      final all = _all([_bank, _meal, _tunis]);
+      final shares = ReceiptReview.sharesOf(review.waysOf(typed, all))!;
+      final entry = review
+          .written(typed, _eur, shares)!
+          .toEntry(all, now: testNow, today: testDay, shares: shares);
+      expect(entry.fees, isEmpty);
+    });
+
     test('are not offered for another amount, currency or kind', () {
       final review = ReceiptReview.of(_hand(draft, accounts: known));
       expect(
