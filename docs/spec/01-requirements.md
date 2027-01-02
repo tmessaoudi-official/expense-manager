@@ -1074,6 +1074,23 @@ later are at feature level: a title, a phase and a short description.
   4. It never says what to do with the money (`GRD-004`).
 - **Source:** DCN-030
 
+### FOR-008 — The month as a calendar
+- **Phase:** MVP-1
+- **Depends:** FOR-002, FOR-006
+- **Data:** `Transaction`, `Series`, `Setting`
+- **Android:** The transactions can be seen as a list or as a calendar: what each day of the month cost and brought, and
+  what the days to come are expected to.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-037` passes.
+  2. A day that is over and a day to come do not look the same, without the help of a colour. What is planned is never
+     added to what was recorded.
+  3. A day shows whole units, and says so. Touched, it opens its own entries with their exact amounts, and what is planned
+     that day. A screen reader reads the exact amounts of each day.
+  4. One currency at a time, the user's own first. A day that holds something else, in another currency say, has a mark.
+  5. The choice between the list and the calendar is remembered. The list is what the app starts with.
+- **Source:** the user, 2026-12-31
+
 ### FOR-005 — Home-screen widgets
 - **Phase:** v1
 - Safe-to-spend and quick add on the home screen, on Android and iPhone.

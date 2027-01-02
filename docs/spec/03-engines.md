@@ -297,8 +297,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      that was given, the bank shows only what its own card paid: a purchase of one of the two amounts, that no other
      account pays in part, is proposed too.
      On a yes it becomes the whole purchase, of which the other account pays the rest (`LED-014`). When an entry of the
-     other amount, on another account, is proposed too, the user is asked first whether it is the other part: with a yes
-     neither changes.
+     other amount is proposed too, on another account or on the same one, the user is asked first whether it is the other part: with a yes
+     neither changes. When the two ways paid as much, the one whose name is known for the account of the entry paid it;
+     when nothing tells, no name is kept.
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -1811,3 +1812,32 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   7. October and November never → not used, also in January while December has no answer; no more in February. November alone, or
      October never and November often → used.
 - **Source:** DCN-015
+
+### ENG-037 — The days of a month
+- **Phase:** MVP-1
+- **Basis:** pocket (every account of the currency, on budget or not, for what was recorded)
+- **Data:** `Transaction`, `TransactionSplit`, `Category`, `Series`
+- **Inputs:** the entries of the month, as `ENG-029` takes them; the planned dates of `ENG-010`; `today`.
+- **Outputs:** for each day and each currency, money in and money out; for each day to come, what is planned in and out; the
+  days that hold something that is in none of these figures.
+- **Rules:**
+  1. What was recorded on a day is counted by the rules of `ENG-029`, for that day alone. So the days until today add up to
+     the figures of the month.
+  2. An entry that is dated after today counts on its own day, and changes nothing of the days until today: a purchase of
+     yesterday that is expected back tomorrow still cost what it cost.
+  3. Planned out = the dates of bills, at their usual amount. Planned in = the income the user counts on, and the income
+     that waits for its amount (`ENG-035`). What is late is planned today. A date that was paid is recorded, and not
+     planned any more.
+  4. In no figure, and marked: a move between own accounts, a repayment, an income nobody counts on or that is not waited for
+     any more, what has no rate, and what is in another currency.
+  5. What is planned is known for 45 days (`ENG-010`). The calendar opens no month after the one of that last day, and says
+     which day it is.
+- **Test vectors:**
+  1. 12,00 and 8,00 of food on the 3rd, a salary of 2 000,00 on the 5th → 3rd: out 20,00; 5th: in 2 000,00; the days add up to
+     the month.
+  2. A purchase of 50,00 on the 3rd, 50,00 back on the 9th → 3rd: 0; the 9th has a mark. 60,00 back → 9th: in 10,00.
+  3. Today is the 22nd. That purchase was made on the 20th, and the 50,00 are dated the 27th → 20th: out 50,00.
+  4. A rent of 700,00 on the 28th, a move to savings on the 29th and an income nobody counts on on the 30th → 28th: planned
+     out 700,00; the 29th and the 30th have a mark.
+  5. A bill of 30,00 that was due on the 20th and is not paid → planned out 30,00 today.
+- **Source:** DCN-030
