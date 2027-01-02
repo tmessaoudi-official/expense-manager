@@ -76,7 +76,17 @@ if ! "$adb" install "$apk"; then
   tail -n 40 emulator.log || true
   die "The package could not be installed."
 fi
-"$adb" logcat -c
+# What was written before the app is no fault of its own. A log that something still reads, as right after the start of
+# Android 7, refuses to be cleared for a moment ("failed to clear the 'system' log": run 52963461734).
+cleared=no
+for _ in $(seq 15); do
+  if "$adb" logcat -c; then
+    cleared=yes
+    break
+  fi
+  sleep 1
+done
+[ "$cleared" = yes ] || die "The log could not be cleared."
 become_root
 data=/data/data/$name
 

@@ -44,6 +44,12 @@ case "$*" in
   "shell ls "*ledger.db-wal) [ ! -e worked ] ;;
   "shell dumpsys jobscheduler") echo "  JOB #u0a99/7: abc some.app/androidx.work" ;;
   "shell su shell cmd jobscheduler run "*) touch worked ;;
+  "logcat -c")
+    if [ "$FAULT" = busylog ] ||
+      { [ "$FAULT" = busyonce ] && [ "$(grep -c "^logcat -c$" asked)" -lt 3 ]; }; then
+      echo "failed to clear the 'system' log" >&2
+      exit 1
+    fi ;;
   "logcat -d -v brief")
     if [ -e worked ]; then echo "I/WM: Worker result SUCCESS for dev.fluttercommunity.workmanager"; fi
     if [ "$FAULT" = crash ]; then
@@ -171,6 +177,15 @@ void main() {
     expect(code, isNot(0), reason: said);
     expect(asked, isNot(contains('input tap')));
     expect(said, contains('The screen never said'));
+  });
+
+  test('a log that is in use is asked for again, and not for ever', () {
+    final (code, said, asked) = start('24', fault: 'busyonce');
+    expect(code, 0, reason: said);
+    expect('logcat -c'.allMatches(asked), hasLength(3));
+    final (never, words, _) = start('24', fault: 'busylog');
+    expect(never, isNot(0), reason: words);
+    expect(words, contains('The log could not be cleared'));
   });
 
   test('a second start whose screen cannot be read is red', () {
