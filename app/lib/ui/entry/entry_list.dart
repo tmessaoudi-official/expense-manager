@@ -23,6 +23,7 @@ class EntryListView extends ConsumerStatefulWidget {
     this.header,
     this.filter = const EntryFilter(),
     this.whenNoneFound,
+    this.aboveNothing,
     this.showsTotals = true,
     super.key,
   });
@@ -36,6 +37,10 @@ class EntryListView extends ConsumerStatefulWidget {
 
   /// Under the header when the [filter] finds nothing: it goes with one.
   final Widget? whenNoneFound;
+
+  /// In the place of the header while the ledger holds no entry: there is
+  /// nothing to look for.
+  final Widget? aboveNothing;
 
   /// Whether what the [filter] finds is added up. What a figure of a month
   /// opens is not: a repayment lowers it, and is not in the list.
@@ -135,11 +140,21 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
       // Nothing to look for in an empty ledger. What is said of an account can
       // be longer than the screen.
       return widget.accountId == null
-          ? nothing
+          ? switch (widget.aboveNothing) {
+              final above? => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  above,
+                  Expanded(child: nothing),
+                ],
+              ),
+              null => nothing,
+            }
           : ListView(children: [?widget.header, nothing]);
     }
     final shown = ref.watch(datesShownProvider);
     final calendar = ref.watch(hijriCalendarProvider);
+    final isArabic = ref.watch(isHijriArabicProvider);
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -160,6 +175,7 @@ class _EntryListViewState extends ConsumerState<EntryListView> {
               today: today,
               calendar: calendar,
               shown: shown,
+              isArabic: isArabic,
             ),
           ),
           final Entry entry => Dismissible(

@@ -1115,7 +1115,10 @@ later are at feature level: a title, a phase and a short description.
   3. A day shows whole units, and says so. Touched, it opens its own entries with their exact amounts, and what is planned
      that day. A screen reader reads the exact amounts of each day.
   4. One currency at a time, the user's own first. A day that holds something else, in another currency say, has a mark.
-  5. The choice between the list and the calendar is remembered. The list is what the app starts with.
+  5. The choice between the list and the calendar is remembered. The list is what the app starts with. Both can be reached
+     before anything is noted, and when a month cannot be read.
+  6. What is missing from the figures of the month for want of a rate is told under them (`ENG-037` rule 6).
+  7. An expense added from a day is of that day. A draft comes back on it too, and the form says so.
 - **Source:** the user, 2026-12-31
 
 ### FOR-005 — Home-screen widgets
@@ -1489,18 +1492,16 @@ later are at feature level: a title, a phase and a short description.
   1. Every test vector of `ENG-031` passes.
   2. The user reads both dates at first, and can keep the usual ones only or the Hijri ones only; each choice shows what it
      gives for today. (Ruled 2026-12-31.)
-  3. Where both are shown, today and yesterday carry their usual date too: "Today, Thursday, December 31 · 21 Rajab 1448".
+  3. The months can be written in Arabic instead (« رجب 1448 »), in Latin letters until the user asks. The digits stay 1, 2, 3.
+     It is a choice of its own, for these dates only: the app stays in its language. (Ruled 2027-01-01.)
+  4. Where both are shown, today and yesterday carry their usual date too: "Today, Thursday, December 31 · 21 Rajab 1448".
      The word alone, as elsewhere in the app, would leave the Hijri date without the one it stands beside.
-  4. With the Hijri ones only, the days above a list are written in that calendar. The day picked for an entry, a bill to come
+  5. With the Hijri ones only, the days above a list are written in that calendar. The day picked for an entry, a bill to come
      and a file that is exported keep the usual date too: a bank and a bill know no other.
-  5. The user can move the start of a month by one or two days, for this month or any other. The page says that the dates
+  6. The user can move the start of a month by one or two days, for this month or any other. The page says that the dates
      are calculated and that the moon or an authority may say otherwise.
-  6. No budget, bill or report follows the Hijri month. Only zakat does (`ZAK-001`).
+  7. No budget, bill or report follows the Hijri month. Only zakat does (`ZAK-001`).
 - **Source:** DCN-030
-
-### SET-005 — Arabic and right-to-left
-- **Phase:** v1
-- Arabic translations, right-to-left layout and the digit choice in the interface.
 
 ## 14. Zakat
 

@@ -32,6 +32,11 @@ class MonthGrid extends ConsumerWidget {
   /// told in full once it is touched.
   static const _largest = 1.3;
 
+  /// Where the number of the day is, with what is around it, and a line of its
+  /// figures.
+  static const double _number = 26;
+  static const double _line = 16;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
@@ -47,6 +52,19 @@ class MonthGrid extends ConsumerWidget {
       (final days?, final currency?) => days.on(day, currency),
       _ => null,
     };
+    // A day of many figures makes its week higher, rather than their letters
+    // smaller.
+    double heightOf(Day week) {
+      var most = 2;
+      for (var index = 0; index < 7; index++) {
+        final day = week.addDays(index);
+        if (Month.of(day) != month) continue;
+        final count = _figuresOf(of(day)).length;
+        if (count > most) most = count;
+      }
+      return _number + _line * most;
+    }
+
     final shown = [
       for (var day = month.first; day <= month.last; day = day.addDays(1))
         (day, of(day)),
@@ -88,6 +106,7 @@ class MonthGrid extends ConsumerWidget {
                               of: of(day),
                               today: today,
                               isChosen: day == chosen,
+                              height: heightOf(week),
                               onTap: () => onDay(day),
                             ),
                             _ => const SizedBox.shrink(),
@@ -130,6 +149,18 @@ class MonthGrid extends ConsumerWidget {
   }
 }
 
+/// What was recorded, then what is planned: they are never added up.
+List<({Money money, bool isIn, bool isPlanned})> _figuresOf(MonthDay? of) => [
+  if (of != null)
+    for (final one in [
+      (money: of.moneyOut, isIn: false, isPlanned: false),
+      (money: of.moneyIn, isIn: true, isPlanned: false),
+      (money: of.plannedOut, isIn: false, isPlanned: true),
+      (money: of.plannedIn, isIn: true, isPlanned: true),
+    ])
+      if (!one.money.isZero) one,
+];
+
 bool _isPlanned(MonthDay? day) =>
     day != null && !(day.plannedOut.isZero && day.plannedIn.isZero);
 
@@ -139,6 +170,7 @@ class _Cell extends StatelessWidget {
     required this.of,
     required this.today,
     required this.isChosen,
+    required this.height,
     required this.onTap,
   });
 
@@ -146,16 +178,15 @@ class _Cell extends StatelessWidget {
   final MonthDay? of;
   final Day today;
   final bool isChosen;
+  final double height;
   final VoidCallback onTap;
-
-  static const double _height = 54;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isHidden = AmountsScope.hides(context);
-    final figures = _figures;
+    final figures = _figuresOf(of);
     final ink = isChosen ? colors.onPrimaryContainer : colors.onSurface;
     final small = theme.textTheme.labelSmall?.copyWith(color: ink);
     return Semantics(
@@ -169,12 +200,11 @@ class _Cell extends StatelessWidget {
         child: _Edge(
           isDashed: day > today,
           isChosen: isChosen,
-          isToday: day == today,
           child: InkWell(
             borderRadius: _Edge.corners,
             onTap: onTap,
             child: SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(_height),
+              height: MediaQuery.textScalerOf(context).scale(height),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -182,11 +212,22 @@ class _Cell extends StatelessWidget {
                     padding: const EdgeInsets.all(3),
                     child: Column(
                       children: [
-                        Text(
-                          '${day.day}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: ink,
-                            fontWeight: day == today ? FontWeight.bold : null,
+                        // Its number is told apart, and the edge is for the
+                        // day that is touched: today can be both.
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          decoration: day == today
+                              ? BoxDecoration(
+                                  color: colors.primary,
+                                  borderRadius: BorderRadius.circular(10),
+                                )
+                              : null,
+                          child: Text(
+                            '${day.day}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: day == today ? colors.onPrimary : ink,
+                              fontWeight: day == today ? FontWeight.bold : null,
+                            ),
                           ),
                         ),
                         Expanded(
@@ -231,21 +272,9 @@ class _Cell extends StatelessWidget {
     );
   }
 
-  /// What was recorded, then what is planned: they are never added up.
-  List<({Money money, bool isIn, bool isPlanned})> get _figures => [
-    if (of case final of?)
-      for (final one in [
-        (money: of.moneyOut, isIn: false, isPlanned: false),
-        (money: of.moneyIn, isIn: true, isPlanned: false),
-        (money: of.plannedOut, isIn: false, isPlanned: true),
-        (money: of.plannedIn, isIn: true, isPlanned: true),
-      ])
-        if (!one.money.isZero) one,
-  ];
-
   String _said(BuildContext context) {
     final texts = context.texts;
-    final figures = _figures;
+    final figures = _figuresOf(of);
     final isMarked = of?.isMarked ?? false;
     return [
       context.dayAndDate(day, today: today),
@@ -310,16 +339,10 @@ class _Key extends StatelessWidget {
 
 /// A day that is over is filled. One to come is not, and its edge is dashed.
 class _Edge extends StatelessWidget {
-  const new({
-    required this.isDashed,
-    this.isChosen = false,
-    this.isToday = false,
-    this.child,
-  });
+  const new({required this.isDashed, this.isChosen = false, this.child});
 
   final bool isDashed;
   final bool isChosen;
-  final bool isToday;
   final Widget? child;
 
   static final BorderRadius corners = BorderRadius.circular(6);
@@ -329,10 +352,10 @@ class _Edge extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return CustomPaint(
       foregroundPainter: _EdgePainter(
-        colour: isChosen || isToday ? colors.primary : colors.outline,
-        width: isChosen || isToday ? 2 : 1,
+        colour: isChosen ? colors.primary : colors.outline,
+        width: isChosen ? 2 : 1,
         isDashed: isDashed,
-        isShown: isDashed || isChosen || isToday,
+        isShown: isDashed || isChosen,
       ),
       child: Material(
         color: isChosen

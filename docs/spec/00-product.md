@@ -74,7 +74,7 @@ app (`DCN-012`).
 | **Foundations** | The stack is proven on Android, the iPhone build passes, and the expensive-to-change parts exist | Toolchain and builds for both platforms; stack proof; money type, currency table, amount parsing; encrypted database with migrations; app shell in French and English |
 | **MVP-1** (step 1) | A daily driver with all four pillars working on what the user enters | Ledger; quick add; two-currency pockets, transfers and conversion cost; CSV and Excel import; import from another money manager, with a ready-made preset for Money Manager (Realbyte); receipt reading; Android notification capture; automatic categories with a suggestion for shops never seen; budgets with pace; bills, subscriptions and reminders; safe-to-spend, horizon, shortfall warning; the result of each month and a look at the end of the year; suggestions with proof; "Can I afford it?"; ratings; lock, backup, export; Hijri dates and zakat |
 | **MVP-2** (step 2) | The parts that need a month of the user's own data | Detection of recurring charges; budget proposals; month in review; goals; question patterns; value by category; own price index |
-| **v1** | More formats and native iPhone pieces | OFX, QIF and PDF statement import; rule editor; attachments of any kind and proof vault; envelope budgeting; widgets; iPhone Shortcuts capture; Arabic and right-to-left; French frais réels |
+| **v1** | More formats and native iPhone pieces | OFX, QIF and PDF statement import; rule editor; attachments of any kind and proof vault; envelope budgeting; widgets; iPhone Shortcuts capture; French frais réels |
 | **v2** | More than one device and more than one person | Sync; household sharing and settle-up; bank sync through an aggregator; web companion |
 | **Later** | Recorded, not planned | Store launch work, billing, investment tracking; free-form questions and model-written wording, only if a model that runs on the phone at no cost proves good enough |
 
@@ -236,9 +236,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 
 ### DCN-019 — Languages
 - **Status:** Ruled
-- **Ruling:** Accepted 2026-12-22. The interface ships in French and English in the first build. Arabic with
-  right-to-left layout arrives in v1. From Foundations, amount entry already accepts Arabic-Indic digits and the
-  dinar's Arabic symbol, and categories carry Arabic names, so v1 adds layout and translations only.
+- **Ruling:** Accepted 2026-12-22. The interface is in French and English. Changed 2027-01-01: Arabic is not
+  planned any more, since nobody who uses the app needs it and each new page would have to be translated a third time.
+  What would make it cheap to add stays: amounts typed in Arabic-Indic digits, the dinar's Arabic symbol, the Arabic names
+  of the categories, and the test of every screen from right to left. The Hijri months alone can be written in Arabic
+  (`SET-006`).
 
 ### DCN-020 — Distribution during the first build
 - **Status:** Ruled

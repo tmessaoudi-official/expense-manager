@@ -1862,6 +1862,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      any more, what has no rate, and what is in another currency.
   5. What is planned is known for 45 days (`ENG-010`). The calendar opens no month after the one of that last day, and says
      which day it is.
+  6. With the figures of a month come how many entries and how many planned dates are missing from them for want of a rate,
+     and how many amounts in them may still move.
 - **Test vectors:**
   1. 12,00 and 8,00 of food on the 3rd, a salary of 2 000,00 on the 5th → 3rd: out 20,00; 5th: in 2 000,00; the days add up to
      the month.

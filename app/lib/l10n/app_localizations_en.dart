@@ -6820,4 +6820,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calendarItalic => 'In italics: planned';
+
+  @override
+  String calendarWithoutRate(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count planned amounts without a rate are not counted',
+      one: 'One planned amount without a rate is not counted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String calendarNothingAhead(String month) {
+    return 'Nothing planned in $month';
+  }
+
+  @override
+  String draftBackOn(String day) {
+    return 'What you were typing is back, on $day.';
+  }
+
+  @override
+  String get hijriArabic => 'Hijri months in Arabic';
+
+  @override
+  String get hijriArabic1 => 'محرم';
+
+  @override
+  String get hijriArabic2 => 'صفر';
+
+  @override
+  String get hijriArabic3 => 'ربيع الأول';
+
+  @override
+  String get hijriArabic4 => 'ربيع الثاني';
+
+  @override
+  String get hijriArabic5 => 'جمادى الأولى';
+
+  @override
+  String get hijriArabic6 => 'جمادى الثانية';
+
+  @override
+  String get hijriArabic7 => 'رجب';
+
+  @override
+  String get hijriArabic8 => 'شعبان';
+
+  @override
+  String get hijriArabic9 => 'رمضان';
+
+  @override
+  String get hijriArabic10 => 'شوال';
+
+  @override
+  String get hijriArabic11 => 'ذو القعدة';
+
+  @override
+  String get hijriArabic12 => 'ذو الحجة';
 }

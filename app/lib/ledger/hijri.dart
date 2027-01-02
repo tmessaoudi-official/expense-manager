@@ -46,6 +46,21 @@ Future<void> showDates(WidgetRef ref, DatesShown shown) => ref
       now: ref.read(clockProvider)().toUtc(),
     );
 
+/// Whether the months of the Hijri calendar are written in Arabic.
+final isHijriArabicProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(settingsProvider).value?[SettingKey.hijriLetters] == 'arabic',
+);
+
+Future<void> writeHijriInArabic(WidgetRef ref, {required bool isOn}) => ref
+    .read(storeProvider)
+    .settings
+    .write(
+      SettingKey.hijriLetters,
+      isOn ? 'arabic' : 'latin',
+      now: ref.read(clockProvider)().toUtc(),
+    );
+
 /// Moves the start of [month] by [days] from the calculated one. A move that
 /// has become impossible meanwhile changes nothing.
 Future<void> moveHijri(WidgetRef ref, HijriMonth month, int days) =>

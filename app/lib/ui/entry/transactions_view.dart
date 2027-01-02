@@ -166,6 +166,8 @@ class _TransactionsViewState extends ConsumerState<TransactionsView> {
     );
     return EntryListView(
       filter: _filter,
+      // What is planned can be seen in the calendar before anything is noted.
+      aboveNothing: views,
       // The field stays where it is in the tree when the banner comes and goes:
       // it would lose the keyboard.
       header: Column(

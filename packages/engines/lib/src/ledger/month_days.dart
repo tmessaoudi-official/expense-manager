@@ -30,7 +30,14 @@ final class MonthDay {
 /// The days of a calendar: what each cost and brought, and what those to come
 /// are expected to.
 final class MonthDays {
-  const new _(this._recorded, this._planned, this._flows, this._marked);
+  const new _(
+    this._recorded,
+    this._planned,
+    this._flows,
+    this._marked,
+    this._unplanned,
+    this._guessed,
+  );
 
   /// From what was [recorded], as it is told [today], and what is [dated] after
   /// it, as it is told at the end. A purchase that is told again in [dated] has
@@ -72,6 +79,8 @@ final class MonthDays {
     };
     final sums = <(Day, String), ({Money moneyIn, Money moneyOut})>{};
     final flows = <Day, List<PocketFlow>>{};
+    final unplanned = <String, int>{};
+    final guessed = <String, int>{};
     for (final MapEntry(key: code, value: all) in planned.entries) {
       final none = Money.zero(Currency.of(code));
       for (final one in all) {
@@ -87,15 +96,17 @@ final class MonthDays {
         final amount = one.amount;
         if (!isCounted || amount == null) {
           marked.add(day);
+          if (isCounted) unplanned[code] = (unplanned[code] ?? 0) + 1;
           continue;
         }
+        if (one.isEstimate) guessed[code] = (guessed[code] ?? 0) + 1;
         final held = sums[(day, code)] ?? (moneyIn: none, moneyOut: none);
         sums[(day, code)] = one.kind == .out
             ? (moneyIn: held.moneyIn, moneyOut: held.moneyOut + amount)
             : (moneyIn: held.moneyIn + amount, moneyOut: held.moneyOut);
       }
     }
-    return MonthDays._(figures, sums, flows, marked);
+    return MonthDays._(figures, sums, flows, marked, unplanned, guessed);
   }
 
   /// The last day whose planned dates are shown (`ENG-010`).
@@ -105,11 +116,35 @@ final class MonthDays {
   final Map<(Day, String), ({Money moneyIn, Money moneyOut})> _planned;
   final Map<Day, List<PocketFlow>> _flows;
   final Set<Day> _marked;
+  final Map<String, int> _unplanned;
+  final Map<String, int> _guessed;
+
+  /// How many entries and how many planned dates are in no figure of
+  /// [currency] for want of a rate, and how many are there for an amount that
+  /// may still move.
+  ({int unknown, int unplanned, int estimated}) doubtsOf(Currency currency) {
+    final all = [
+      for (final MapEntry(key: (_, code), :value) in _recorded.entries)
+        if (code == currency.code) value,
+    ];
+    return (
+      // One can be missing on the day it was made and on the one it came back.
+      unknown: {for (final one in all) ...one.unknown}.length,
+      unplanned: _unplanned[currency.code] ?? 0,
+      estimated:
+          {for (final one in all) ...one.estimated}.length +
+          (_guessed[currency.code] ?? 0),
+    );
+  }
+
+  /// Nothing is recorded nor planned on any of its days.
+  bool get isEmpty => _recorded.isEmpty && _flows.isEmpty && _marked.isEmpty;
 
   /// The codes of the currencies that have a figure on one of the days.
   Set<String> get currencies => {
     for (final (_, code) in _recorded.keys) code,
     for (final (_, code) in _planned.keys) code,
+    ..._unplanned.keys,
   };
 
   MonthDay on(Day day, Currency currency) {

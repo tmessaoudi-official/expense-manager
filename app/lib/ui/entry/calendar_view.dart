@@ -71,11 +71,27 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       _ => null,
     };
     final read = ref.watch(monthDaysProvider(month));
-    if (read.hasError) return Message(sentence: texts.notRead);
     final days = read.value;
     final codes = days?.currencies ?? const <String>{};
     final currency = _shown(codes);
     final own = ref.watch(ownerProvider).value?.homeCurrency.code;
+    final picker = MonthPicker(
+      month,
+      onPrevious: () => _show(month.previous, running),
+      onNext: month.next.first <= lastPlanned
+          ? () => _show(month.next, running)
+          : null,
+    );
+    if (read.hasError) {
+      // The list and the other months may be readable.
+      return ListView(
+        children: [
+          widget.above,
+          picker,
+          Message(sentence: texts.notRead),
+        ],
+      );
+    }
     return EntryListView(
       showsTotals: false,
       filter: EntryFilter(
@@ -86,13 +102,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.above,
-          MonthPicker(
-            month,
-            onPrevious: () => _show(month.previous, running),
-            onNext: month.next.first <= lastPlanned
-                ? () => _show(month.next, running)
-                : null,
-          ),
+          picker,
           if (codes.length > 1)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -140,7 +150,7 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                 child: TextButton.icon(
                   icon: const Icon(Icons.add),
                   label: Text(texts.calendarAdd),
-                  onPressed: () => unawaited(addEntry(context, day: chosen)),
+                  onPressed: () => unawaited(addEntryOn(context, chosen)),
                 ),
               ),
             ),
@@ -148,7 +158,13 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
       ),
       // Of what is to come, what is planned was told already.
       whenNoneFound: (chosen ?? month.first) > today
-          ? const SizedBox.shrink()
+          ? days != null && days.isEmpty && chosen == null
+                ? _Padded(
+                    child: Text(
+                      texts.calendarNothingAhead(context.monthInside(month)),
+                    ),
+                  )
+                : const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Semantics(
@@ -198,6 +214,12 @@ class _Figures extends StatelessWidget {
     final toCome = sum((day) => day.plannedIn, where: (_) => true);
     final laterOut = sum((day) => day.moneyOut, where: isLater);
     final laterIn = sum((day) => day.moneyIn, where: isLater);
+    final (:unknown, :unplanned, :estimated) = days.doubtsOf(currency);
+    final doubts = [
+      if (unknown > 0) texts.holdsUnconverted(unknown),
+      if (unplanned > 0) texts.calendarWithoutRate(unplanned),
+      if (estimated > 0) texts.holdsEstimates(estimated),
+    ];
     return Column(
       children: [
         if (month.first <= today) ...[
@@ -224,6 +246,11 @@ class _Figures extends StatelessWidget {
           LedgerTile(title: texts.calendarToCome, money: toCome, onTap: null),
         if (!toPay.isZero)
           LedgerTile(title: texts.calendarToPay, money: toPay, onTap: null),
+        for (final one in doubts)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _Padded(child: Text(one)),
+          ),
       ],
     );
   }

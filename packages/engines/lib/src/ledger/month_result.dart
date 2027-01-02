@@ -141,12 +141,23 @@ enum MonthVerdict { saved, aboutEven, moreOut, nothingCameIn }
 
 /// What came in, what went out, and what is left of it.
 final class MonthFigures {
-  const new(this.moneyIn, this.moneyOut, {this.isWhole = true});
+  const new(
+    this.moneyIn,
+    this.moneyOut, {
+    this.unknown = const {},
+    this.estimated = const {},
+  });
 
   final Money moneyIn;
 
+  /// The entries that are not in them, for want of a rate.
+  final Set<String> unknown;
+
+  /// Those in them whose amount may still move with a rate.
+  final Set<String> estimated;
+
   /// Whether every amount of the month is known.
-  final bool isWhole;
+  bool get isWhole => unknown.isEmpty;
 
   /// Above zero. Below when more was given back than spent.
   final Money moneyOut;
@@ -285,7 +296,8 @@ final class MonthResult {
   MonthFigures get withoutOccasional => MonthFigures(
     all.moneyIn,
     all.moneyOut - occasional,
-    isWhole: all.isWhole,
+    unknown: all.unknown,
+    estimated: all.estimated,
   );
 
   /// What was noted for one person, or for nobody.
@@ -528,7 +540,8 @@ final class _Sums {
   MonthFigures get all => MonthFigures(
     _in,
     _out,
-    isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
+    unknown: _ids[MonthSide.unknown] ?? const {},
+    estimated: _estimated,
   );
 
   MonthResult of(Month month) => MonthResult._(

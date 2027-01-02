@@ -305,6 +305,37 @@ void main() {
     expect((_will(known, 29), _marked(known, 29)), ((0, 9000), false));
   });
 
+  test('how much is in no figure, and how much may still move, is told', () {
+    final days = _days(
+      recorded: [
+        _entry(-1500, day: 4, isKnown: false),
+        // Missing on the day it was paid and on the one it came back.
+        _entry(-9000, day: 5, isKnown: false, backOn: [_on(8)]),
+        _entry(-1500, day: 6),
+        _entry(-1500, day: 7, currency: _tnd, isKnown: false),
+      ],
+      planned: [
+        _planned(3000, day: 29, id: 'web', currency: _tnd),
+        _planned(3000, day: 30, id: 'power'),
+        // Never in the figures, whatever its rate.
+        _planned(3000, day: 30, id: 'saved', currency: _tnd, to: 'savings'),
+      ],
+    );
+    expect(days.doubtsOf(_eur), (unknown: 2, unplanned: 1, estimated: 0));
+    expect(days.doubtsOf(_tnd), (unknown: 1, unplanned: 0, estimated: 0));
+    expect(days.isEmpty, isFalse);
+    expect(_days().isEmpty, isTrue);
+    expect(_days(moved: {_on(9)}).isEmpty, isFalse);
+    final converted = _days(
+      rate: 3,
+      planned: [
+        _planned(3000, day: 29, id: 'web', currency: _tnd),
+        _planned(3000, day: 30, id: 'power'),
+      ],
+    );
+    expect(converted.doubtsOf(_eur), (unknown: 0, unplanned: 0, estimated: 1));
+  });
+
   test('a move between two currencies leaves one, and is a mark in both', () {
     final days = _days(
       rate: 3,

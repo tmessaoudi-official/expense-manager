@@ -10134,5 +10134,84 @@
   "calendarItalic": "En italique\u00a0: prévu",
   "@calendarItalic": {
     "description": "Under the calendar of a month: the figures in italics are what is planned that day, not what was paid."
+  },
+  "calendarWithoutRate": "{count, plural, one{Un montant prévu sans taux n’est pas compté} other{{count} montants prévus sans taux ne sont pas comptés}}",
+  "@calendarWithoutRate": {
+    "description": "Under the figures of a month of the calendar",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarNothingAhead": "Rien de prévu en {month}",
+  "@calendarNothingAhead": {
+    "description": "Under a month to come of the calendar",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "draftBackOn": "Votre saisie est revenue, au {day}.",
+  "@draftBackOn": {
+    "description": "Above the form of a new entry, when it was asked for on a day of the calendar",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "hijriArabic": "Mois hégiriens en arabe",
+  "@hijriArabic": {
+    "description": "A switch of the page of the dates. The date of today in Arabic is written under it"
+  },
+  "hijriArabic1": "محرم",
+  "@hijriArabic1": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic2": "صفر",
+  "@hijriArabic2": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic3": "ربيع الأول",
+  "@hijriArabic3": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic4": "ربيع الثاني",
+  "@hijriArabic4": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic5": "جمادى الأولى",
+  "@hijriArabic5": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic6": "جمادى الثانية",
+  "@hijriArabic6": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic7": "رجب",
+  "@hijriArabic7": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic8": "شعبان",
+  "@hijriArabic8": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic9": "رمضان",
+  "@hijriArabic9": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic10": "شوال",
+  "@hijriArabic10": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic11": "ذو القعدة",
+  "@hijriArabic11": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
+  },
+  "hijriArabic12": "ذو الحجة",
+  "@hijriArabic12": {
+    "description": "A month of the Hijri calendar in Arabic letters, the same in each language"
   }
 }

@@ -276,6 +276,7 @@ void main() {
       SettingKey.receiptPhotos,
       SettingKey.hijriDates,
       SettingKey.hijriStarts,
+      SettingKey.hijriLetters,
       SettingKey.zakatCountry,
       SettingKey.zakatRule,
       SettingKey.zakatStart,

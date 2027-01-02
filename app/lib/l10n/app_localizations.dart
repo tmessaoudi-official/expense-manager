@@ -10485,6 +10485,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'En italique : prévu'**
   String get calendarItalic;
+
+  /// Under the figures of a month of the calendar
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un montant prévu sans taux n’est pas compté} other{{count} montants prévus sans taux ne sont pas comptés}}'**
+  String calendarWithoutRate(int count);
+
+  /// Under a month to come of the calendar
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de prévu en {month}'**
+  String calendarNothingAhead(String month);
+
+  /// Above the form of a new entry, when it was asked for on a day of the calendar
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre saisie est revenue, au {day}.'**
+  String draftBackOn(String day);
+
+  /// A switch of the page of the dates. The date of today in Arabic is written under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois hégiriens en arabe'**
+  String get hijriArabic;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'محرم'**
+  String get hijriArabic1;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'صفر'**
+  String get hijriArabic2;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'ربيع الأول'**
+  String get hijriArabic3;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'ربيع الثاني'**
+  String get hijriArabic4;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'جمادى الأولى'**
+  String get hijriArabic5;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'جمادى الثانية'**
+  String get hijriArabic6;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'رجب'**
+  String get hijriArabic7;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'شعبان'**
+  String get hijriArabic8;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'رمضان'**
+  String get hijriArabic9;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'شوال'**
+  String get hijriArabic10;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'ذو القعدة'**
+  String get hijriArabic11;
+
+  /// A month of the Hijri calendar in Arabic letters, the same in each language
+  ///
+  /// In fr, this message translates to:
+  /// **'ذو الحجة'**
+  String get hijriArabic12;
 }
 
 class _AppLocalizationsDelegate

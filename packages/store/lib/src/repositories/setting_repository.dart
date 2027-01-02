@@ -39,6 +39,7 @@ enum SettingKey {
   /// them (`SET-006`).
   hijriDates('dates.hijri', travels: true),
   hijriStarts('dates.hijri_starts', travels: true),
+  hijriLetters('dates.hijri_letters', travels: true),
 
   /// Whether the photo of a receipt is kept once its expense is saved, on until
   /// it is switched off (`DCN-026`).
