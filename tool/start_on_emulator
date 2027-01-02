@@ -97,11 +97,11 @@ grep -q "$done_well" logcat.txt || die "The daily task did not end well."
 if "$adb" shell ls "$journal" >/dev/null 2>&1; then die "The daily task did not open the ledger."; fi
 echo "The daily task ran with the app closed"
 
-# A PDF that another app shares, with the app closed and then open. The one who shares it is no root: Android gives the
-# rights of a file only from someone whom it lets read it.
-as_user() { "$adb" shell su shell "$@"; }
-path=/storage/emulated/0/Download/receipt.pdf
-"$adb" shell "su shell sh -c 'cat >$path'" <<'PDF'
+# A PDF that another app shares, with the app closed and then open. Android gives the right to read a file only from the one
+# who holds it, and never from root. Its own "shell" is an app too, with a provider for the reports it makes.
+reports=/data/user_de/0/com.android.shell/files
+"$adb" shell mkdir -p $reports/bugreports
+"$adb" shell "cat >$reports/bugreports/receipt.pdf" <<'PDF'
 %PDF-1.4
 1 0 obj <</Type /Catalog /Pages 2 0 R>> endobj
 2 0 obj <</Type /Pages /Kids [3 0 R] /Count 1>> endobj
@@ -112,13 +112,10 @@ endstream endobj
 5 0 obj <</Type /Font /Subtype /Type1 /BaseFont /Helvetica>> endobj
 trailer <</Root 1 0 R>>
 PDF
-files=content://media/external/file
-as_user content insert --uri $files --bind "_data:s:$path" --bind mime_type:s:application/pdf || true # Android 11 knows it
-number=$(as_user content query --uri $files --projection _id:_data | sed -nE "s|.*_id=([0-9]+), _data=$path.*|\1|p" | head -n 1)
-[[ $number =~ ^[0-9]+$ ]] || die "The phone does not know the PDF that is to be shared."
+"$adb" shell "chown -R shell:shell $reports && chmod 644 $reports/bugreports/receipt.pdf && restorecon -R $reports"
 share() {
-  as_user am start -W -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM "$files/$number" \
-    --grant-read-uri-permission -p "$name"
+  "$adb" shell su shell am start -W -a android.intent.action.SEND -t application/pdf \
+    --eu android.intent.extra.STREAM content://com.android.shell/bugreports/receipt.pdf --grant-read-uri-permission -p "$name"
 }
 "$adb" shell am force-stop "$name"
 share

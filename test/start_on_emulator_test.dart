@@ -17,6 +17,8 @@ echo "$*" >>asked
 case "$*" in
   "shell id -u") echo 0 ;;
   "shell getprop"*) echo "$LEVEL" ;;
+  "shell am force-stop "*) rm -f shared ;;
+  *android.intent.action.SEND*) touch shared ;;
   "exec-out cat "*ledger.db)
     if [ "$FAULT" = clear ]; then printf 'SQLite format 3\000and more'; else printf 'sixteen bytes or more of noise'; fi ;;
   "shell uiautomator dump "*)
@@ -26,6 +28,7 @@ case "$*" in
       echo "<node text=\"System UI isn't responding\" $BUTTONS" >screen
     elif [ "$FAULT" = slowapp ]; then
       echo "<node text=\"some.app isn't responding\" $BUTTONS" >screen
+    elif [ -e shared ] && [ "$FAULT" != unshared ]; then echo "Add an account first" >screen
     elif [ -e keyless ]; then echo "Your data does not open" >screen
     else echo "Add an account to see what you can spend." >screen; fi ;;
   "shell rm -f /sdcard/screen.xml") rm -f screen ;;
@@ -127,7 +130,10 @@ void main() {
     test('Android $level is asked everything', () {
       final (code, said, asked) = start(level);
       expect(code, 0, reason: said);
-      expect('am start'.allMatches(asked), hasLength(3));
+      expect('am start -W -n'.allMatches(asked), hasLength(4));
+      // Once with the app closed, once with it open.
+      expect('action.SEND'.allMatches(asked), hasLength(2));
+      expect(said, contains('takes a PDF that another app shares'));
       expect(asked, allOf(contains(leaves), contains(task)));
       expect(asked, contains(losesTheKey));
       expect(said, contains('The app reads the reminders that wait'));
@@ -206,6 +212,12 @@ void main() {
       expect(said, contains(words));
     });
   }
+
+  test('a shared PDF that the app does not take is a fault', () {
+    final (code, said, _) = start('36', fault: 'unshared');
+    expect(code, isNot(0), reason: said);
+    expect(said, contains('The screen never said: Add an account first'));
+  });
 
   for (final level in ['36', '37.2']) {
     faults.forEach((fault, words) {

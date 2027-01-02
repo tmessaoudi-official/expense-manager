@@ -236,10 +236,10 @@ void main() {
       await photograph(tester, form);
       final note = says('La date n’a pas été trouvée');
       expect(note, findsOneWidget);
-      await tapAndSettle(tester, find.text('Aujourd’hui'));
+      await tapAndSettle(tester, says('Aujourd’hui, 22 déc.'));
       await tapAndSettle(tester, find.text('OK'));
       expect(note, findsNothing);
-      expect(find.text('Aujourd’hui'), findsOneWidget);
+      expect(says('Aujourd’hui, 22 déc.'), findsOneWidget);
     });
 
     testWidgets('keeps its day when it is saved the next morning', (
@@ -252,7 +252,7 @@ void main() {
       now = DateTime(2026, 12, 23, 8);
       await tester.pump(const Duration(hours: 8, minutes: 10));
       await tester.pumpAndSettle();
-      expect(find.text('Aujourd’hui'), findsNothing);
+      expect(says('Aujourd’hui'), findsNothing);
       await tapAndSettle(tester, chip('Courses'));
       await saveIt(tester);
       final paid = (await entries(

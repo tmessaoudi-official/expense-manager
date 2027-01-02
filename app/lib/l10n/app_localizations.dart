@@ -5738,7 +5738,7 @@ abstract class AppLocalizations {
   /// **'Se paie tout seul'**
   String get seriesAutopay;
 
-  /// Under the switch.
+  /// Under the choice of the dates that are shown.
   ///
   /// In fr, this message translates to:
   /// **'Par prélèvement : rien à faire le jour venu.'**
@@ -5756,7 +5756,7 @@ abstract class AppLocalizations {
   /// **'Facturé dans une autre devise, inconnue'**
   String get seriesUnknownCharge;
 
-  /// Under the switch.
+  /// Under the choice of the dates that are shown.
   ///
   /// In fr, this message translates to:
   /// **'Le prix ne sera pas surveillé.'**
@@ -8681,19 +8681,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Aucune fois} one{{count} fois} other{{count} fois}}'**
   String useTimes(int count);
 
-  /// The title of a page, and its line in the settings.
-  ///
-  /// In fr, this message translates to:
-  /// **'Dates hégiriennes'**
-  String get hijriTitle;
-
-  /// A switch.
-  ///
-  /// In fr, this message translates to:
-  /// **'Les montrer à côté des dates'**
-  String get hijriShow;
-
-  /// Under the switch.
+  /// Under the choice of the dates that are shown.
   ///
   /// In fr, this message translates to:
   /// **'Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour : vous pouvez alors déplacer le début d’un mois.'**
@@ -9365,7 +9353,7 @@ abstract class AppLocalizations {
   /// **'À regarder'**
   String get homeInsights;
 
-  /// Under the switch.
+  /// Under the choice of the dates that are shown.
   ///
   /// In fr, this message translates to:
   /// **'Comme l’électricité ou un salaire : indiquez un montant habituel.'**
@@ -10323,6 +10311,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Chiffré, sur ce téléphone.'**
   String get receiptKeptPdf;
+
+  /// The title of a page where the user picks the normal dates, the Hijri dates or both, and its line in the settings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dates affichées'**
+  String get hijriTitle;
+
+  /// Which dates are shown: the normal ones and the Hijri ones.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux'**
+  String get datesBoth;
+
+  /// Which dates are shown: no Hijri date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Normales seulement'**
+  String get datesUsual;
+
+  /// Which dates are shown: above the days of a list, only the Hijri date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hégiriennes seulement'**
+  String get datesHijri;
+
+  /// Under the choice of the Hijri dates alone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au-dessus des jours d’une liste. Une facture à venir et le jour choisi pour une opération gardent la date normale, celle de votre banque.'**
+  String get datesHijriNote;
+
+  /// Today or yesterday, with the date of that day.
+  ///
+  /// In fr, this message translates to:
+  /// **'{word}, {date}'**
+  String wordAndDate(String word, String date);
+
+  /// The day of the week before a Hijri date.
+  ///
+  /// In fr, this message translates to:
+  /// **'{weekday} {date}'**
+  String weekdayAndDate(String weekday, String date);
 }
 
 class _AppLocalizationsDelegate

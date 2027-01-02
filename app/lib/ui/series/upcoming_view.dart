@@ -266,8 +266,11 @@ class ComingTile extends ConsumerWidget {
           ),
           subtitle: [
             ?context.stateOf(of, date),
-            context.day(date.day, today: today),
-            ?hijriOf(context, ref, date.day),
+            if (hijriOf(context, ref, date.day) case final hijri?) ...[
+              context.dayAndDate(date.day, today: today),
+              hijri,
+            ] else
+              context.day(date.day, today: today),
             if (date.terms.isAmountVariable) texts.seriesVariableShort,
           ].join(' · '),
           money: of.isIncome || isMove ? price : -price,

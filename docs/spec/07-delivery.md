@@ -462,7 +462,7 @@ Done when: at most five purchases a week are asked about, all of them discretion
 - **Hours:** 4 / 8 / 14
 - **Requirements:** SET-006, ENG-031
 
-Builds: the arithmetic calendar, the months the user moves, the small date beside the normal one.
+Builds: the arithmetic calendar, the months the user moves, the small date beside the normal one, and the choice of both, of the normal one or of the Hijri one.
 
 Done when: every day of two centuries agrees with a second implementation.
 
@@ -924,7 +924,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Backups kept there (ruled 2026-12-29) | The ten latest of each install; the others go to its trash | TRU-008 | Fixed |
 | Ledger check | Once a day | ENG-014 | Fixed |
 | Backup passphrase (ruled 2026-12-27) | At least 12 characters, typed twice | 06 §9 | Fixed |
-| Hijri dates (ruled 2026-12-27) | On; the arithmetic calendar; a month moves by 2 days at most | SET-006, ENG-031 | Setting |
+| Hijri dates (ruled 2026-12-27, and 2026-12-31 for the choice) | Both dates; the arithmetic calendar; a month moves by 2 days at most | SET-006, ENG-031 | Setting |
 | Zakat, a fall below the threshold (ruled 2026-12-27) | The year starts again | ZAK-001, ENG-032 | Setting |
 | Zakat, a day before the first threshold typed (added 2026-12-27) | Uses that first one, and says so | ENG-032 | Fixed |
 | The day a lunar year is complete (added 2026-12-31) | A reminder that names neither zakat nor an amount | NTF-012 | Setting |

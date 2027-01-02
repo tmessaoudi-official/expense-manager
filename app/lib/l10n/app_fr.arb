@@ -5039,7 +5039,7 @@
   },
   "seriesAutopayHelp": "Par prélèvement : rien à faire le jour venu.",
   "@seriesAutopayHelp": {
-    "description": "Under the switch."
+    "description": "Under the choice of the dates that are shown."
   },
   "seriesNameHelp": "Pour distinguer deux contrats chez le même.",
   "@seriesNameHelp": {
@@ -5051,7 +5051,7 @@
   },
   "seriesUnknownChargeHelp": "Le prix ne sera pas surveillé.",
   "@seriesUnknownChargeHelp": {
-    "description": "Under the switch."
+    "description": "Under the choice of the dates that are shown."
   },
   "seriesTrial": "Période d’essai",
   "@seriesTrial": {
@@ -8310,17 +8310,9 @@
       }
     }
   },
-  "hijriTitle": "Dates hégiriennes",
-  "@hijriTitle": {
-    "description": "The title of a page, and its line in the settings."
-  },
-  "hijriShow": "Les montrer à côté des dates",
-  "@hijriShow": {
-    "description": "A switch."
-  },
   "hijriNote": "Les dates hégiriennes sont calculées. La lune ou une autorité peuvent dire un autre jour\u00a0: vous pouvez alors déplacer le début d’un mois.",
   "@hijriNote": {
-    "description": "Under the switch."
+    "description": "Under the choice of the dates that are shown."
   },
   "hijriMonths": "Le premier jour de chaque mois",
   "@hijriMonths": {
@@ -9022,7 +9014,7 @@
   },
   "seriesVariableHelp": "Comme l’électricité ou un salaire\u00a0: indiquez un montant habituel.",
   "@seriesVariableHelp": {
-    "description": "Under the switch."
+    "description": "Under the choice of the dates that are shown."
   },
   "reviewAnswered": "Vos réponses peuvent encore changer cette semaine.",
   "@reviewAnswered": {
@@ -9971,5 +9963,53 @@
   "receiptKeptPdf": "Chiffré, sur ce téléphone.",
   "@receiptKeptPdf": {
     "description": "Under the switch to keep a PDF, when it is on"
+  },
+  "hijriTitle": "Dates affichées",
+  "@hijriTitle": {
+    "description": "The title of a page where the user picks the normal dates, the Hijri dates or both, and its line in the settings."
+  },
+  "datesBoth": "Les deux",
+  "@datesBoth": {
+    "description": "Which dates are shown: the normal ones and the Hijri ones."
+  },
+  "datesUsual": "Normales seulement",
+  "@datesUsual": {
+    "description": "Which dates are shown: no Hijri date."
+  },
+  "datesHijri": "Hégiriennes seulement",
+  "@datesHijri": {
+    "description": "Which dates are shown: above the days of a list, only the Hijri date."
+  },
+  "datesHijriNote": "Au-dessus des jours d’une liste. Une facture à venir et le jour choisi pour une opération gardent la date normale, celle de votre banque.",
+  "@datesHijriNote": {
+    "description": "Under the choice of the Hijri dates alone."
+  },
+  "wordAndDate": "{word}, {date}",
+  "@wordAndDate": {
+    "description": "Today or yesterday, with the date of that day.",
+    "placeholders": {
+      "word": {
+        "type": "String",
+        "example": "Aujourd’hui"
+      },
+      "date": {
+        "type": "String",
+        "example": "mardi 22 décembre"
+      }
+    }
+  },
+  "weekdayAndDate": "{weekday} {date}",
+  "@weekdayAndDate": {
+    "description": "The day of the week before a Hijri date.",
+    "placeholders": {
+      "weekday": {
+        "type": "String",
+        "example": "mardi"
+      },
+      "date": {
+        "type": "String",
+        "example": "12 rajab 1448"
+      }
+    }
   }
 }

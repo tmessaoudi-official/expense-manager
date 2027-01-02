@@ -1429,6 +1429,18 @@ final List<ScreenUnderTest> screens = [
       },
     ),
   _filled('hijri dates', [_profile, Icons.dark_mode_outlined]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('hijri dates alone', [_profile, Icons.dark_mode_outlined]),
+    ('transactions, hijri dates alone', [_transactions]),
+  ])
+    _filled(
+      name,
+      path,
+      ledger: (store) async {
+        await fillLedger(store);
+        await store.settings.write(.hijriDates, 'only', now: testNow);
+      },
+    ),
   _filled('hijri dates, a month moved', [
     _profile,
     Icons.dark_mode_outlined,

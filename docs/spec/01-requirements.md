@@ -1483,14 +1483,19 @@ later are at feature level: a title, a phase and a short description.
 ### SET-006 — Hijri dates
 - **Phase:** MVP-1
 - **Data:** `Setting`
-- **Android:** The Hijri date is shown small beside the date of a day, in the list, in an entry and in "Upcoming".
+- **Android:** The Hijri date is shown small beside the usual date of a day, in the list, in an entry and in "Upcoming".
 - **iOS:** Same
 - **Acceptance:**
   1. Every test vector of `ENG-031` passes.
-  2. It is on at first and can be switched off.
-  3. The user can move the start of a month by one or two days, for this month or any other. The page says that the dates
+  2. The user reads both dates at first, and can keep the usual ones only or the Hijri ones only; each choice shows what it
+     gives for today. (Ruled 2026-12-31.)
+  3. Where both are shown, today and yesterday carry their usual date too: "Today, Thursday, December 31 · 21 Rajab 1448".
+     The word alone, as elsewhere in the app, would leave the Hijri date without the one it stands beside.
+  4. With the Hijri ones only, the days above a list are written in that calendar. The day picked for an entry, a bill to come
+     and a file that is exported keep the usual date too: a bank and a bill know no other.
+  5. The user can move the start of a month by one or two days, for this month or any other. The page says that the dates
      are calculated and that the moon or an authority may say otherwise.
-  4. No budget, bill or report follows the Hijri month. Only zakat does (`ZAK-001`).
+  6. No budget, bill or report follows the Hijri month. Only zakat does (`ZAK-001`).
 - **Source:** DCN-030
 
 ### SET-005 — Arabic and right-to-left

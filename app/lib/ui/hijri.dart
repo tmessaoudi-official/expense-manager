@@ -1,5 +1,6 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/hijri.dart';
+import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,22 +34,51 @@ extension HijriWords on BuildContext {
 }
 
 /// [day] in the Hijri calendar, or nothing when the user wants none.
-String? hijriOf(BuildContext context, WidgetRef ref, Day day) {
-  if (!ref.watch(showsHijriProvider)) return null;
-  final date = ref.watch(hijriCalendarProvider).dateOf(day);
+String? hijriOf(BuildContext context, WidgetRef ref, Day day) =>
+    ref.watch(datesShownProvider) == .usual
+    ? null
+    : _hijri(context, ref.watch(hijriCalendarProvider), day);
+
+String? _hijri(BuildContext context, HijriCalendar calendar, Day day) {
+  final date = calendar.dateOf(day);
   return date == null ? null : context.hijri(date);
 }
 
-/// The Hijri date of [day], in grey, for beside the one of every day.
-class HijriText extends ConsumerWidget {
-  const new(this.day, {super.key});
+/// The dates above the entries of [day]: what is said first, and the Hijri
+/// date that stands beside it.
+({String first, String? beside}) datesOf(
+  BuildContext context,
+  Day day, {
+  required Day today,
+  required HijriCalendar calendar,
+  required DatesShown shown,
+}) {
+  final hijri = shown == .usual ? null : _hijri(context, calendar, day);
+  // A day out of the reach of that calendar keeps the usual date.
+  if (hijri == null) {
+    return (first: context.day(day, today: today), beside: null);
+  }
+  if (shown == .both) {
+    return (first: context.dayAndDate(day, today: today), beside: hijri);
+  }
+  final date = context.texts.weekdayAndDate(
+    context.weekday(day.weekday),
+    hijri,
+  );
+  return (first: context.withWord(day, date, today: today), beside: null);
+}
 
-  final Day day;
+/// A Hijri date in grey, for beside the one of every day.
+class HijriText extends StatelessWidget {
+  const new(this.date, {super.key});
+
+  /// Nothing is shown without one.
+  final String? date;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return switch (hijriOf(context, ref, day)) {
+    return switch (date) {
       final said? => Text(
         said,
         style: theme.textTheme.bodyMedium?.copyWith(
