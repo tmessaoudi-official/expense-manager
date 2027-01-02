@@ -15,6 +15,7 @@ import 'package:expense_manager/ui/budget/limit_view.dart';
 import 'package:expense_manager/ui/categories/merge_limits.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/events/events_screen.dart';
 import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/foresight/horizon_chart.dart';
 import 'package:expense_manager/ui/foresight/horizon_screen.dart';
@@ -1263,7 +1264,11 @@ final List<ScreenUnderTest> _ledgerScreens = [
       [_profile, Icons.account_balance_outlined, 'Banque'],
     ),
     ('what can be spent, amounts to check', [SafeFigure]),
-    ('what is upcoming, amounts to check', [_plan]),
+    (
+      'what is upcoming, amounts to check',
+      // What the edge cuts in two shows too little to judge its contrast.
+      [_plan, (top: EventsTile)],
+    ),
     (
       'a salary that changes',
       [_plan, (series: 'Employeur'), Icons.edit_outlined],

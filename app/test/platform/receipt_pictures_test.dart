@@ -142,6 +142,7 @@ void main() {
     test('leaves alone what a camera that is open now asked for', () async {
       await closeAtCamera();
       times = 0;
+      final isOpen = Completer<void>();
       final open = Completer<void>();
       Future<Uint8List?>? taken;
       phone.setMockMethodCallHandler(camera, (call) async {
@@ -150,10 +151,13 @@ void main() {
           if (++times == 3) taken = pictures.take();
           return null;
         }
+        isOpen.complete();
         await open.future;
         return null;
       });
       await expectLater(pictures.lost(), throwsA(isA<PhotoNotRead>()));
+      // A slow computer asks twenty times before the camera is open.
+      await isOpen.future;
       expect([
         for (final one in folder.listSync())
           if (one.path != photo.path) one,
