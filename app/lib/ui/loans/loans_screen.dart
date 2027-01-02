@@ -97,6 +97,7 @@ Future<void> openLoan(
       form: EntryForm(
         kind: EntryKind.loan,
         isGiven: isGiven,
+        isWaySaid: true,
         person: person,
         accountId: account?.id ?? form.accountId,
         currency: account == null ? currency : null,

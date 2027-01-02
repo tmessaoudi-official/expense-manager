@@ -11086,12 +11086,6 @@ abstract class AppLocalizations {
   /// **'C’était un cadeau'**
   String get loanWasGift;
 
-  /// On the page of a person, when no loan can be a gift.
-  ///
-  /// In fr, this message translates to:
-  /// **'Une partie est revenue : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.'**
-  String get loanNoGift;
-
   /// Above the loans to tick.
   ///
   /// In fr, this message translates to:
@@ -11218,17 +11212,23 @@ abstract class AppLocalizations {
   /// **'C’est noté'**
   String get loanStartDone;
 
-  /// When the loans that are ticked cannot all be gifts.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ils ne peuvent pas être tous des cadeaux : on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.'**
-  String get loanGiftMany;
-
   /// Before loans are made gifts: how many are ticked, and the months whose spending changes.
   ///
   /// In fr, this message translates to:
   /// **'{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change : {months}.} other{Ce seront des dépenses, chacune dans son mois : {months}.}}'**
   String loanGiftMonths(int count, String months);
+
+  /// On the page of a person, when no loan can be a gift.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie de ce qui a été prêté est déjà réglée : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.'**
+  String get loanNoGift;
+
+  /// When the loans that are ticked cannot all be gifts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils ne peuvent pas être tous des cadeaux : c’est plus que ce qui restait dû. Décochez-en un.'**
+  String get loanGiftMany;
 }
 
 class _AppLocalizationsDelegate

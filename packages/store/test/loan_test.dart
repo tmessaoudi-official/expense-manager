@@ -815,6 +815,24 @@ void main() {
   });
 
   group('a name', () {
+    test('typed with what was owed before goes with its undo', () async {
+      Future<List<String>> names() async => [
+        for (final one in await store.people.watch().first)
+          if (one.name.startsWith('K')) one.name,
+      ];
+      final id = await store.loans.start('Kim', _euros(50), today, change());
+      expect(await names(), ['Kim']);
+      await store.loans.undoStart(id, change());
+      expect(await names(), isEmpty);
+
+      final first = await store.loans.start('Kim', _euros(5), today, change());
+      final next = await store.loans.start('kim', _euros(2), today, change());
+      await store.loans.undoStart(next, change());
+      expect(await names(), ['Kim'], reason: 'it was there before');
+      await store.loans.undoStart(first, change());
+      expect(await names(), ['Kim'], reason: 'another one knew it');
+    });
+
     test('of a loan is not removed, even of a deleted one', () async {
       final id = await loan(-5000, -3);
       Future<PaidFor> named() async => (await store.people.watch().first)

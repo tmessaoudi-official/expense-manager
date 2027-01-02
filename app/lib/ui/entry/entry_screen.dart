@@ -2407,7 +2407,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           label: ChipText(text),
           showCheckmark: false,
           selected: form.isGiven == isGiven,
-          onSelected: (_) => _change(_form!.copyWith(isGiven: isGiven)),
+          onSelected: (_) =>
+              _change(_form!.copyWith(isGiven: isGiven, isWaySaid: true)),
         ),
     ],
   );

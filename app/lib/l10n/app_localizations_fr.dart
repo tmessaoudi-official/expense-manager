@@ -7354,10 +7354,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loanWasGift => 'C’était un cadeau';
 
   @override
-  String get loanNoGift =>
-      'Une partie est revenue : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.';
-
-  @override
   String get loanGiftAsk => 'Ce qui était un cadeau';
 
   @override
@@ -7459,10 +7455,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loanStartDone => 'C’est noté';
 
   @override
-  String get loanGiftMany =>
-      'Ils ne peuvent pas être tous des cadeaux : on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.';
-
-  @override
   String loanGiftMonths(int count, String months) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7472,4 +7464,12 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get loanNoGift =>
+      'Une partie de ce qui a été prêté est déjà réglée : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.';
+
+  @override
+  String get loanGiftMany =>
+      'Ils ne peuvent pas être tous des cadeaux : c’est plus que ce qui restait dû. Décochez-en un.';
 }

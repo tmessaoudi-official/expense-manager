@@ -1825,7 +1825,6 @@
   "loanSettledNow": "Nothing is owed any more between you and {name}",
   "loanComing": "Something is planned on {day}: nothing can be settled before.",
   "loanWasGift": "It was a gift",
-  "loanNoGift": "A part came back: it is no whole gift any more. What is left can be settled.",
   "loanGiftAsk": "What was a gift",
   "loanGiftDone": "{count, plural, =1{It is a gift now} other{They are gifts now}}",
   "loanGifts": "Given as a gift",
@@ -1847,6 +1846,7 @@
   "peopleHelp": "What you noted for each person. Who owes money to whom is in “Lent and borrowed”, on the accounts page.",
   "gapLoan": "Choose a loan",
   "loanStartDone": "Written down",
-  "loanGiftMany": "They cannot all be gifts: more would have come back than was lent. Untick one.",
-  "loanGiftMonths": "{count, plural, =1{It will be an expense, on its day. This month changes: {months}.} other{They will be expenses, each in its month: {months}.}}"
+  "loanGiftMonths": "{count, plural, =1{It will be an expense, on its day. This month changes: {months}.} other{They will be expenses, each in its month: {months}.}}",
+  "loanNoGift": "A part of what was lent is settled already: it is no whole gift any more. What is left can be settled.",
+  "loanGiftMany": "They cannot all be gifts: it is more than what was still owed. Untick one."
 }

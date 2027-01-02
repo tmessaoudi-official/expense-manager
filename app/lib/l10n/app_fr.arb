@@ -10812,10 +10812,6 @@
   "@loanWasGift": {
     "description": "Button: a loan was a gift."
   },
-  "loanNoGift": "Une partie est revenue\u00a0: ce n’est plus un cadeau entier. Ce qui reste peut être réglé.",
-  "@loanNoGift": {
-    "description": "On the page of a person, when no loan can be a gift."
-  },
   "loanGiftAsk": "Ce qui était un cadeau",
   "@loanGiftAsk": {
     "description": "Above the loans to tick."
@@ -10940,10 +10936,6 @@
   "@loanStartDone": {
     "description": "Message: what was owed before the app is saved. A button undoes it."
   },
-  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.",
-  "@loanGiftMany": {
-    "description": "When the loans that are ticked cannot all be gifts."
-  },
   "loanGiftMonths": "{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change\u00a0: {months}.} other{Ce seront des dépenses, chacune dans son mois\u00a0: {months}.}}",
   "@loanGiftMonths": {
     "description": "Before loans are made gifts: how many are ticked, and the months whose spending changes.",
@@ -10957,5 +10949,13 @@
         "example": "novembre 2026"
       }
     }
+  },
+  "loanNoGift": "Une partie de ce qui a été prêté est déjà réglée\u00a0: ce n’est plus un cadeau entier. Ce qui reste peut être réglé.",
+  "@loanNoGift": {
+    "description": "On the page of a person, when no loan can be a gift."
+  },
+  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: c’est plus que ce qui restait dû. Décochez-en un.",
+  "@loanGiftMany": {
+    "description": "When the loans that are ticked cannot all be gifts."
   }
 }
