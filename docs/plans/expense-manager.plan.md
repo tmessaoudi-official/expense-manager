@@ -713,8 +713,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 62 | WPK-059 Events, and a stay that is noticed | L | done | 1739572 | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
 | 63 | WPK-015 Import of the backup of Money Manager (first part) | L | done | 7b44c0a | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, packages/store/lib/src/repositories/moving_repository.dart, app/lib/moving/**, app/lib/ui/moving/** |
 | 64 | WPK-060 The accounts checked once a month, the prices of a bill | L | done | d9cce49 | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/**, app/lib/ui/accounts/** |
-| 65 | WPK-017 Tickets, App 1: shop by several clues, names repaired, a line put right, weights shown, a ticket shared to be checked (DCN-046) | L | done | 5d4072d | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/receipt_repository.dart, app/lib/receipts/**, app/lib/ui/receipts/** |
-| 66 | App 2: the import of Money Manager by two doors (half built, a patch in the memory folder) | L | doing | - | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, app/lib/moving/**, app/lib/ui/moving/** |
+| 65 | WPK-017 Tickets, App 1: shop by several clues, names repaired, a line put right, weights shown, a ticket shared to be checked (DCN-046) | L | done | 3d3ee11 | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/receipt_repository.dart, app/lib/receipts/**, app/lib/ui/receipts/** |
+| 66 | App 2: the import of Money Manager by two doors (DCN-045) | L | done | 5f7063d | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, app/lib/moving/**, app/lib/ui/moving/** |
 | 67 | App 3: category, occasional, for whom and event of ticked lines and of parts, behind one button; kinds of events (tables 29) | L | todo | - | app/lib/ui/entry/**, app/lib/ui/events/**, packages/store/lib/src/repositories/event_repository.dart |
 | 68 | Price lists: the last price paid and the lowest known, from tickets | L | todo | - | packages/engines/lib/src/receipts/** |
 | 69 | What can be gathered by a date or for an amount | M | todo | - | packages/engines/lib/src/ahead/** |
@@ -735,11 +735,12 @@ package done only when the user has used it on a real phone, and because of what
 ### Needs input
 Only the user can do these. None of them stops the next package.
 
-- **New on 2027-01-01.** (1) With the amounts hidden, the photo of a ticket still shows them, on its own page and on the page that shares it:
-  hide it too, or keep it, for a photo is opened on purpose? (2) The choices of 30 December to 1 January marked `ASSUMED (review)` are to be
+- **New on 2027-01-01.** (1) RULED 21:48: with the amounts hidden the photo of a ticket is covered, and one touch shows it (`4a59850`).
+  (2) The choices of 30 December to 1 January marked `ASSUMED (review)` are to be
   accepted or refused. (3) Real tickets of Tunisia, and a file of a bank. (4) On a real phone: see "certified or not" in the Handoff.
-  (5) The review of App 1 reached its five rounds with one P2 open (names of tickets, in Known issues): repair it first on the PC with one
-  more reviewer (recommended), or keep it as it is. No code was changed after the fifth round.
+  (5) RULED 21:48: repaired with one more review (`3d3ee11`, `eaf670d`). (6) A clean start has no page for the categories: loans kept in the
+  other app under a category whose name does not say so ("loan", "prêt", "dette") cannot be declared there. "My history" can. Add it to
+  the clean start, or leave it?
 
 - RULED 2026-12-31 11:07: yes, the results of the engines are the list of facts (`ENG-017`, reworded). (The "fact registry")
 - RULED 2026-12-31 11:07: a bill noted late: the figure stays, its page says so (`OBL-001` acceptance 4); a purchase above what is left on an
@@ -854,10 +855,11 @@ seen on an iPhone. Nothing is installed on one before step 1 ends (`DCN-029`).
   Naturalia; signs of a column of codes may stay before a name; a count that fits neither line beside it is kept with the next one and not
   shown; on a saved expense a discount can be made larger than its article; of two lines that print the same, one may lose its name after the
   account changed currency and came back; a new photo does not ask first when only a name was put right and no line is left in that currency.
-- **Open at the fifth and last round of review of the names of tickets** (`withoutCodes`, `receipt_names.dart`, 2027-01-01), names only, never
-  an amount. (1) P2: four or more lines "T-SHIRT XL BLANC", "T-SHIRT M NOIR" lose "T-SHIRT XL": a first word is looked for twice together
-  with the word after it. (2) P3: "3250 A PAIN" or "#3250 PAIN", bought twice, leaves the codes before all the names. Likely repair, not
-  tried: look at the first word alone to say whether it comes again, and take "#3250" for a number. See "Needs input" (5).
+- Names of tickets (`withoutCodes`, `receipt_names.dart`): the two faults left open by the fifth round ("T-SHIRT XL" lost, "#3250" kept) are
+  repaired in `3d3ee11` and `eaf670d`, 2027-01-01.
+- Import by two doors, known: an entry typed here after the file was read but dated inside its period goes in a whole history (`ENG-043` rule 22);
+  the last page lists it before the yes. With "learn nothing" the usual week stays empty until 4 weeks and 20 purchases. Two people made one
+  on the page or in the app can be made two again; where the one who is here was given the name of the other since, who is here is that other.
 - The form offers the 50 newest incomes to link to a purchase, not all of them: `LED-011` acceptance 1 says any. An older one
   is linked from the income itself, or needs a search in that list (to do with the import screens).
 - Fixed 2026-11-30 in `0cf9c8d`: `__pycache__/` and `samples/` are in `.gitignore`.
@@ -934,23 +936,18 @@ The round before the certificate of this step is still to run, on the statement 
 ### Handoff — resume here (brought up to date 2027-01-01, evening, at the end of the cloud session)
 
 **Where it stopped: 2027-01-01, evening, at the user's word.** The work goes on on the PC. All that is finished is on the branch
-`claude/zealous-euler-tfx4hk`; the newest code is `5d4072d`, and its app was sent the same evening. **Version 28 of the tables is in that app and
+`claude/zealous-euler-tfx4hk`; the newest code is `5f7063d`, and its app was sent in the night (expense-manager-2027-01-02-import). **Version 28 of the tables is in that app and
 is frozen: the next table or column makes version 29.** By likely hours, 999 of the 1,376 of step 1 are in packages that are wholly built
-(73 %): 32 packages of 39. Partly: `WPK-006`, `014`, `015`, `017`, `040`, `041`. Not begun: `024`.
+(73 %): 32 packages of 39. Partly: `WPK-006`, `014`, `015` (the tables of other apps are left), `017`, `040`, `041`. Not begun: `024`.
 
 **Do these first on the PC:**
 
 1. Land the branch (`land.sh`). Unzip `expense-manager-private-files.zip` at the root of the project: it fills `samples/` (ignored by git)
    with the tickets and the files of Money Manager that the user gave. Never commit them.
 2. Run `tool/check code` once on the PC, and the deliberate breaks that the cloud was refused (`reports/cloud-2026-12-31/sab21.py` of the memory).
-3. **App 2, the import by two doors, is half built and is NOT in the branch.** It is `import-two-doors.patch` in the project's memory folder,
-   tried on `5d4072d`: `git apply --3way <the patch>` puts it in with no conflict. Its design is beside it
-   (`import-two-doors-design.md`) and its rulings are in the Decisions Log (2027-01-01 15:16). The engine, the store and the pages are
-   written, and it analyses clean. Left: two tests of `app/test/ui/moving_screen_test.dart` ("the two ways in", "the lists put right") and
-   those after them, never run; the list of screens (`app/test/ui/screens.dart`), pictures, layout, translations; the vectors 13 to 21 of `ENG-043`;
-   `movingHereToo`, no longer used; the whole suites and a hundred seeds of the replay; two reviewers; then its app.
-
-4. Ask the user about "Needs input" (5), the open fault in the names of tickets.
+3. App 2, the import by two doors, is finished and in the branch (row 66). In the memory folder, delete `import-two-doors.patch` (emptied) and
+   `import-two-doors-design.md`: a file deleted in the cloud is not deleted on the PC.
+4. Ask the user about "Needs input" (6), then begin App 3 (row 67). Nothing is half done.
 
 **Then, one app each, in the order the user agreed:** App 3 (row 67, tables 29), the price lists (68), what can be gathered (69), seasons and
 the rest (70), what is left of receipts (71), what a car costs (74). The bank file (72) as soon as there is a real one. The month in review
@@ -959,14 +956,15 @@ and the goals wait for a month of real data (`DCN-005`). What was ruled for each
 **A trap for the bank file:** a line of it that explains a difference noted by the monthly check must ask, and not count twice
 (`explainedBy`, `import_repository.dart`).
 
-**Next free numbers** (look again at write time): `DCN-047` (045 is in the patch), `ENG-046`, `FOR-009`, `LED-023`, `OBL-011`, `VER-016`,
-`WPK-061`, `SCR-039`, `CAP-015`, `NTF-015`, `INS-018`, `SUG-015`; of `ENG-025`, rule 19 and vector 44.
+**Next free numbers** (look again at write time): `DCN-047`, `ENG-046`, `FOR-009`, `LED-023`, `OBL-011`, `VER-016`,
+`WPK-061`, `SCR-039`, `CAP-015`, `NTF-015`, `INS-018`, `SUG-015`; of `ENG-025`, rule 19 and vector 44; of `ENG-043`, rule 23 and vector 27.
 
 **Certified or not.** Every package that the table calls done passed its own tests, the whole check, and at least one fresh reviewer; the
-milestones B, C and D had their panel of three. App 1 had five rounds: two reviewers, then one on each
-set of repairs, each smaller than the one before. **It is not closed: one P2 is open**, in
-Known issues and "Needs input" (5). **Nobody but tests has read**
-the last repairs of: the import (sixth review), the panel (fifth round), the PDFs and shops (fifth round). **Never seen on a real phone:**
+milestones B, C and D had their panel of three. App 1 had five rounds, and one more for its last fault.
+App 2 (the import by two doors) had four rounds of two reviewers, of at most five: about ten findings, then 5, 8 and 4, all repaired.
+Nobody but tests has read the last repairs (`5f7063d`, two people made two again, and two sentences): one short round is left,
+worth doing on the PC before the milestone. **Nobody but tests has read**
+the last repairs of: the first import (sixth review), the panel (fifth round), the PDFs and shops (fifth round). **Never seen on a real phone:**
 reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed, the page that shares a ticket; nothing at all on an iPhone.
 No ticket of Tunisia was ever read. Google Drive works for the user alone, as a test user.
 
