@@ -356,6 +356,26 @@ later are at feature level: a title, a phase and a short description.
      much, and one touch corrects it.
 - **Source:** DCN-036, DCN-038
 
+### LED-016 — For whom an expense was paid
+- **Phase:** MVP-1
+- **Depends:** LED-004, FOR-006
+- **Data:** `Person`, `TransactionSplit.person_id`
+- **Android:** An expense can carry the name of whom it was for. "Divide" gives each part an amount, a category and a name.
+- **iOS:** Same
+- **Acceptance:**
+  1. The name is on a part of a purchase; a purchase that is not divided has one for the whole. Income, transfers and fees
+     have none.
+  2. A name changes no balance, budget, result or estimate, and says nothing of who owes what.
+  3. Names are unique without regard to case or accents. The ones used at this shop are offered first, the latest first,
+     then the others. None is ever filled in: a tap says it.
+  4. Two parts may have the same category for two names, and one name may have several parts.
+  5. A name is a filter wherever a category is one, and the totals then count only the parts with that name, less what was
+     paid back for them.
+  6. The totals of a month by name (`ENG-038`) say "noted for", and how much has no name.
+  7. A name can be changed: given the name of another one, the two become one, after a question. It can be removed: it
+     leaves its expenses, whose number is said before, and they stay as they are.
+- **Source:** DCN-039
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.

@@ -397,3 +397,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   asks what became of the money: kept, with a new day that the rule fills in, removed, a part of each, or asked again in a
   week. It asks again at the next day, without an end, and says then that this money was kept once already. Until the user
   answers, the money stays in the balance and is said to have passed. The app never removes any by itself.
+
+### DCN-039 — For whom an expense was paid
+- **Status:** Ruled
+- **Ruling:** 2026-12-31. An expense can say for whom it was paid: a child, a friend. One name, optional, and only that:
+  what a person owes belongs to the money lent and borrowed, with the same names. Expenses only: money that comes in has
+  none. A purchase is divided once, in one page: each part has its amount, its category and, if wanted, its name, so two
+  parts may have the same category. The app offers the names used at that shop and never fills one in by itself. Its totals
+  say "noted for", because an expense without a name was not looked at, and they say how much has none.

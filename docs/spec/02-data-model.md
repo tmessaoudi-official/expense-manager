@@ -322,8 +322,17 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `sort_order` | INTEGER | no | |
 | `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
 | `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |
+| `person_id` | TEXT | yes | References `Person.id`. For whom this part was paid (`LED-016`). Only on a part of money that left, and never on a fee |
 
-Indexes: `(transaction_id)`, `(category_id)`.
+Indexes: `(transaction_id)`, `(category_id)`, and `(person_id)`, which holds only the rows that have one.
+
+### Entity: Person
+
+*Phase: MVP-1 · Synced: yes · Someone an expense was paid for (`LED-016`). A name, and nothing else about them.*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `name` | TEXT | no | Unique per household, without regard to case or accents, like the one of a `Tag` |
 
 ### Entity: Tag
 
