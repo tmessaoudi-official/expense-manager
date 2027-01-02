@@ -57,7 +57,8 @@ final class MonthEntry {
   /// is in.
   final bool isOccasional;
 
-  /// It is in an event that is out of what is usual (`LED-021`).
+  /// It is in an event that is out of what is usual (`LED-021`). Null for a
+  /// fee, which is no purchase.
   final bool? isOfEvent;
 
   /// All of it in the currency of the price, when that is another one.

@@ -489,6 +489,71 @@ void main() {
     });
   });
 
+  group('weeks away are not weeks in which little was bought', () {
+    /// Null when too little is known.
+    Future<(Money, int)?> typical() async {
+      final week = (await store.foresight.on(today))
+          .singleWhere((one) => one.safe.balance.currency == _eur)
+          .horizon
+          .week;
+      return week is UsualWeek ? (week.typical, week.weeks) : null;
+    }
+
+    // Sixteen weeks of 100,00, and six on a trip.
+    Future<InEvent> sixWeeksAway(
+      Future<void> Function(int, InEvent) buy,
+    ) async {
+      final away = await event(trip(first: -41, last: 0));
+      for (var week = 0; week < 22; week++) {
+        for (var day = 1; day <= 4; day++) {
+          final at = -(week * 7 + day);
+          if (week < 6) {
+            await buy(at, away);
+          } else {
+            await pay(at, _euros(-2500));
+          }
+        }
+      }
+      return away;
+    }
+
+    test('when they were paid from an account in dinars', () async {
+      final away = await sixWeeksAway(
+        (at, away) => pay(at, _dinars(-40000), event: away),
+      );
+      expect(await typical(), (_euros(10000), 8));
+      await store.events.delete(away.id, change());
+      // Nothing says that the user was away.
+      expect(await typical(), isNull);
+    });
+
+    test('when they were paid from savings', () async {
+      final savings = await store.accounts.save(
+        Account(
+          name: 'Livret',
+          type: .savings,
+          country: 'FR',
+          opening: _euros(10000000),
+          openingDay: Day(2026, 1, 1),
+          isOnBudget: false,
+        ),
+        change(),
+      );
+      await sixWeeksAway(
+        (at, away) => store.entries.save([
+          Payment(
+            accountId: savings,
+            day: on(at),
+            amount: _euros(-4000),
+            splits: [Split(amount: _euros(-4000))],
+            event: away,
+          ),
+        ], change()),
+      );
+      expect(await typical(), (_euros(10000), 8));
+    });
+  });
+
   test('a search finds it by its name, and those of one event', () async {
     final djerba = await event(trip(name: 'Été à Djerba'));
     final id = await pay(-1, _euros(-2000), event: djerba);

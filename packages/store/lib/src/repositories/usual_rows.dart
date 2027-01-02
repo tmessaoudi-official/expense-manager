@@ -13,8 +13,9 @@ import 'package:store/src/tables/identity.dart';
 /// What was spent in the last weeks and today, to tell what is usual
 /// (`ENG-016`).
 final class UsualRows {
-  const new _({
+  new _({
     required this._entries,
+    required this._settling,
     required this._leftOut,
     required this._since,
     required this._weekStart,
@@ -23,11 +24,18 @@ final class UsualRows {
   });
 
   final List<MonthEntry> _entries;
+
+  /// What settled a date of a series.
+  final Set<String> _settling;
+
+  /// That, and what was spent from money that is put aside.
   final Set<String> _leftOut;
   final Day? _since;
   final int _weekStart;
   final bool _isWithoutOccasional;
   final Day _today;
+
+  late final List<BoughtOn> _bought = boughtOn(_entries, settling: _settling);
 
   /// A usual week in this [currency], [without] some categories.
   Week of(
@@ -41,6 +49,7 @@ final class UsualRows {
       leftOut: _leftOut,
       without: without,
     ),
+    bought: _bought,
     currency: currency,
     since: _since,
     today: _today,
@@ -62,7 +71,7 @@ final class UsualRows {
       _today,
       since: _since,
       weekStart: _weekStart,
-      variable: _isWithoutOccasional ? variable : const [],
+      bought: _isWithoutOccasional ? _bought : const [],
     );
     return variable.any(
       (one) =>
@@ -119,6 +128,7 @@ extension UsualRead on StoreDatabase {
             null => one,
           },
       ],
+      settling: {...all.settling},
       leftOut: {
         ...all.settling,
         ...(await _elsewhere(
