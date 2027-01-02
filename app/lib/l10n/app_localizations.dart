@@ -11650,12 +11650,6 @@ abstract class AppLocalizations {
   /// **'Votre historique de Money Manager'**
   String get movingNote;
 
-  /// What the page does.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tout votre historique de Money Manager vient ici : comptes, opérations, catégories, prêts. Vous vérifiez avant, et tout s’annule après.'**
-  String get movingWhat;
-
   /// How to make the file.
   ///
   /// In fr, this message translates to:
@@ -13017,6 +13011,408 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le fichier n’a pas pu être partagé. Réessayez.'**
   String get receiptShareFailed;
+
+  /// What the import of another app brings in
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre historique de Money Manager vient ici, ou seulement les soldes et les prêts d’aujourd’hui : vous choisissez une fois le fichier lu. Vous vérifiez avant, et tout s’annule après.'**
+  String get movingWhat;
+
+  /// Title above the two ways in of the import
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment commencer ici ?'**
+  String get movingDoorAsk;
+
+  /// One of the two ways in: only the balances of today
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau départ'**
+  String get movingClean;
+
+  /// What a clean start gives
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque compte commence avec son solde d’aujourd’hui, en une seule somme. Les prêts encore dus viennent aussi.'**
+  String get movingCleanHas;
+
+  /// What a clean start does not give
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ancienne opération ne vient : les mois passés restent vides. Ce que vous avez mis ici reste.'**
+  String get movingCleanLacks;
+
+  /// One of the two ways in: every old entry
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon historique'**
+  String get movingWhole;
+
+  /// What the whole history gives
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes vos opérations viennent, une fois les comptes, les noms et les catégories corrigés par vous.'**
+  String get movingWholeHas;
+
+  /// What the whole history costs
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a plus à vérifier, et le fichier remplace ce que vous avez mis ici avant lui.'**
+  String get movingWholeLacks;
+
+  /// Under the two ways in
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est définitif : l’import s’annule, et le même fichier peut revenir par l’autre chemin.'**
+  String get movingDoorLater;
+
+  /// Under the way in that was chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez pour voir l’autre chemin'**
+  String get movingDoorChange;
+
+  /// Above accounts, categories and loans
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape 1 sur 2 : les listes à corriger'**
+  String get movingStepLists;
+
+  /// Above habits, gifts, events and so on
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape 2 sur 2 : le reste'**
+  String get movingStepRest;
+
+  /// Button that puts a box on each line
+  ///
+  /// In fr, this message translates to:
+  /// **'En choisir plusieurs'**
+  String get movingSeveral;
+
+  /// Button that takes the boxes away
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus choisir'**
+  String get movingSeveralEnd;
+
+  /// How many lines are chosen
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Cochez des lignes} one{Une ligne cochée} other{{count} lignes cochées}}'**
+  String movingPicked(int count);
+
+  /// Makes one of several lines
+  ///
+  /// In fr, this message translates to:
+  /// **'Réunir'**
+  String get movingJoin;
+
+  /// Why accounts cannot be made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces comptes n’ont pas la même devise.'**
+  String get movingJoinCurrency;
+
+  /// Why categories cannot be made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Une dépense et un revenu ne peuvent pas être réunis.'**
+  String get movingJoinWay;
+
+  /// Asks for the name of what is made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Sous quel nom ?'**
+  String get movingJoinName;
+
+  /// The names an account has in the file
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant : {name}'**
+  String movingWas(String name);
+
+  /// Opens the accounts of this app
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel compte d’ici ?'**
+  String get movingWhichHere;
+
+  /// Takes apart accounts that were made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce sont plusieurs comptes'**
+  String get movingSeparateAccounts;
+
+  /// Takes apart events that were made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce sont plusieurs événements'**
+  String get movingSeparateEvents;
+
+  /// What removing an account of the file means
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses lignes ne viennent pas.'**
+  String get movingRemoveMore;
+
+  /// Heading over accounts that are not brought in
+  ///
+  /// In fr, this message translates to:
+  /// **'Restent dehors'**
+  String get movingStaysOut;
+
+  /// Over the accounts that stay out of the history
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un compte pour le reprendre. Ce qui est passé entre lui et un autre va dans la somme de départ de l’autre.'**
+  String get movingOutHelp;
+
+  /// Over the accounts that stay out of a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un compte pour le prendre aussi.'**
+  String get movingOutHelpClean;
+
+  /// Why an account stays out
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermé dans l’autre application'**
+  String get movingClosedThere;
+
+  /// Why an account stays out
+  ///
+  /// In fr, this message translates to:
+  /// **'Retiré par vous'**
+  String get movingRemovedByYou;
+
+  /// Heading over what the user removed
+  ///
+  /// In fr, this message translates to:
+  /// **'Retiré'**
+  String get movingRemoved;
+
+  /// Over what the user removed
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez une ligne pour la reprendre. Ce qu’elle a changé à vos soldes va dans leur somme de départ.'**
+  String get movingRemovedHelp;
+
+  /// Over the accounts of a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque compte commence avec ce qu’il contient. Un compte du même nom et de la même devise est le même qu’ici, et garde ses opérations.'**
+  String get movingAccountsHelpClean;
+
+  /// Where an old category goes
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle catégorie, sous un autre nom'**
+  String get movingToNamed;
+
+  /// Where an old category goes: it is not brought in
+  ///
+  /// In fr, this message translates to:
+  /// **'Somme de départ du compte'**
+  String get movingToStart;
+
+  /// What the starting sum means for a category
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne vient pas : ni dépensé, ni reçu'**
+  String get movingToStartMore;
+
+  /// Asks what several categories become
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Où va cette catégorie ?} other{Où vont ces {count} catégories ?}}'**
+  String movingTargetOf(int count);
+
+  /// Over the people of a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Seul ce qui est encore dû vient. Touchez une personne pour le dire.'**
+  String get movingPeopleHelpClean;
+
+  /// How many people something is open with
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Rien de dû} one{Encore dû avec une personne} other{Encore dû avec {count} personnes}}'**
+  String movingOwedCount(int count);
+
+  /// The sum between the user and a person
+  ///
+  /// In fr, this message translates to:
+  /// **'Dû en tout aujourd’hui'**
+  String get movingOwedInAll;
+
+  /// The file and this app each say something of a person
+  ///
+  /// In fr, this message translates to:
+  /// **'À dire : combien en tout ?'**
+  String get movingOwedAsk;
+
+  /// What is owed with one person, twice
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans le fichier : {file}. Déjà ici : {here}. Dites ce qui est dû en tout : seule la différence est ajoutée.'**
+  String movingOwedHelp(String file, String here);
+
+  /// Switch under the sum owed
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est moi qui dois'**
+  String get movingIOwe;
+
+  /// What removing a person means
+  ///
+  /// In fr, this message translates to:
+  /// **'Ses prêts ne viennent pas.'**
+  String get movingRemovePersonMore;
+
+  /// The history says nothing of what is usual
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’est appris'**
+  String get movingHabitsNone;
+
+  /// What learning nothing means
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun montant habituel et aucune catégorie ne viennent de l’historique : l’application apprend de ce que vous notez ici.'**
+  String get movingHabitsNoneHelp;
+
+  /// Title of the last look of a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant de commencer'**
+  String get movingCheckClean;
+
+  /// Button that writes a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer ici'**
+  String get movingDoClean;
+
+  /// Asks before a clean start is written
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer avec ces soldes ?'**
+  String get movingAskClean;
+
+  /// What a clean start writes
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un compte commence avec ce solde.} other{{count} comptes commencent avec ces soldes.}}'**
+  String movingAskCleanBody(int count);
+
+  /// A clean start takes nothing out
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez mis ici reste : rien n’est enlevé.'**
+  String get movingCleanStays;
+
+  /// Under an account that a clean start makes
+  ///
+  /// In fr, this message translates to:
+  /// **'Commence aujourd’hui avec cette somme'**
+  String get movingStartsToday;
+
+  /// What an account holds before a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Ici maintenant : {amount}'**
+  String movingHereNow(String amount);
+
+  /// A clean start changes nothing of this account
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà ce solde ici'**
+  String get movingHereSame;
+
+  /// Under an account with an amount to convert
+  ///
+  /// In fr, this message translates to:
+  /// **'Un montant d’ici n’a pas encore de taux : ce solde changera avec lui.'**
+  String get movingNoRateYet;
+
+  /// What was removed from an account
+  ///
+  /// In fr, this message translates to:
+  /// **'Somme de départ : {amount}'**
+  String movingStartOf(String amount);
+
+  /// The balance holds entries later than the file
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec ce que vous avez mis ici depuis'**
+  String get movingWithLater;
+
+  /// Heading over what is open with people
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui reste dû'**
+  String get movingOwedAfter;
+
+  /// Nobody owes anything after the import
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien : tous les prêts sont réglés.'**
+  String get movingOwedNone;
+
+  /// Button that is off until a sum is said
+  ///
+  /// In fr, this message translates to:
+  /// **'Dites d’abord ce qui est dû en tout'**
+  String get movingOwedFirst;
+
+  /// Entries here whose row was removed
+  ///
+  /// In fr, this message translates to:
+  /// **'Aussi dans le fichier, mais vous l’avez retiré.'**
+  String get movingHereRemoved;
+
+  /// Entries here that are not taken out
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une opération plus récente que le fichier reste.} other{{count} opérations plus récentes que le fichier restent.}}'**
+  String movingStays(int count);
+
+  /// Title once a clean start is written
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau départ fait'**
+  String get movingDoneClean;
+
+  /// How many accounts a clean start made
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun nouveau compte} one{Un nouveau compte} other{{count} nouveaux comptes}}'**
+  String movingAccountsMade(int count);
+
+  /// What undoing a clean start does
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque compte reprend la somme d’avant, et les prêts venus du fichier partent. Ce que vous avez ajouté depuis reste.'**
+  String get movingUndoCleanBody;
+
+  /// What an undo left
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces comptes restent, car ils ont servi depuis : {names}.'**
+  String movingKeptAccounts(String names);
+
+  /// What an undo left
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui était dû avant reste, car d’autres prêts reposent dessus : {names}.'**
+  String movingKeptPeople(String names);
+
+  /// Button beside an event or something that comes back
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier {name}'**
+  String movingRenameOf(String name);
 }
 
 class _AppLocalizationsDelegate

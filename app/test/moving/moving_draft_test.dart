@@ -553,6 +553,268 @@ void main() {
     expect(later.personOf(later.unnamed.single), 'Omar B.');
   });
 
+  group('the lists put right', () {
+    FormerAccountUse of(MovingDraft draft, String id) =>
+        draft.accounts.firstWhere((one) => one.account.id == id);
+    Money euro(int minor) => Money(minor, Currency.of('EUR'));
+
+    test(
+      'an account to make has the name and the kind that were said',
+      () async {
+        final draft = (await draftOf(store))
+            .withAccountName('cash', 'Portefeuille')
+            .withAccountType('cash', .wallet);
+        for (final one in [draft, await again(draft, sha256: 'def')]) {
+          expect(of(one, 'cash').name, 'Portefeuille');
+          expect(of(one, 'cash').type, AccountType.wallet);
+        }
+      },
+    );
+
+    test('accounts that are one, then several again', () async {
+      final first = await draftOf(store);
+      final bank = of(first, 'bank');
+      final cash = of(first, 'cash');
+      final one = first.withAccountsJoined(['cash', 'bank'], name: 'Courant');
+      // The one that is here stands for both.
+      expect(one.accounts.map((one) => one.account.id), [
+        'bank',
+        'tunis',
+        'old',
+      ]);
+      final both = of(one, 'bank');
+      expect(both.here?.name, 'Compte courant');
+      expect(both.name, 'Courant');
+      expect(both.names, ['Compte courant', 'Poche']);
+      expect(both.balance, bank.balance + cash.balance);
+      // The transfer between the two goes.
+      expect(both.count, bank.count + cash.count - 2);
+      expect(of(await again(one), 'bank').names, ['Compte courant', 'Poche']);
+      final two = one.withAccountsSeparated('bank');
+      expect(two.accounts, hasLength(4));
+      expect(of(two, 'bank').name, 'Compte courant');
+      expect(of(two, 'cash').balance, cash.balance);
+    });
+
+    test('three that are one in two steps', () async {
+      final one = (await draftOf(store))
+          .withAccountsJoined(['cash', 'old'])
+          .withAccountsJoined(['bank', 'cash']);
+      expect(of(one, 'bank').names, hasLength(3));
+      expect(one.withAccountsSeparated('bank').accounts, hasLength(4));
+    });
+
+    test('an account that stays out is listed, and comes back', () async {
+      final first = (await draftOf(store)).withRealBalance('cash', euro(5000));
+      final out = first.withAccountsLeft(['cash'], isLeft: true);
+      expect(
+        out.accounts.map((one) => one.account.id),
+        isNot(contains('cash')),
+      );
+      final left = out.leftAccounts.single;
+      expect((left.name, left.balance.minor), ('Poche', 20000));
+      expect(left.isClosed, isFalse);
+      // What moved to it is missing where it came from.
+      expect(out.plan.openings['bank'], euro(-20000));
+      expect(of(out, 'bank').balance, of(first, 'bank').balance);
+      final back = (await again(out)).withAccountsLeft(['cash'], isLeft: false);
+      expect(back.leftAccounts, isEmpty);
+      expect(back.plan.openings['bank'] ?? euro(0), euro(0));
+    });
+
+    test('one that comes back does not take the account another got', () async {
+      final bank = (await draftOf(store)).choices.accounts['bank'];
+      final draft = (await draftOf(store))
+          .withAccountsLeft(['bank'], isLeft: true)
+          .withAccount('cash', bank)
+          .withAccountsLeft(['bank'], isLeft: false);
+      expect(draft.choices.accounts, {'cash': bank});
+    });
+
+    test(
+      'categories are removed together, and come back as proposed',
+      () async {
+        final first = await draftOf(store);
+        const food = (categoryId: 'food', isIncome: false);
+        const garden = (categoryId: 'garden', isIncome: false);
+        MovingTarget target(MovingDraft draft, FormerUse use) => draft
+            .categories
+            .firstWhere((one) => one.proposal.use == use)
+            .target;
+        final out = first.withTargets([food, garden], const ToStart());
+        expect(target(out, food), const ToStart());
+        expect(
+          out.plan.payments.map((one) => one.payment.row.categoryId),
+          isNot(contains('garden')),
+        );
+        expect(of(out, 'bank').balance, of(first, 'bank').balance);
+        // What came back for a category that is gone is not expected.
+        expect(out.choices.repeats, isEmpty);
+        final back = out.withTargets([food, garden], null);
+        expect(target(back, garden), target(first, garden));
+        expect(back.choices.repeats, {'rent'});
+      },
+    );
+
+    test('a person who is removed is in no list but theirs', () async {
+      final first = await draftOf(store);
+      final out = first.withPeopleLeft(['Omar'], isLeft: true);
+      expect(out.people.map((one) => one.name), isNot(contains('Omar')));
+      expect(out.leftPeople.map((one) => one.name), ['Omar']);
+      expect(out.lent, first.lent - 1);
+      expect(out.gifts, isEmpty);
+      expect(of(out, 'bank').balance, of(first, 'bank').balance);
+      final back = (await again(out)).withPeopleLeft(['Omar'], isLeft: false);
+      expect(back.people.map((one) => one.name), contains('Omar'));
+    });
+
+    test('an event is renamed, made one with another, and two again', () async {
+      final first = await draftOf(
+        store,
+        formerFile(
+          more: [
+            for (final (at, day) in const [
+              '2025-06-01', '2025-06-02', '2025-06-03', //
+            ].indexed)
+              FormerRow(
+                id: 'y$at',
+                kind: .expense,
+                day: day,
+                accountId: 'bank',
+                amount: '40',
+                categoryId: 'trip',
+              ),
+          ],
+        ),
+      );
+      expect(first.events, hasLength(2));
+      final named = first.withEventName(first.events.first, 'Portugal');
+      expect(named.events.first.name, 'Portugal');
+      expect(named.events.first.isOn, isTrue);
+      final one = named.withEventsJoined(named.events, 'Deux étés');
+      final both = one.events.single;
+      expect(both.name, 'Deux étés');
+      expect((both.first, both.last), (Day(2024, 6, 1), Day(2025, 6, 3)));
+      expect(both.rowIds, hasLength(6));
+      final two = one.withEventSeparated(both);
+      expect(two.events, hasLength(2));
+      expect(two.choices.events, hasLength(2));
+      final none = one.withEventsOff(one.events);
+      expect(none.choices.events, isEmpty);
+      expect(none.events, hasLength(2));
+      // One that is off keeps its name when it is on again in the same line.
+      final off = named.withEvent(named.events.first, isOn: false);
+      expect(off.events.first.isOn, isFalse);
+    });
+
+    test('what comes back has the name that was said', () async {
+      final draft = (await draftOf(store)).withRepeatName('rent', 'Garage');
+      final later = await again(draft);
+      expect(later.repeatName(later.repeats.first.repeat), 'Garage');
+    });
+
+    test('nothing is learned, or from a day again', () async {
+      final none = (await draftOf(store)).withNothingLearned();
+      expect((await again(none)).choices.learnsNothing, isTrue);
+      final since = none.withHabits(Day(2025, 1, 1));
+      expect(since.choices.learnsNothing, isFalse);
+      expect(since.choices.habitsSince, Day(2025, 1, 1));
+    });
+  });
+
+  group('a clean start', () {
+    Money euro(int minor) => Money(minor, Currency.of('EUR'));
+
+    test(
+      'leaves out what is closed, and ticks nothing that comes back',
+      () async {
+        final first = await draftOf(store);
+        expect(first.choices.door, isNull);
+        final clean = first.withDoor(.clean);
+        expect(clean.isClean, isTrue);
+        expect(clean.accounts.map((one) => one.account.id), [
+          'bank',
+          'cash',
+          'tunis',
+        ]);
+        expect(clean.leftAccounts.single.isClosed, isTrue);
+        expect(clean.choices.repeats, isEmpty);
+        expect(clean.plan.payments, isEmpty);
+        // One that is taken in, and one that is ticked, stay so.
+        final said = clean
+            .withAccountsLeft(['old'], isLeft: false)
+            .withRepeat('rent', isOn: true);
+        final later = await again(said);
+        expect(later.leftAccounts, isEmpty);
+        expect(later.choices.repeats, {'rent'});
+        // And say nothing of the other way in.
+        final history = later
+            .withRepeat('rent', isOn: false)
+            .withDoor(.history);
+        expect(history.choices.repeats, {'rent'});
+      },
+    );
+
+    test('asks what is owed in all when something is open here too', () async {
+      await store.loans.start(
+        'Omar',
+        euro(2000),
+        Day(2026, 12, 10),
+        testChange(),
+      );
+      final draft = (await draftOf(store))
+          .withDoor(.clean)
+          .withOwed('Omar', isOwed: true)
+          .withOwed('Mariane', isOwed: true);
+      expect(draft.openWith('omar').values.single.minor, 2000);
+      expect(draft.openWith('Mariane'), isEmpty);
+      expect(draft.unsaid.map((one) => one.name), ['Omar']);
+      final said = draft.withOwedInAll('Omar', 'EUR', euro(4500));
+      expect(said.unsaid, isEmpty);
+      expect(said.plan.owed['Omar'], {'EUR': euro(4500)});
+      expect(said.owedInFile('Omar'), draft.plan.owed['Omar']);
+      expect((await again(said)).unsaid, isEmpty);
+      // It was true of that backup and that day only.
+      expect((await again(said, sha256: 'def')).unsaid, hasLength(1));
+      expect(said.withOwedInAll('Omar', 'EUR', null).unsaid, hasLength(1));
+    });
+
+    test(
+      'what was to come when the file was first read is not written',
+      () async {
+        final first = await draftOf(store);
+        expect(first.toWrite().readAt, testNow.toUtc());
+        await store.settings.write(
+          .movingAnswers,
+          first.toAnswers(),
+          now: testNow.toUtc(),
+        );
+        final later = MovingDraft.of(
+          file: formerFile(
+            more: const [
+              FormerRow(
+                id: 'z1',
+                kind: .expense,
+                day: '2026-12-28',
+                accountId: 'bank',
+                amount: '11',
+              ),
+            ],
+          ),
+          today: Day(2027, 1, 22),
+          now: testNow.toUtc().add(const Duration(days: 31)),
+          ground: first.ground,
+          saved: first.toAnswers(),
+        );
+        expect(later.toWrite().readAt, testNow.toUtc());
+        expect(
+          later.reading.payments.map((one) => one.row.id),
+          isNot(contains('z1')),
+        );
+      },
+    );
+  });
+
   test('answers that cannot be read are asked again', () async {
     for (final bad in ['', '{', '[]', '{"sha256": 3}']) {
       await store.settings.write(.movingAnswers, bad, now: testNow.toUtc());

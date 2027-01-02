@@ -264,6 +264,40 @@ ORDER BY t.date DESC, t.created_at DESC, t.id DESC''',
         );
       });
 
+  /// The [sum] between the user and [personId] was over on [day], whatever
+  /// came after it.
+  Future<void> settleOn(String personId, Money sum, Day day, Change change) =>
+      _insert(personId, -sum, day, .settled, change);
+
+  /// Each of [ids] still says that nothing was owed any more then, though what
+  /// came before it is something else now: it takes what that makes. One that
+  /// has nothing left to settle goes.
+  Future<void> settleAgain(Set<String> ids, Change change) async {
+    if (ids.isEmpty) return;
+    for (final one in await _read(change.today)) {
+      var after = Money.zero(one.currency);
+      for (final LoanLine(:move) in one.trail.lines) {
+        if (!ids.contains(move.id)) {
+          after += move.amount;
+          continue;
+        }
+        if (after.isZero) {
+          await _write(move.id, change.at, change);
+        } else if (move.amount != -after) {
+          await (_db.update(
+            _changes,
+          )..where((row) => row.id.equals(move.id))).write(
+            LoanChangeTableCompanion(
+              amountMinor: Value(-after.minor),
+              updatedAt: Value(change.at),
+            ),
+          );
+        }
+        after = Money.zero(one.currency);
+      }
+    }
+  }
+
   Future<String> _insert(
     String personId,
     Money amount,

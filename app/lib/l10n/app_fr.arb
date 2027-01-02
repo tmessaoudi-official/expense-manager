@@ -11361,10 +11361,6 @@
   "@movingNote": {
     "description": "Under the name of the page, in the settings."
   },
-  "movingWhat": "Tout votre historique de Money Manager vient ici\u00a0: comptes, opérations, catégories, prêts. Vous vérifiez avant, et tout s’annule après.",
-  "@movingWhat": {
-    "description": "What the page does."
-  },
   "movingHow": "Dans Money Manager, ouvrez la sauvegarde dans les réglages et gardez le fichier sur ce téléphone. Son nom finit par .mmbak.",
   "@movingHow": {
     "description": "How to make the file."
@@ -12745,5 +12741,361 @@
   "receiptShareFailed": "Le fichier n’a pas pu être partagé. Réessayez.",
   "@receiptShareFailed": {
     "description": "The sheet of the phone did not open"
+  },
+  "movingWhat": "Votre historique de Money Manager vient ici, ou seulement les soldes et les prêts d’aujourd’hui\u00a0: vous choisissez une fois le fichier lu. Vous vérifiez avant, et tout s’annule après.",
+  "@movingWhat": {
+    "description": "What the import of another app brings in"
+  },
+  "movingDoorAsk": "Comment commencer ici\u00a0?",
+  "@movingDoorAsk": {
+    "description": "Title above the two ways in of the import"
+  },
+  "movingClean": "Nouveau départ",
+  "@movingClean": {
+    "description": "One of the two ways in: only the balances of today"
+  },
+  "movingCleanHas": "Chaque compte commence avec son solde d’aujourd’hui, en une seule somme. Les prêts encore dus viennent aussi.",
+  "@movingCleanHas": {
+    "description": "What a clean start gives"
+  },
+  "movingCleanLacks": "Aucune ancienne opération ne vient\u00a0: les mois passés restent vides. Ce que vous avez mis ici reste.",
+  "@movingCleanLacks": {
+    "description": "What a clean start does not give"
+  },
+  "movingWhole": "Mon historique",
+  "@movingWhole": {
+    "description": "One of the two ways in: every old entry"
+  },
+  "movingWholeHas": "Toutes vos opérations viennent, une fois les comptes, les noms et les catégories corrigés par vous.",
+  "@movingWholeHas": {
+    "description": "What the whole history gives"
+  },
+  "movingWholeLacks": "Il y a plus à vérifier, et le fichier remplace ce que vous avez mis ici avant lui.",
+  "@movingWholeLacks": {
+    "description": "What the whole history costs"
+  },
+  "movingDoorLater": "Rien n’est définitif\u00a0: l’import s’annule, et le même fichier peut revenir par l’autre chemin.",
+  "@movingDoorLater": {
+    "description": "Under the two ways in"
+  },
+  "movingDoorChange": "Touchez pour voir l’autre chemin",
+  "@movingDoorChange": {
+    "description": "Under the way in that was chosen"
+  },
+  "movingStepLists": "Étape 1 sur 2\u00a0: les listes à corriger",
+  "@movingStepLists": {
+    "description": "Above accounts, categories and loans"
+  },
+  "movingStepRest": "Étape 2 sur 2\u00a0: le reste",
+  "@movingStepRest": {
+    "description": "Above habits, gifts, events and so on"
+  },
+  "movingSeveral": "En choisir plusieurs",
+  "@movingSeveral": {
+    "description": "Button that puts a box on each line"
+  },
+  "movingSeveralEnd": "Ne plus choisir",
+  "@movingSeveralEnd": {
+    "description": "Button that takes the boxes away"
+  },
+  "movingPicked": "{count, plural, =0{Cochez des lignes} one{Une ligne cochée} other{{count} lignes cochées}}",
+  "@movingPicked": {
+    "description": "How many lines are chosen",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingJoin": "Réunir",
+  "@movingJoin": {
+    "description": "Makes one of several lines"
+  },
+  "movingJoinCurrency": "Ces comptes n’ont pas la même devise.",
+  "@movingJoinCurrency": {
+    "description": "Why accounts cannot be made one"
+  },
+  "movingJoinWay": "Une dépense et un revenu ne peuvent pas être réunis.",
+  "@movingJoinWay": {
+    "description": "Why categories cannot be made one"
+  },
+  "movingJoinName": "Sous quel nom\u00a0?",
+  "@movingJoinName": {
+    "description": "Asks for the name of what is made one"
+  },
+  "movingWas": "Avant\u00a0: {name}",
+  "@movingWas": {
+    "description": "The names an account has in the file",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Poche"
+      }
+    }
+  },
+  "movingWhichHere": "Quel compte d’ici\u00a0?",
+  "@movingWhichHere": {
+    "description": "Opens the accounts of this app"
+  },
+  "movingSeparateAccounts": "Ce sont plusieurs comptes",
+  "@movingSeparateAccounts": {
+    "description": "Takes apart accounts that were made one"
+  },
+  "movingSeparateEvents": "Ce sont plusieurs événements",
+  "@movingSeparateEvents": {
+    "description": "Takes apart events that were made one"
+  },
+  "movingRemoveMore": "Ses lignes ne viennent pas.",
+  "@movingRemoveMore": {
+    "description": "What removing an account of the file means"
+  },
+  "movingStaysOut": "Restent dehors",
+  "@movingStaysOut": {
+    "description": "Heading over accounts that are not brought in"
+  },
+  "movingOutHelp": "Touchez un compte pour le reprendre. Ce qui est passé entre lui et un autre va dans la somme de départ de l’autre.",
+  "@movingOutHelp": {
+    "description": "Over the accounts that stay out of the history"
+  },
+  "movingOutHelpClean": "Touchez un compte pour le prendre aussi.",
+  "@movingOutHelpClean": {
+    "description": "Over the accounts that stay out of a clean start"
+  },
+  "movingClosedThere": "Fermé dans l’autre application",
+  "@movingClosedThere": {
+    "description": "Why an account stays out"
+  },
+  "movingRemovedByYou": "Retiré par vous",
+  "@movingRemovedByYou": {
+    "description": "Why an account stays out"
+  },
+  "movingRemoved": "Retiré",
+  "@movingRemoved": {
+    "description": "Heading over what the user removed"
+  },
+  "movingRemovedHelp": "Touchez une ligne pour la reprendre. Ce qu’elle a changé à vos soldes va dans leur somme de départ.",
+  "@movingRemovedHelp": {
+    "description": "Over what the user removed"
+  },
+  "movingAccountsHelpClean": "Chaque compte commence avec ce qu’il contient. Un compte du même nom et de la même devise est le même qu’ici, et garde ses opérations.",
+  "@movingAccountsHelpClean": {
+    "description": "Over the accounts of a clean start"
+  },
+  "movingToNamed": "Nouvelle catégorie, sous un autre nom",
+  "@movingToNamed": {
+    "description": "Where an old category goes"
+  },
+  "movingToStart": "Somme de départ du compte",
+  "@movingToStart": {
+    "description": "Where an old category goes: it is not brought in"
+  },
+  "movingToStartMore": "Ne vient pas\u00a0: ni dépensé, ni reçu",
+  "@movingToStartMore": {
+    "description": "What the starting sum means for a category"
+  },
+  "movingTargetOf": "{count, plural, one{Où va cette catégorie\u00a0?} other{Où vont ces {count} catégories\u00a0?}}",
+  "@movingTargetOf": {
+    "description": "Asks what several categories become",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingPeopleHelpClean": "Seul ce qui est encore dû vient. Touchez une personne pour le dire.",
+  "@movingPeopleHelpClean": {
+    "description": "Over the people of a clean start"
+  },
+  "movingOwedCount": "{count, plural, =0{Rien de dû} one{Encore dû avec une personne} other{Encore dû avec {count} personnes}}",
+  "@movingOwedCount": {
+    "description": "How many people something is open with",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingOwedInAll": "Dû en tout aujourd’hui",
+  "@movingOwedInAll": {
+    "description": "The sum between the user and a person"
+  },
+  "movingOwedAsk": "À dire\u00a0: combien en tout\u00a0?",
+  "@movingOwedAsk": {
+    "description": "The file and this app each say something of a person"
+  },
+  "movingOwedHelp": "Dans le fichier\u00a0: {file}. Déjà ici\u00a0: {here}. Dites ce qui est dû en tout\u00a0: seule la différence est ajoutée.",
+  "@movingOwedHelp": {
+    "description": "What is owed with one person, twice",
+    "placeholders": {
+      "file": {
+        "type": "String",
+        "example": "vous doit 50,00 €"
+      },
+      "here": {
+        "type": "String",
+        "example": "vous doit 20,00 €"
+      }
+    }
+  },
+  "movingIOwe": "C’est moi qui dois",
+  "@movingIOwe": {
+    "description": "Switch under the sum owed"
+  },
+  "movingRemovePersonMore": "Ses prêts ne viennent pas.",
+  "@movingRemovePersonMore": {
+    "description": "What removing a person means"
+  },
+  "movingHabitsNone": "Rien n’est appris",
+  "@movingHabitsNone": {
+    "description": "The history says nothing of what is usual"
+  },
+  "movingHabitsNoneHelp": "Aucun montant habituel et aucune catégorie ne viennent de l’historique\u00a0: l’application apprend de ce que vous notez ici.",
+  "@movingHabitsNoneHelp": {
+    "description": "What learning nothing means"
+  },
+  "movingCheckClean": "Avant de commencer",
+  "@movingCheckClean": {
+    "description": "Title of the last look of a clean start"
+  },
+  "movingDoClean": "Commencer ici",
+  "@movingDoClean": {
+    "description": "Button that writes a clean start"
+  },
+  "movingAskClean": "Commencer avec ces soldes\u00a0?",
+  "@movingAskClean": {
+    "description": "Asks before a clean start is written"
+  },
+  "movingAskCleanBody": "{count, plural, one{Un compte commence avec ce solde.} other{{count} comptes commencent avec ces soldes.}}",
+  "@movingAskCleanBody": {
+    "description": "What a clean start writes",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingCleanStays": "Ce que vous avez mis ici reste\u00a0: rien n’est enlevé.",
+  "@movingCleanStays": {
+    "description": "A clean start takes nothing out"
+  },
+  "movingStartsToday": "Commence aujourd’hui avec cette somme",
+  "@movingStartsToday": {
+    "description": "Under an account that a clean start makes"
+  },
+  "movingHereNow": "Ici maintenant\u00a0: {amount}",
+  "@movingHereNow": {
+    "description": "What an account holds before a clean start",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "120,00 €"
+      }
+    }
+  },
+  "movingHereSame": "Déjà ce solde ici",
+  "@movingHereSame": {
+    "description": "A clean start changes nothing of this account"
+  },
+  "movingNoRateYet": "Un montant d’ici n’a pas encore de taux\u00a0: ce solde changera avec lui.",
+  "@movingNoRateYet": {
+    "description": "Under an account with an amount to convert"
+  },
+  "movingStartOf": "Somme de départ\u00a0: {amount}",
+  "@movingStartOf": {
+    "description": "What was removed from an account",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "120,00 €"
+      }
+    }
+  },
+  "movingWithLater": "Avec ce que vous avez mis ici depuis",
+  "@movingWithLater": {
+    "description": "The balance holds entries later than the file"
+  },
+  "movingOwedAfter": "Ce qui reste dû",
+  "@movingOwedAfter": {
+    "description": "Heading over what is open with people"
+  },
+  "movingOwedNone": "Rien\u00a0: tous les prêts sont réglés.",
+  "@movingOwedNone": {
+    "description": "Nobody owes anything after the import"
+  },
+  "movingOwedFirst": "Dites d’abord ce qui est dû en tout",
+  "@movingOwedFirst": {
+    "description": "Button that is off until a sum is said"
+  },
+  "movingHereRemoved": "Aussi dans le fichier, mais vous l’avez retiré.",
+  "@movingHereRemoved": {
+    "description": "Entries here whose row was removed"
+  },
+  "movingStays": "{count, plural, one{Une opération plus récente que le fichier reste.} other{{count} opérations plus récentes que le fichier restent.}}",
+  "@movingStays": {
+    "description": "Entries here that are not taken out",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingDoneClean": "Nouveau départ fait",
+  "@movingDoneClean": {
+    "description": "Title once a clean start is written"
+  },
+  "movingAccountsMade": "{count, plural, =0{Aucun nouveau compte} one{Un nouveau compte} other{{count} nouveaux comptes}}",
+  "@movingAccountsMade": {
+    "description": "How many accounts a clean start made",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingUndoCleanBody": "Chaque compte reprend la somme d’avant, et les prêts venus du fichier partent. Ce que vous avez ajouté depuis reste.",
+  "@movingUndoCleanBody": {
+    "description": "What undoing a clean start does"
+  },
+  "movingKeptAccounts": "Ces comptes restent, car ils ont servi depuis\u00a0: {names}.",
+  "@movingKeptAccounts": {
+    "description": "What an undo left",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Poche, Livret"
+      }
+    }
+  },
+  "movingKeptPeople": "Ce qui était dû avant reste, car d’autres prêts reposent dessus\u00a0: {names}.",
+  "@movingKeptPeople": {
+    "description": "What an undo left",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Omar"
+      }
+    }
+  },
+  "movingRenameOf": "Modifier {name}",
+  "@movingRenameOf": {
+    "description": "Button beside an event or something that comes back",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Loyer"
+      }
+    }
   }
 }

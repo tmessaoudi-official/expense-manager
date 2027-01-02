@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 
 /// The parts whose category somebody chose, since the user last asked to learn
@@ -26,12 +27,8 @@ final String _since = SettingKey.learnsSince.key;
 /// only ones that teach (`ENG-026` rule 2).
 final _teaching =
     "$_chosen AND CASE s.category_source WHEN 'user' THEN 1 "
-    "WHEN 'imported' THEN t.date >= COALESCE( "
-    "(SELECT value FROM setting WHERE key = '$_importedSince'), '') "
+    "WHEN 'imported' THEN ${isOfHabits('t')} "
     'ELSE s.confirmed_at IS NOT NULL END';
-
-/// The first day whose entries of another app say how the user lives.
-final String _importedSince = SettingKey.importedSince.key;
 
 extension CategoryHistory on StoreDatabase {
   /// How often each of [words], or every word, went with each category. The

@@ -2,15 +2,45 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/moving/moving_draft.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/formats.dart';
-import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/moving/moving_balance.dart';
 import 'package:expense_manager/ui/moving/moving_categories.dart';
+import 'package:expense_manager/ui/moving/moving_name.dart';
 import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:expense_manager/ui/moving/moving_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-enum _About { settled, owed, name, separate }
+/// What is said of somebody. That of [_Sum] is in one currency.
+sealed class _About {
+  const new();
+}
+
+final class _Settled extends _About {
+  const new();
+}
+
+final class _Owed extends _About {
+  const new();
+}
+
+final class _Sum extends _About {
+  const new(this.code);
+
+  final String code;
+}
+
+final class _Rename extends _About {
+  const new();
+}
+
+final class _Separate extends _About {
+  const new();
+}
+
+final class _Leave extends _About {
+  const new();
+}
 
 /// Whose the loans of the file are, and what is still owed.
 class MovingPeoplePage extends ConsumerWidget {
@@ -19,17 +49,22 @@ class MovingPeoplePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MovingPage(
     title: context.texts.movingPeople,
+    several: _several,
     parts: (context, draft, say) {
       final texts = context.texts;
       if (draft.loans.isEmpty) return [Message(sentence: texts.movingNobody)];
+      final left = draft.leftPeople;
       return [
-        MovingNote(texts.movingPeopleHelp),
-        for (final (one, other) in draft.alike)
-          _Alike(
-            texts.movingAlike(one, other),
-            onSaid: ({required isOne}) =>
-                say(draft.withAlike(one, other, isOne: isOne)),
-          ),
+        MovingNote(
+          draft.isClean ? texts.movingPeopleHelpClean : texts.movingPeopleHelp,
+        ),
+        if (!isChoosing(context))
+          for (final (one, other) in draft.alike)
+            _Alike(
+              texts.movingAlike(one, other),
+              onSaid: ({required isOne}) =>
+                  say(draft.withAlike(one, other, isOne: isOne)),
+            ),
         if (draft.unnamed.isNotEmpty) ...[
           MovingHeading(texts.movingUnnamedPeople),
           for (final one in draft.unnamed)
@@ -40,9 +75,62 @@ class MovingPeoplePage extends ConsumerWidget {
           for (final one in draft.people)
             _person(context, ref, draft, say, one),
         ],
+        if (left.isNotEmpty) ...[
+          MovingHeading(texts.movingRemoved),
+          MovingNote(texts.movingRemovedHelp),
+          for (final one in left)
+            MovingLine(
+              title: one.name,
+              said: _moved(context, one),
+              onTap: () => say(draft.withPeopleLeft([one.name], isLeft: false)),
+            ),
+        ],
       ];
     },
   );
+
+  static List<MovingDeed> _several(
+    BuildContext context,
+    MovingDraft draft,
+    Set<String> chosen,
+  ) {
+    final texts = context.texts;
+    final names = [
+      for (final one in draft.people)
+        if (chosen.contains(formerKey(one.name))) one.name,
+    ];
+    return [
+      (
+        name: texts.movingJoin,
+        atLeast: 2,
+        refusal: null,
+        make: () async {
+          final name = await askName(
+            context,
+            title: texts.movingJoinName,
+            names: names,
+          );
+          if (name == null) return null;
+          var next = draft;
+          for (final each in names) {
+            final person = next.people
+                .where((one) => formerKey(one.name) == formerKey(each))
+                .firstOrNull;
+            if (person != null) next = next.withName(person, name);
+          }
+          return next;
+        },
+      ),
+      // In a clean start, somebody who owes nothing does not come.
+      if (!draft.isClean)
+        (
+          name: texts.removeAction,
+          atLeast: 1,
+          refusal: null,
+          make: () async => draft.withPeopleLeft(names, isLeft: true),
+        ),
+    ];
+  }
 
   Widget _unnamed(
     BuildContext context,
@@ -52,12 +140,12 @@ class MovingPeoplePage extends ConsumerWidget {
     FormerPayment one,
   ) {
     final name = draft.personOf(one);
-    return LedgerTile(
+    return MovingLine(
       title: context.formerTitle(draft, one.row),
-      subtitle: [
+      said: [
         name ?? context.texts.movingWho,
         context.dayInside(one.day, today: draft.today),
-      ].join(' · '),
+      ],
       money: one.amount,
       onTap: () async {
         final picked = await pickPersonAmong(
@@ -70,6 +158,13 @@ class MovingPeoplePage extends ConsumerWidget {
     );
   }
 
+  static List<String> _moved(BuildContext context, MovedPerson one) => [
+    for (final given in one.given.values)
+      context.texts.loanGivenSum(context.money(given.abs())),
+    for (final taken in one.taken.values)
+      context.texts.loanReceivedSum(context.money(taken)),
+  ];
+
   Widget _person(
     BuildContext context,
     WidgetRef ref,
@@ -78,85 +173,128 @@ class MovingPeoplePage extends ConsumerWidget {
     MovedPerson one,
   ) {
     final texts = context.texts;
-    return LedgerTile(
+    return MovingLine(
+      id: formerKey(one.name),
       title: one.name,
-      subtitle: [
-        for (final given in one.given.values)
-          texts.loanGivenSum(context.money(given.abs())),
-        for (final taken in one.taken.values)
-          texts.loanReceivedSum(context.money(taken)),
-        if (one.isOwed)
+      said: [
+        ..._moved(context, one),
+        if (draft.unsaid.any((each) => each.name == one.name))
+          texts.movingOwedAsk
+        else if (one.isOwed)
           ..._owed(context, draft, one.name)
         else
           texts.movingSettled,
-      ].join(' · '),
-      onTap: () async {
-        final about = await pickOption<_About>(
-          context,
-          title: one.name,
-          options: [
-            (
-              value: .settled,
-              name: texts.movingSettled,
-              more: null,
-              isChosen: !one.isOwed,
-            ),
-            (
-              value: .owed,
-              name: texts.movingStillOwed,
-              more: null,
-              isChosen: one.isOwed,
-            ),
-            (
-              value: .name,
-              name: texts.movingRename,
-              more: null,
-              isChosen: false,
-            ),
-            if (draft.namesOf(one) case final names when names.isNotEmpty)
-              (
-                value: .separate,
-                name: texts.movingSeparate,
-                more: names.join(' · '),
-                isChosen: false,
-              ),
-          ],
-        );
-        switch (about) {
-          case null:
-            return;
-          case .settled || .owed:
-            say(draft.withOwed(one.name, isOwed: about == .owed));
-          case .separate:
-            say(draft.withSeparated(one));
-          case .name:
-            if (!context.mounted) return;
-            final name = await pickPersonAmong(
-              context,
-              names: knownNames(ref, draft),
-              chosen: one.name,
-            );
-            if (name != null) say(draft.withName(one, name));
-        }
-      },
+      ],
+      onTap: () => _ask(context, ref, draft, say, one),
     );
   }
 
+  static Future<void> _ask(
+    BuildContext context,
+    WidgetRef ref,
+    MovingDraft draft,
+    MovingSay say,
+    MovedPerson one,
+  ) async {
+    final texts = context.texts;
+    final said = _sumsOf(draft, one.name);
+    final inFile = draft.owedInFile(one.name);
+    final here = draft.openWith(one.name);
+    MovingOption<_About> plain(_About about, String name, {String? more}) =>
+        (value: about, name: name, more: more, isChosen: false);
+    final about = await pickOption<_About>(
+      context,
+      title: one.name,
+      hasAmounts: true,
+      options: [
+        (
+          value: const _Settled(),
+          name: texts.movingSettled,
+          more: null,
+          isChosen: !one.isOwed,
+        ),
+        (
+          value: const _Owed(),
+          name: texts.movingStillOwed,
+          more: null,
+          isChosen: one.isOwed,
+        ),
+        if (draft.isClean && one.isOwed)
+          for (final code in {...said.keys, ...inFile.keys, ...here.keys})
+            plain(
+              _Sum(code),
+              texts.movingOwedInAll,
+              more: switch (said[code]) {
+                final sum? => context.owedSaid(sum),
+                null => null,
+              },
+            ),
+        plain(const _Rename(), texts.movingRename),
+        if (draft.namesOf(one) case final names when names.isNotEmpty)
+          plain(
+            const _Separate(),
+            texts.movingSeparate,
+            more: names.join(' · '),
+          ),
+        if (!draft.isClean)
+          plain(
+            const _Leave(),
+            texts.removeAction,
+            more: texts.movingRemovePersonMore,
+          ),
+      ],
+    );
+    if (about == null || !context.mounted) return;
+    switch (about) {
+      case _Settled() || _Owed():
+        say(draft.withOwed(one.name, isOwed: about is _Owed));
+      case _Separate():
+        say(draft.withSeparated(one));
+      case _Leave():
+        say(draft.withPeopleLeft([one.name], isLeft: true));
+      case _Rename():
+        final name = await pickPersonAmong(
+          context,
+          names: knownNames(ref, draft),
+          chosen: one.name,
+        );
+        if (name != null) say(draft.withName(one, name));
+      case _Sum(:final code):
+        final nothing = Money.zero(Currency.of(code));
+        await openPage(
+          context,
+          MovingSumForm(
+            title: one.name,
+            label: texts.movingOwedInAll,
+            minus: texts.movingIOwe,
+            help: here.containsKey(code)
+                ? (context) => context.texts.movingOwedHelp(
+                    context.owedSaid(inFile[code] ?? nothing),
+                    context.owedSaid(here[code]!),
+                  )
+                : null,
+            start: said[code] ?? inFile[code] ?? nothing,
+            isSaid: (draft) =>
+                draft.choices.owedInAll[formerKey(one.name)]?[code] != null,
+            keep: (draft, sum) => draft.withOwedInAll(one.name, code, sum),
+          ),
+          isForm: true,
+        );
+    }
+  }
+
+  static Map<String, Money> _sumsOf(MovingDraft draft, String name) => {
+    for (final MapEntry(:key, :value) in draft.plan.owed.entries)
+      if (formerKey(key) == formerKey(name)) ...value,
+  };
+
   /// What is between the user and [name], in each currency.
   List<String> _owed(BuildContext context, MovingDraft draft, String name) {
-    final texts = context.texts;
-    final sums = [
-      for (final MapEntry(:key, :value) in draft.plan.owed.entries)
-        if (formerKey(key) == formerKey(name)) ...value.values,
-    ];
     final open = [
-      for (final sum in sums)
-        if (sum.isNegative)
-          texts.movingYouOwe(context.money(sum.abs()))
-        else if (!sum.isZero)
-          texts.movingOwesYou(context.money(sum)),
+      for (final sum in _sumsOf(draft, name).values)
+        if (!sum.isZero) context.owedSaid(sum),
     ];
-    return open.isEmpty ? [texts.movingStillOwed] : open;
+    return open.isEmpty ? [context.texts.movingStillOwed] : open;
   }
 }
 

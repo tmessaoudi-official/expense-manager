@@ -58,11 +58,13 @@ class MovingDesk extends Notifier<MovingDraft?> {
     final file = await ref.read(formerFilesProvider).pick(onPicked: onPicked);
     if (file == null) return false;
     final store = ref.read(storeProvider);
-    state = await _draftOf(
+    final draft = await _draftOf(
       file,
       language,
       await store.settings.read(.movingAnswers),
     );
+    // When it was first read is kept though the user says nothing of it.
+    await change(draft);
     return true;
   }
 
@@ -85,10 +87,13 @@ class MovingDesk extends Notifier<MovingDraft?> {
     return MovingDraft.of(
       file: file,
       today: today,
+      now: ref.read(changeProvider)().at,
       ground: (
         accounts: await store.accounts.all(),
         categories: await store.categories.all(),
         series: await store.series.all(today),
+        loans: await store.loans.all(today),
+        known: await store.moving.knownAccounts(),
         language: language,
       ),
       saved: saved,

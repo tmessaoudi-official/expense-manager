@@ -20,15 +20,15 @@ import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/moving/moving_accounts.dart';
 import 'package:expense_manager/ui/moving/moving_balance.dart';
-import 'package:expense_manager/ui/moving/moving_categories.dart';
 import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:expense_manager/ui/moving/moving_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// The last look before the history of the other app is written: what each
-/// account will hold, and which entries of this app go.
+/// The last look before the history of the other app is written, or what each
+/// account holds: what it comes to, who owes what, and which entries of this
+/// app go.
 class MovingCheck extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -60,7 +60,10 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     ref.invalidate(movingBackedUpProvider);
     MovingHere? here;
     try {
-      here = await ref.read(storeProvider).moving.preview(draft.toWrite());
+      here = await ref
+          .read(storeProvider)
+          .moving
+          .preview(draft.toWrite(), today: ref.read(todayProvider));
       // Every failure of the storage ends the same way for the user.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {}
@@ -75,14 +78,22 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     final texts = context.texts;
     final isAgreed = await confirm(
       context,
-      title: texts.movingAsk,
-      body: [
-        texts.movingAskBody(
-          draft.plan.payments.length + draft.plan.moves.length,
-        ),
-        if (here.entries.isNotEmpty) texts.movingHereGoes(here.entries.length),
-      ].join('\n\n'),
-      action: texts.movingDo,
+      title: draft.isClean ? texts.movingAskClean : texts.movingAsk,
+      body:
+          (draft.isClean
+                  ? [
+                      texts.movingAskCleanBody(draft.accounts.length),
+                      texts.movingCleanStays,
+                    ]
+                  : [
+                      texts.movingAskBody(
+                        draft.plan.payments.length + draft.plan.moves.length,
+                      ),
+                      if (here.entries.isNotEmpty)
+                        texts.movingHereGoes(here.entries.length),
+                    ])
+              .join('\n\n'),
+      action: draft.isClean ? texts.movingDoClean : texts.movingDo,
     );
     if (!isAgreed || !mounted || _isWorking) return;
     if (!await isKnown(context, ref) || !mounted) return;
@@ -162,7 +173,11 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
         appBar: AppBar(
           // A way back that does nothing would only puzzle.
           automaticallyImplyLeading: !_isWorking,
-          title: PageTitle(texts.movingCheckTitle),
+          title: PageTitle(
+            draft?.isClean ?? false
+                ? texts.movingCheckClean
+                : texts.movingCheckTitle,
+          ),
           actions: const [AmountsEye(), SizedBox(width: 8)],
         ),
         body: SafeArea(
@@ -191,6 +206,7 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
               if (_isWorking)
                 WorkProgress(
                   sentence: switch (_progress) {
+                    _ when draft?.isClean ?? false => texts.movingChecking,
                     (:final done, :final all) when done == all =>
                       texts.movingChecking,
                     (:final done, :final all) => texts.movingWorking(done, all),
@@ -206,7 +222,11 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
                 )
               else if (isReady)
                 SaveBar(
-                  label: needsBackup ? texts.movingBackupFirst : texts.movingDo,
+                  label: needsBackup
+                      ? texts.movingBackupFirst
+                      : draft.isClean
+                      ? texts.movingDoClean
+                      : texts.movingDo,
                   onSave: needsBackup
                       ? null
                       : () => unawaited(_import(draft, here)),
@@ -225,9 +245,38 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     bool needsBackup,
   ) {
     final texts = context.texts;
-    final entries = here.entries;
+    return [
+      if (needsBackup) ...[
+        MovingHeading(texts.movingBackupFirst),
+        MovingNote(texts.movingBackupWhy),
+        MovingAction(
+          texts.backupTitle,
+          onPressed: () => openPage(context, const BackupScreen()),
+        ),
+      ],
+      ..._balances(context, draft, here),
+      ..._owed(context, draft),
+      if (draft.isClean)
+        MovingNote(texts.movingCleanStays)
+      else
+        ..._gone(context, here),
+    ];
+  }
+
+  List<Widget> _balances(
+    BuildContext context,
+    MovingDraft draft,
+    MovingHere here,
+  ) {
+    final texts = context.texts;
+    final plan = draft.plan.withLater(here.later);
+    final now = {
+      for (final one
+          in ref.watch(accountsProvider).value ?? const <AccountBalance>[])
+        one.account.id: one.balance,
+    };
     final touched = {
-      for (final (:entry, found: _, losses: _) in entries)
+      for (final (:entry, found: _, losses: _) in here.entries)
         ...switch (entry) {
           Payment(:final accountId, :final cover) => [
             accountId,
@@ -239,31 +288,46 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     final others = [
       for (final one in draft.ground.accounts)
         if (touched.contains(one.id) &&
-            !draft.choices.accounts.containsValue(one.id))
+            !draft.accounts.any((each) => each.here?.id == one.id))
           one,
     ];
+    List<String> said(FormerAccountUse one, Money balance) {
+      final id = one.account.id;
+      final had = now[one.here?.id];
+      return [
+        if (plan.isClean)
+          if (one.here == null)
+            texts.movingStartsToday
+          else if (had == balance)
+            texts.movingHereSame
+          else if (had != null)
+            texts.movingHereNow(context.money(had)),
+        if (plan.corrections[id] case final added?)
+          texts.movingCounted(context.money(added)),
+        if (!plan.isClean)
+          if (plan.openings[id] case final start? when !start.isZero)
+            texts.movingStartOf(context.money(start)),
+        if (here.later[id] case final later? when !later.isZero)
+          texts.movingWithLater,
+        if (here.waiting.contains(one.here?.id)) texts.movingNoRateYet,
+      ];
+    }
+
     return [
-      if (needsBackup) ...[
-        MovingHeading(texts.movingBackupFirst),
-        MovingNote(texts.movingBackupWhy),
-        MovingAction(
-          texts.backupTitle,
-          onPressed: () => openPage(context, const BackupScreen()),
-        ),
-      ],
       MovingHeading(texts.movingBalances),
       MovingNote(texts.movingBalancesHelp),
       for (final one in draft.accounts)
-        LedgerTile(
-          leading: FormerAccountBadge(one),
-          title: one.account.name.trim(),
-          subtitle: switch (draft.plan.corrections[one.account.id]) {
-            final added? => texts.movingCounted(context.money(added)),
-            null => null,
-          },
-          money: one.balance,
-          onTap: () => openPage(context, MovingBalanceForm(one), isForm: true),
-        ),
+        if (plan.balances[one.account.id] case final balance?)
+          LedgerTile(
+            leading: FormerAccountBadge(one),
+            title: one.here?.title ?? one.name,
+            subtitle: switch (said(one, balance)) {
+              [] => null,
+              final all => all.join(' · '),
+            },
+            money: balance,
+            onTap: () => openRealBalance(context, one, now: balance),
+          ),
       for (final one in others)
         LedgerTile(
           leading: LookBadge(
@@ -275,15 +339,53 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
           money: one.opening,
           onTap: null,
         ),
+    ];
+  }
+
+  /// Who owes what once it is written. What is open here with somebody the file
+  /// does not speak of stays in a clean start.
+  List<Widget> _owed(BuildContext context, MovingDraft draft) {
+    final texts = context.texts;
+    final owed = draft.plan.owed;
+    final open = [
+      for (final MapEntry(:key, :value) in owed.entries)
+        for (final sum in value.values)
+          if (!sum.isZero)
+            (name: key.isEmpty ? texts.movingSomebody : key, sum: sum),
+      if (draft.isClean)
+        for (final one in draft.ground.loans)
+          if (!one.trail.now.isZero &&
+              !owed.entries.any(
+                (each) =>
+                    formerKey(each.key) == formerKey(one.name) &&
+                    each.value.containsKey(one.currency.code),
+              ))
+            (name: one.name, sum: one.trail.now),
+    ];
+    return [
+      MovingHeading(texts.movingOwedAfter),
+      if (open.isEmpty) MovingNote(texts.movingOwedNone),
+      for (final (:name, :sum) in open)
+        LedgerTile(title: name, subtitle: context.owedSaid(sum), onTap: null),
+    ];
+  }
+
+  List<Widget> _gone(BuildContext context, MovingHere here) {
+    final texts = context.texts;
+    final entries = here.entries;
+    return [
       MovingHeading(texts.movingHere),
       MovingNote(
         entries.isEmpty
             ? texts.movingHereNone
             : texts.movingHereGoes(entries.length),
       ),
+      if (here.staying.isNotEmpty)
+        MovingNote(texts.movingStays(here.staying.length)),
       for (final found in const [
         HereFound.never,
         HereFound.several,
+        HereFound.removed,
         HereFound.once,
       ])
         if ([
@@ -294,6 +396,7 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
           MovingNote(switch (found) {
             .once => texts.movingHereOnce,
             .several => texts.movingHereSeveral,
+            .removed => texts.movingHereRemoved,
             .never => texts.movingHereNever,
           }),
           for (final (:entry, found: _, :losses) in held)

@@ -1,9 +1,10 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/moving/moving_draft.dart';
 import 'package:expense_manager/ui/calendar.dart';
 import 'package:expense_manager/ui/events/event_words.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/message.dart';
-import 'package:expense_manager/ui/moving/moving_categories.dart';
+import 'package:expense_manager/ui/moving/moving_name.dart';
 import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:expense_manager/ui/moving/moving_words.dart';
 import 'package:expense_manager/ui/series/series_words.dart';
@@ -16,6 +17,7 @@ class _Tick extends StatelessWidget {
     required this.said,
     required this.isOn,
     required this.onChanged,
+    this.onMore,
   });
 
   final String title;
@@ -25,17 +27,46 @@ class _Tick extends StatelessWidget {
   /// Null for one that cannot be.
   final ValueChanged<bool>? onChanged;
 
+  /// Opens what else can be said of it.
+  final VoidCallback? onMore;
+
   @override
-  Widget build(BuildContext context) => CheckboxListTile(
-    controlAffinity: ListTileControlAffinity.leading,
-    value: isOn,
-    title: Text(title),
-    subtitle: Text(said.join(' · ')),
-    onChanged: switch (onChanged) {
-      final onChanged? => (isOn) => onChanged(isOn ?? false),
-      null => null,
-    },
-  );
+  Widget build(BuildContext context) {
+    final tick = CheckboxListTile(
+      controlAffinity: ListTileControlAffinity.leading,
+      value: isOn,
+      title: Text(title),
+      subtitle: Text(said.join(' · ')),
+      onChanged: switch (onChanged) {
+        final onChanged? => (isOn) => onChanged(isOn ?? false),
+        null => null,
+      },
+    );
+    final onMore = this.onMore;
+    if (onMore == null) return tick;
+    // Beside the line: inside it, a screen reader would not find it.
+    final more = Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: IconButton(
+        icon: const Icon(Icons.edit_outlined),
+        tooltip: context.texts.movingRenameOf(title),
+        onPressed: onMore,
+      ),
+    );
+    // Large letters need the whole width.
+    if (MediaQuery.textScalerOf(context).scale(10) > 15) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [tick, more],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: tick),
+        more,
+      ],
+    );
+  }
 }
 
 /// Which loans were gifts.
@@ -70,6 +101,8 @@ class MovingGiftsPage extends StatelessWidget {
   );
 }
 
+enum _OfEvent { name, separate }
+
 /// Which old categories were a trip or a party.
 class MovingEventsPage extends StatelessWidget {
   const new({super.key});
@@ -78,6 +111,7 @@ class MovingEventsPage extends StatelessWidget {
   Widget build(BuildContext context) => MovingPage(
     title: context.texts.movingEvents,
     hasAmounts: false,
+    several: _several,
     parts: (context, draft, say) {
       final texts = context.texts;
       if (draft.events.isEmpty) {
@@ -86,22 +120,103 @@ class MovingEventsPage extends StatelessWidget {
       return [
         MovingNote(texts.movingEventsHelp),
         for (final one in draft.events)
-          _Tick(
-            title: draft.eventOf(one)?.name ?? one.name,
-            said: [
-              eventKindName(texts, one.kind),
-              texts.movingSpan(
-                context.dayInside(one.first, today: draft.today),
-                context.dayInside(one.last, today: draft.today),
-              ),
-              texts.foundCount(one.rowIds.length),
-            ],
-            isOn: draft.eventOf(one) != null,
-            onChanged: (isOn) => say(draft.withEvent(one, isOn: isOn)),
-          ),
+          if (isChoosing(context))
+            MovingLine(
+              id: _idOf(one),
+              title: one.name,
+              said: _said(context, draft, one),
+              onTap: () {},
+            )
+          else
+            _Tick(
+              title: one.name,
+              said: _said(context, draft, one),
+              isOn: one.isOn,
+              onChanged: (isOn) => say(draft.withEvent(one, isOn: isOn)),
+              onMore: () => _ask(context, draft, say, one),
+            ),
       ];
     },
   );
+
+  static String _idOf(EventUse one) => (one.rowIds.toList()..sort()).first;
+
+  static List<String> _said(
+    BuildContext context,
+    MovingDraft draft,
+    EventUse one,
+  ) => [
+    eventKindName(context.texts, one.kind),
+    context.texts.movingSpan(
+      context.dayInside(one.first, today: draft.today),
+      context.dayInside(one.last, today: draft.today),
+    ),
+    context.texts.foundCount(one.rowIds.length),
+  ];
+
+  static List<MovingDeed> _several(
+    BuildContext context,
+    MovingDraft draft,
+    Set<String> chosen,
+  ) {
+    final some = [
+      for (final one in draft.events)
+        if (chosen.contains(_idOf(one))) one,
+    ];
+    return [
+      (
+        name: context.texts.movingJoin,
+        atLeast: 2,
+        refusal: null,
+        make: () async {
+          final name = await askName(
+            context,
+            title: context.texts.movingJoinName,
+            names: {for (final one in some) one.name}.toList(),
+          );
+          return name == null ? null : draft.withEventsJoined(some, name);
+        },
+      ),
+    ];
+  }
+
+  static Future<void> _ask(
+    BuildContext context,
+    MovingDraft draft,
+    MovingSay say,
+    EventUse one,
+  ) async {
+    final texts = context.texts;
+    // One that was never joined has only its name to change.
+    final about = one.of.length < 2
+        ? _OfEvent.name
+        : await pickOption<_OfEvent>(
+            context,
+            title: one.name,
+            options: [
+              (
+                value: .name,
+                name: texts.movingRename,
+                more: null,
+                isChosen: false,
+              ),
+              (
+                value: .separate,
+                name: texts.movingSeparateEvents,
+                more: [for (final each in one.of) each.name].join(' · '),
+                isChosen: false,
+              ),
+            ],
+          );
+    if (about == null || !context.mounted) return;
+    if (about == .separate) return say(draft.withEventSeparated(one));
+    final name = await askName(
+      context,
+      title: texts.movingRename,
+      start: one.name,
+    );
+    if (name != null) say(draft.withEventName(one, name));
+  }
 }
 
 /// What may be there twice.
@@ -169,7 +284,10 @@ class MovingRepeatsPage extends StatelessWidget {
         MovingNote(texts.movingRepeatsHelp),
         for (final one in draft.repeats)
           _Tick(
-            title: context.repeatTitle(draft, one.repeat),
+            title: switch (draft.repeatName(one.repeat)) {
+              '' => context.repeatTitle(draft, one.repeat),
+              final name => name,
+            },
             said: [
               if (one.amount case final amount?) context.money(amount),
               if ((one.repeat.pace, one.next) case (
@@ -188,11 +306,24 @@ class MovingRepeatsPage extends StatelessWidget {
             onChanged: one.fault == null
                 ? (isOn) => say(draft.withRepeat(one.repeat.id, isOn: isOn))
                 : null,
+            onMore: one.fault == null
+                ? () async {
+                    final name = await askName(
+                      context,
+                      title: texts.movingRename,
+                      start: draft.repeatName(one.repeat),
+                    );
+                    if (name == null) return;
+                    say(draft.withRepeatName(one.repeat.id, name));
+                  }
+                : null,
           ),
       ];
     },
   );
 }
+
+enum _Habits { all, since, none }
 
 /// From which day on the history says what is usual.
 class MovingHabitsPage extends StatelessWidget {
@@ -205,6 +336,11 @@ class MovingHabitsPage extends StatelessWidget {
     parts: (context, draft, say) {
       final texts = context.texts;
       final since = draft.choices.habitsSince;
+      final taught = draft.choices.learnsNothing
+          ? _Habits.none
+          : since == null
+          ? _Habits.all
+          : _Habits.since;
       Future<void> pick() async {
         final picked = await pickDay(
           context,
@@ -216,18 +352,22 @@ class MovingHabitsPage extends StatelessWidget {
 
       return [
         MovingNote(texts.movingHabitsHelp),
-        RadioGroup<bool>(
-          groupValue: since != null,
-          onChanged: (isSince) => switch (isSince) {
-            true => pick().ignore(),
-            false => say(draft.withHabits(null)),
+        RadioGroup<_Habits>(
+          groupValue: taught,
+          onChanged: (picked) => switch (picked) {
+            .since => pick().ignore(),
+            .all => say(draft.withHabits(null)),
+            .none => say(draft.withNothingLearned()),
             null => null,
           },
           child: Column(
             children: [
-              RadioListTile(value: false, title: Text(texts.movingHabitsAll)),
               RadioListTile(
-                value: true,
+                value: _Habits.all,
+                title: Text(texts.movingHabitsAll),
+              ),
+              RadioListTile(
+                value: _Habits.since,
                 title: Text(
                   since == null
                       ? texts.movingHabitsFrom
@@ -236,10 +376,15 @@ class MovingHabitsPage extends StatelessWidget {
                         ),
                 ),
               ),
+              RadioListTile(
+                value: _Habits.none,
+                title: Text(texts.movingHabitsNone),
+                subtitle: Text(texts.movingHabitsNoneHelp),
+              ),
             ],
           ),
         ),
-        if (since != null)
+        if (taught == .since)
           MovingAction(texts.movingHabitsPick, onPressed: pick),
       ];
     },

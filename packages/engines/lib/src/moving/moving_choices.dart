@@ -16,6 +16,10 @@ typedef EventChoice = ({
   Set<String> rowIds,
 });
 
+/// The two ways in: from what each account holds today, or with all that the
+/// other app wrote.
+enum MovingDoor { clean, history }
+
 /// What the user decided about the things of another app, by the identifiers
 /// of its file: a file picked again later finds its answers.
 final class MovingChoices {
@@ -32,9 +36,20 @@ final class MovingChoices {
     this.repeats = const {},
     this.realBalances = const {},
     this.habitsSince,
+    this.door,
+    this.accountNames = const {},
+    this.accountTypes = const {},
+    this.joined = const {},
+    this.left = const {},
+    this.taken = const {},
+    this.leftPeople = const {},
+    this.repeatNames = const {},
+    this.learnsNothing = false,
+    this.owedInAll = const {},
   });
 
-  /// Reads what [toJson] wrote. Throws a [FormatException] for anything else.
+  /// Reads what [toJson] wrote, this version or the one before, which asked for
+  /// less. Throws a [FormatException] for anything else.
   factory of(Object? json) {
     final map = _object(json);
     return MovingChoices(
@@ -66,6 +81,33 @@ final class MovingChoices {
       habitsSince: switch (map['habits_since']) {
         null => null,
         final day => Day.parse(_text(day)),
+      },
+      door: switch (map['door']) {
+        null => null,
+        final one => MovingDoor.values.asNameMap()[one] ?? _refuse(one),
+      },
+      accountNames: _map(map['account_names'] ?? _none),
+      accountTypes: {
+        for (final MapEntry(:key, :value) in _object(
+          map['account_types'] ?? _none,
+        ).entries)
+          key: AccountType.values.asNameMap()[value] ?? _refuse(value),
+      },
+      joined: _flat(_map(map['joined'] ?? _none)),
+      left: _list<String>(map['left'] ?? const <String>[]).toSet(),
+      taken: _list<String>(map['taken'] ?? const <String>[]).toSet(),
+      leftPeople: _list<String>(map['left_people'] ?? const <String>[]).toSet(),
+      repeatNames: _map(map['repeat_names'] ?? _none),
+      learnsNothing: switch (map['learns_nothing']) {
+        null => false,
+        final bool isSo => isSo,
+        final other => _refuse(other),
+      },
+      owedInAll: {
+        for (final MapEntry(:key, :value) in _object(
+          map['owed_in_all'] ?? _none,
+        ).entries)
+          key: _small(_map(value)),
       },
     );
   }
@@ -104,6 +146,40 @@ final class MovingChoices {
   /// Rows before it teach nothing.
   final Day? habitsSince;
 
+  /// Null until the user chose.
+  final MovingDoor? door;
+
+  /// What the accounts to make are called, and what they are.
+  final Map<String, String> accountNames;
+  final Map<String, AccountType> accountTypes;
+
+  /// The old accounts that are one with another old one, which stands for all
+  /// of them: [accounts], [left] and [realBalances] speak of that one alone.
+  final Map<String, String> joined;
+
+  /// The accounts that are removed.
+  final Set<String> left;
+
+  /// Those closed in the other app that a clean start takes in all the same.
+  final Set<String> taken;
+
+  /// The people removed, as [formerKey] writes them.
+  final Set<String> leftPeople;
+
+  /// What the repeating entries are called.
+  final Map<String, String> repeatNames;
+
+  /// Whether no row teaches anything. [habitsSince] says nothing then.
+  final bool learnsNothing;
+
+  /// What is between the user and a person today, here included, in the
+  /// smallest unit of each currency: by [formerKey] of the name. Of a clean
+  /// start alone; above zero, they owe the user.
+  final Map<String, Map<String, int>> owedInAll;
+
+  /// The old account that stands for [id].
+  String rootOf(String id) => joined[id] ?? id;
+
   /// The same but for what is given. [habitsSince] gives a day or none.
   MovingChoices copyWith({
     Map<String, String>? accounts,
@@ -118,6 +194,16 @@ final class MovingChoices {
     Set<String>? repeats,
     Map<String, int>? realBalances,
     Day? Function()? habitsSince,
+    MovingDoor? door,
+    Map<String, String>? accountNames,
+    Map<String, AccountType>? accountTypes,
+    Map<String, String>? joined,
+    Set<String>? left,
+    Set<String>? taken,
+    Set<String>? leftPeople,
+    Map<String, String>? repeatNames,
+    bool? learnsNothing,
+    Map<String, Map<String, int>>? owedInAll,
   }) => MovingChoices(
     accounts: accounts ?? this.accounts,
     targets: targets ?? this.targets,
@@ -131,6 +217,16 @@ final class MovingChoices {
     repeats: repeats ?? this.repeats,
     realBalances: realBalances ?? this.realBalances,
     habitsSince: habitsSince == null ? this.habitsSince : habitsSince(),
+    door: door ?? this.door,
+    accountNames: accountNames ?? this.accountNames,
+    accountTypes: accountTypes ?? this.accountTypes,
+    joined: joined ?? this.joined,
+    left: left ?? this.left,
+    taken: taken ?? this.taken,
+    leftPeople: leftPeople ?? this.leftPeople,
+    repeatNames: repeatNames ?? this.repeatNames,
+    learnsNothing: learnsNothing ?? this.learnsNothing,
+    owedInAll: owedInAll ?? this.owedInAll,
   );
 
   Map<String, Object?> toJson() => {
@@ -161,6 +257,19 @@ final class MovingChoices {
     'repeats': [...repeats],
     'real_balances': realBalances,
     'habits_since': habitsSince?.toString(),
+    'door': door?.name,
+    'account_names': accountNames,
+    'account_types': {
+      for (final MapEntry(:key, :value) in accountTypes.entries)
+        key: value.name,
+    },
+    'joined': joined,
+    'left': [...left],
+    'taken': [...taken],
+    'left_people': [...leftPeople],
+    'repeat_names': repeatNames,
+    'learns_nothing': learnsNothing,
+    'owed_in_all': owedInAll,
   };
 }
 
@@ -180,6 +289,12 @@ Map<String, String> _eachOnce(Map<String, String> accounts) =>
     accounts.values.toSet().length == accounts.length
     ? accounts
     : _refuse(accounts);
+
+const _none = <String, Object?>{};
+
+/// One step only: the account that stands for others is one with none.
+Map<String, String> _flat(Map<String, String> joined) =>
+    joined.values.any(joined.containsKey) ? _refuse(joined) : joined;
 
 Map<String, int> _small(Map<String, int> balances) =>
     balances.values.every((one) => one.abs() <= largestAmount)
@@ -217,6 +332,7 @@ Map<String, Object?> _targetJson(MovingTarget target) => switch (target) {
   ToLoans() => {'to': 'loans'},
   ToCorrection() => {'to': 'correction'},
   ToNothing() => {'to': 'nothing'},
+  ToStart() => {'to': 'start'},
 };
 
 MovingTarget _targetOf(Map<String, Object?> json) => switch (json['to']) {
@@ -226,5 +342,6 @@ MovingTarget _targetOf(Map<String, Object?> json) => switch (json['to']) {
   'loans' => const ToLoans(),
   'correction' => const ToCorrection(),
   'nothing' => const ToNothing(),
+  'start' => const ToStart(),
   final other => _refuse(other),
 };

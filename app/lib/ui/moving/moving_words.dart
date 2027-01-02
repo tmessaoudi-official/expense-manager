@@ -71,6 +71,7 @@ extension MovingWording on BuildContext {
     ToSomeone(:final name) => texts.movingToSomeone(name),
     ToCorrection() => texts.movingToCorrection,
     ToNothing() => texts.noCategory,
+    ToStart() => texts.movingToStart,
   };
 
   /// An old category by its own name.
@@ -103,6 +104,13 @@ extension MovingWording on BuildContext {
           ?.name
           .trim() ??
       '';
+
+  /// What is between the user and somebody: above zero, they owe the user.
+  String owedSaid(Money sum) => switch (sum) {
+    Money(isZero: true) => texts.movingSettled,
+    Money(isNegative: true) => texts.movingYouOwe(money(sum.abs())),
+    _ => texts.movingOwesYou(money(sum)),
+  };
 
   /// Amounts of several currencies, one after the other.
   String sums(Map<String, Money> totals) =>

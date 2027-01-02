@@ -8,6 +8,7 @@ import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/event_repository.dart';
 import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/loan_repository.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
 
 /// What the app that asks for an import says in the user's language, and what
@@ -38,6 +39,7 @@ final class MovingWriter {
     required this._choices,
     required this._words,
     required this._matched,
+    required this._since,
     required this._onProgress,
   });
 
@@ -51,25 +53,35 @@ final class MovingWriter {
 
   /// The entries here that the file holds too, by what they are there.
   final Map<String, Entry> _matched;
+
+  /// The first day of what stays on each of our accounts.
+  final Map<String, Day> _since;
   final void Function(int done, int all)? _onProgress;
 
   /// How many rows are written together. The user sees each step.
   static const _chunk = 500;
 
-  /// Our accounts, by their identifier in the file.
+  /// Our accounts, by their identifier in the file. Several there may be one.
   final accounts = <String, String>{};
   final _categories = <(String, bool), String>{};
   final _events = <InEvent>[];
 
   /// What is written of the file, by what it is there.
   final written = <String, String>{};
+
+  /// Those of our accounts that were here and start from something else now.
+  final moved = <String>{};
   int createdAccounts = 0;
   int createdCategories = 0;
 
   /// The days of each account of the file.
   late final Map<String, Day> _firstDays = () {
-    final days = <String, Day>{};
-    void see(String account, Day day) {
+    final days = <String, Day>{
+      for (final MapEntry(:key, :value) in _choices.accounts.entries)
+        key: ?_since[value],
+    };
+    void see(String member, Day day) {
+      final account = _plan.accounts[member]!;
       final first = days[account];
       if (first == null || day < first) days[account] = day;
     }
@@ -84,59 +96,79 @@ final class MovingWriter {
     return days;
   }();
 
-  /// What every account starts from is nothing: its rows are all it ever held.
+  /// What every account starts from is what the rows that are removed moved,
+  /// nothing most of the time: the others are all it ever held.
+  ///
+  /// In a clean start it is what it holds today. One that is here keeps its
+  /// entries and its first day.
   Future<void> writeAccounts() async {
     final repository = AccountRepository(_db);
+    final held = {
+      if (_plan.isClean)
+        for (final one in await repository.balancesOn(_change.today))
+          one.account.id: one,
+    };
     for (final one in _former.accounts) {
-      final currency = _plan.balances[one.id]?.currency;
       // No money, or one that the app does not know: nothing of it came in.
-      if (currency == null) continue;
-      final first = _firstDays[one.id] ?? _change.today;
+      final opening = _plan.openings[one.id];
+      if (opening == null) continue;
+      final first = _plan.isClean
+          ? _change.today
+          : _firstDays[one.id] ?? _change.today;
       if (_choices.accounts[one.id] case final id?) {
+        accounts[one.id] = id;
+        if (held[id] case AccountBalance(:final balance, :final account)?) {
+          if (balance == opening && account.isOpeningKnown) continue;
+          await repository.moveStart(id, opening - balance, _change);
+          moved.add(id);
+          continue;
+        }
         await (_db.update(
           _db.accountTable,
         )..where((row) => row.id.equals(id))).write(
           AccountTableCompanion(
-            openingBalanceMinor: const Value(0),
+            openingBalanceMinor: Value(opening.minor),
             openingDate: Value(first),
             isOpeningKnown: const Value(true),
             openingExpiresOn: const Value(null),
             updatedAt: Value(_change.at),
           ),
         );
-        accounts[one.id] = id;
+        moved.add(id);
         continue;
       }
       accounts[one.id] = await repository.save(
         Account(
-          name: one.name.trim(),
-          type: switch (one.kind) {
-            .current || .other => .current,
-            .cash => .cash,
-            .card => .card,
-            .savings => .savings,
-          },
-          country: _words.countryOf(currency),
-          opening: Money.zero(currency),
+          name: (_choices.accountNames[one.id] ?? one.name).trim(),
+          type: _choices.accountTypes[one.id] ?? one.kind.type,
+          country: _words.countryOf(opening.currency),
+          opening: opening,
           openingDay: first,
         ),
         _change,
       );
       createdAccounts++;
     }
+    for (final MapEntry(key: member, value: root) in _plan.accounts.entries) {
+      accounts[member] = accounts[root]!;
+    }
   }
 
   /// Those closed in the other app, once nothing is written on them any more.
   Future<void> closeAccounts() async {
     final repository = AccountRepository(_db);
-    for (final one in _former.accounts) {
-      if (!one.isClosed || _choices.accounts.containsKey(one.id)) continue;
-      if (accounts[one.id] case final id?) {
-        await repository.archive(id, _change);
-      }
+    final open = {
+      for (final one in _former.accounts)
+        if (!one.isClosed) _plan.accounts[one.id],
+    };
+    for (final root in _plan.accounts.values.toSet()) {
+      if (open.contains(root) || _choices.accounts.containsKey(root)) continue;
+      await repository.archive(accounts[root]!, _change);
     }
   }
 
+  /// Those that are missing, and that this may make: a clean start only looks
+  /// for those that are here.
   Future<void> writeCategories() async {
     final repository = CategoryRepository(_db);
     for (final one in await repository.all()) {
@@ -147,6 +179,7 @@ final class MovingWriter {
         one.kind == .income,
       ), () => one.id!);
     }
+    if (_plan.isClean) return;
     final asked = [
       for (final one in _plan.payments)
         if (_nameOf(one.target) case final name?)
@@ -189,7 +222,11 @@ final class MovingWriter {
 
   static String? _nameOf(MovingTarget target) => switch (target) {
     ToNewCategory(:final name) || ToSomeone(:final name) => name,
-    ToCategory() || ToLoans() || ToCorrection() || ToNothing() => null,
+    ToCategory() ||
+    ToLoans() ||
+    ToCorrection() ||
+    ToStart() ||
+    ToNothing() => null,
   };
 
   Future<void> writeEvents() async {
@@ -393,7 +430,7 @@ final class MovingWriter {
       ToNewCategory(:final name) || ToSomeone(:final name) =>
         _categories[(formerKey(name), !amount.isNegative)],
       ToNothing() => parts.singleOrNull?.categoryId,
-      ToLoans() || ToCorrection() => null,
+      ToLoans() || ToCorrection() || ToStart() => null,
     };
     return [
       Split(
@@ -435,15 +472,123 @@ final class MovingWriter {
     return clean.isEmpty ? null : clean;
   }
 
-  /// What is between the user and each person starts settled, but for those
-  /// with whom it is not over.
-  Future<void> settleLoans() async {
+  bool _isStillOwed(String name) =>
+      _choices.stillOwed.contains(formerKey(name)) ||
+      name == _words.somebody && _choices.stillOwed.contains('');
+
+  /// What is between the user and each person in a clean start: what the user
+  /// says, here included.
+  Future<void> startLoans() async {
     final repository = LoanRepository(_db);
-    for (final one in await repository.all(_change.today)) {
-      if (!one.trail.canSettle) continue;
-      if (_choices.stillOwed.contains(formerKey(one.name))) continue;
-      await repository.settle(one.personId, one.currency, _change);
+    final here = await repository.all(_change.today);
+    for (final MapEntry(key: name, value: sums) in _plan.owed.entries) {
+      final person = name.isEmpty ? _words.somebody : name;
+      for (final said in sums.values) {
+        final had = here
+            .where(
+              (one) =>
+                  foldName(one.name) == foldName(person) &&
+                  one.currency.code == said.currency.code,
+            )
+            .firstOrNull;
+        final left = had == null ? said : said - had.trail.now;
+        if (left.isZero) continue;
+        await repository.start(person, left, _change.today, _change);
+      }
     }
+  }
+
+  /// What is between the user and each person is settled on the [lastDay] of
+  /// the file, but for those with whom it is not over. What was said here goes:
+  /// the file says it. Not what was said later, by [isLater]: that nothing was
+  /// owed any more is still so, of other amounts (`ENG-043` rule 9).
+  Future<void> settleLoans(
+    Day lastDay, {
+    required bool Function(Day day, DateTime at) isLater,
+  }) async {
+    final repository = LoanRepository(_db);
+    final changes = _db.loanChangeTable;
+    final said = await (_db.select(
+      changes,
+    )..where((row) => row.deletedAt.isNull())).get();
+    final names = {
+      for (final row in await _db.select(_db.personTable).get())
+        row.id: row.name,
+    };
+    final sums = await _lent();
+    final before = {
+      for (final MapEntry(:key, :value) in _plan.owedBefore.entries)
+        for (final code in value.keys)
+          (foldName(key.isEmpty ? _words.somebody : key), code),
+    };
+    final isKept = {
+      for (final row in said)
+        row.id:
+            isLater(row.day, row.createdAt) &&
+            switch (row.reason) {
+              .start =>
+                !sums.containsKey((row.personId, row.currency)) &&
+                    !before.contains((
+                      foldName(names[row.personId]!),
+                      row.currency,
+                    )),
+              .settled => !_isStillOwed(names[row.personId]!),
+            },
+    };
+    await (_db.update(changes)..where(
+          (row) => row.id.isIn([
+            for (final MapEntry(:key, :value) in isKept.entries)
+              if (!value) key,
+          ]),
+        ))
+        .write(
+          LoanChangeTableCompanion(
+            deletedAt: Value(_change.at),
+            updatedAt: Value(_change.at),
+          ),
+        );
+    for (final MapEntry(key: (person, _), value: sum) in sums.entries) {
+      if (sum.isZero || _isStillOwed(names[person]!)) continue;
+      await repository.settleOn(person, sum, lastDay, _change);
+    }
+    for (final MapEntry(key: name, value: some) in _plan.owedBefore.entries) {
+      for (final amount in some.values) {
+        if (amount.isZero) continue;
+        final person = name.isEmpty ? _words.somebody : name;
+        await repository.start(person, amount, lastDay, _change);
+      }
+    }
+    await repository.settleAgain({
+      for (final row in said)
+        if (row.reason == .settled && isKept[row.id]!) row.id,
+    }, _change);
+  }
+
+  /// What the rows that were written say is between the user and each person.
+  Future<Map<(String, String), Money>> _lent() async {
+    final sums = <(String, String), Money>{};
+    for (final row
+        in await _db
+            .customSelect(
+              '''
+SELECT s.person_id,
+  coalesce(t.original_amount_minor, t.amount_minor) AS amount,
+  coalesce(t.original_currency, t.currency) AS currency
+FROM transaction_split s JOIN "transaction" t ON t.id = s.transaction_id
+WHERE s.person_id IS NOT NULL AND s.deleted_at IS NULL
+  AND t.deleted_at IS NULL AND t.import_batch_id = ?1 AND ${isLoan('t')}''',
+              variables: [Variable(_batch)],
+            )
+            .get()) {
+      final code = row.read<String>('currency');
+      final key = (row.read<String>('person_id'), code);
+      final amount = -Money(row.read<int>('amount'), Currency.of(code));
+      sums[key] = switch (sums[key]) {
+        final sum? => sum + amount,
+        null => amount,
+      };
+    }
+    return sums;
   }
 
   Future<void> writeRepeats() async {
@@ -452,7 +597,10 @@ final class MovingWriter {
     for (final one in _plan.repeats) {
       final FormerRepeat(:kind, :text) = one.repeat;
       final name =
-          _text(text) ?? _text(names[one.repeat.categoryId]) ?? _words.somebody;
+          _text(_choices.repeatNames[one.repeat.id]) ??
+          _text(text) ??
+          _text(names[one.repeat.categoryId]) ??
+          _words.somebody;
       final isIncome = kind == .income;
       final to = kind == .movedOut ? accounts[one.repeat.toAccountId] : null;
       await repository.create(
@@ -469,7 +617,10 @@ final class MovingWriter {
                   ToCategory(:final id) => id,
                   ToNewCategory(:final name) || ToSomeone(:final name) =>
                     _categories[(formerKey(name), isIncome)],
-                  ToLoans() || ToCorrection() || ToNothing() => null,
+                  ToLoans() ||
+                  ToCorrection() ||
+                  ToStart() ||
+                  ToNothing() => null,
                 },
           isAutopay: false,
           noticeDays: null,

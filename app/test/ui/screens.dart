@@ -1607,11 +1607,25 @@ final List<ScreenUnderTest> _receiptScreens = [
 
 const _moving = <Object>[_profile, Icons.move_to_inbox_outlined];
 
-/// The file of the other app is read.
-const _movingRead = <Object>[..._moving, FilledButton];
+/// The file of the other app is read, and the two ways in are there.
+const _movingDoors = <Object>[..._moving, FilledButton];
+
+/// The whole history: the lists that are put right first.
+const _movingLists = <Object>[
+  ..._movingDoors,
+  (named: ['Mon historique', 'My history']),
+];
+
+/// Then the rest of it.
+const _movingRest = <Object>[..._movingLists, (last: FilledButton)];
+
+const _movingClean = <Object>[
+  ..._movingDoors,
+  (named: ['Nouveau départ', 'Clean start']),
+];
 
 /// The last page before it is written.
-const _movingCheck = <Object>[..._movingRead, (last: FilledButton)];
+const _movingCheck = <Object>[..._movingRest, (last: FilledButton)];
 
 Object _part(String french, String english) => (named: [french, english]);
 
@@ -1629,42 +1643,94 @@ final List<ScreenUnderTest> _movingScreens = [
     ledger: fillLedger,
     open: (tester) async {
       _former.refuses = const MovingFileRefused(.broken);
-      await _path(_movingRead)(tester);
+      await _path(_movingDoors)(tester);
     },
   ),
   for (final (name, path) in <(String, List<Object>)>[
     ('where the file is', _moving),
-    ('its parts', _movingRead),
-    ('accounts', [..._movingRead, _part('Comptes', 'Accounts')]),
-    ('an account', [..._movingRead, _part('Comptes', 'Accounts'), 'Poche']),
-    ('categories', [..._movingRead, _part('Catégories', 'Categories')]),
+    ('its two ways in', _movingDoors),
+    ('its parts', _movingLists),
+    ('its second step', _movingRest),
+    ('accounts', [..._movingLists, _part('Comptes', 'Accounts')]),
+    (
+      'accounts, some chosen',
+      [
+        ..._movingLists,
+        _part('Comptes', 'Accounts'),
+        Icons.checklist,
+        'Poche',
+        'Ancien livret',
+      ],
+    ),
+    (
+      'accounts that cannot be one',
+      [
+        ..._movingLists,
+        _part('Comptes', 'Accounts'),
+        Icons.checklist,
+        'Poche',
+        'Caisse de Tunis',
+      ],
+    ),
+    (
+      'one name for two accounts',
+      [
+        ..._movingLists,
+        _part('Comptes', 'Accounts'),
+        Icons.checklist,
+        'Poche',
+        'Ancien livret',
+        _part('Réunir', 'Make one'),
+      ],
+    ),
+    ('an account', [..._movingLists, _part('Comptes', 'Accounts'), 'Poche']),
+    ('categories', [..._movingLists, _part('Catégories', 'Categories')]),
     (
       'a category',
-      [..._movingRead, _part('Catégories', 'Categories'), 'Potager'],
+      [..._movingLists, _part('Catégories', 'Categories'), 'Potager'],
     ),
     (
       'where a text goes',
-      [..._movingRead, _part('Catégories', 'Categories'), 'Potager', 'graines'],
+      [
+        ..._movingLists,
+        _part('Catégories', 'Categories'),
+        'Potager',
+        'graines',
+      ],
     ),
-    ('people', [..._movingRead, _part('Personnes', 'People')]),
-    ('a person', [..._movingRead, _part('Personnes', 'People'), 'Omar']),
-    ('gifts', [..._movingRead, _part('Cadeaux', 'Gifts')]),
-    ('events', [..._movingRead, _part('Événements', 'Events')]),
+    ('people', [..._movingLists, _part('Personnes', 'People')]),
+    ('a person', [..._movingLists, _part('Personnes', 'People'), 'Omar']),
+    ('gifts', [..._movingRest, _part('Cadeaux', 'Gifts')]),
+    ('events', [..._movingRest, _part('Événements', 'Events')]),
     (
       'doubles',
-      [..._movingRead, _part('Doublons possibles', 'Possible doubles')],
+      [..._movingRest, _part('Doublons possibles', 'Possible doubles')],
     ),
     (
       'what comes again',
-      [..._movingRead, _part('Ce qui revient', 'What comes back')],
+      [..._movingRest, _part('Ce qui revient', 'What comes back')],
     ),
-    ('habits', [..._movingRead, _part('Vos habitudes', 'Your habits')]),
+    ('habits', [..._movingRest, _part('Vos habitudes', 'Your habits')]),
     (
       'what stays out',
-      [..._movingRead, _part('Ce qui reste dehors', 'What stays out')],
+      [..._movingRest, _part('Ce qui reste dehors', 'What stays out')],
     ),
     ('before it is written', _movingCheck),
     ('what an account holds', [..._movingCheck, 'Poche']),
+    ('a clean start', _movingClean),
+    (
+      'a clean start, accounts',
+      [..._movingClean, _part('Comptes', 'Accounts')],
+    ),
+    ('a clean start, people', [..._movingClean, _part('Personnes', 'People')]),
+    (
+      'a clean start, what comes back',
+      [..._movingClean, _part('Ce qui revient', 'What comes back')],
+    ),
+    (
+      'a clean start, before it is written',
+      [..._movingClean, (last: FilledButton)],
+    ),
   ])
     _filled('moving, $name', path),
   _filled('moving, done', _moving, ledger: fillMoved),

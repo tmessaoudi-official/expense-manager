@@ -1,9 +1,20 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
+
+/// The day from which the app learns from what came from another app. Null when
+/// it learns from all of it.
+final learnsSinceProvider = Provider<Day?>(
+  (ref) =>
+      switch (ref.watch(settingsProvider).value?[SettingKey.importedSince]) {
+        null || '' => null,
+        final day => Day.parse(day),
+      },
+);
 
 /// What the form remembers between two openings: what was being typed when the
 /// app closed (`CAP-001` acceptance 4), and the last account and currency used.

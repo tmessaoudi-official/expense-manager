@@ -237,7 +237,7 @@ Done when: the same file imported twice changes nothing, and a payment typed by 
 - **Requirements:** CAP-012, CAP-013, ENG-027, ENG-043
 
 Builds, first part: the import of a backup of Money Manager, with what each of its parts becomes, the check before the yes, and undo of the whole. Second part, later: the tables of
-other apps (`ENG-027`), with a preset for the export of Money Manager.
+other apps (`ENG-027`), with a preset for the export of Money Manager. Third part, before the second (`DCN-045`): the two ways in, and the lists put right before anything is written.
 
 Done when: the user's own backup comes in, every balance is that of the former app, and undo gives back a ledger that is what it was, shown on random histories. Then both apps are
 used for two weeks (`DCN-043`).

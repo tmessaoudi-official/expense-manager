@@ -141,7 +141,12 @@ MovingChoices _choices({
   repeats: repeats,
 );
 
-MovingFile _file(FormerLedger former, MovingChoices choices) {
+/// A file that was read now, unless [readAt] says when.
+MovingFile _file(
+  FormerLedger former,
+  MovingChoices choices, {
+  DateTime? readAt,
+}) {
   final reading = readFormer(former, today: today);
   final mover = Mover(
     former: former,
@@ -152,6 +157,7 @@ MovingFile _file(FormerLedger former, MovingChoices choices) {
   return (
     name: 'history.mmbak',
     sha256: 'abc',
+    readAt: readAt ?? changeAt(_minute).at,
     former: former,
     reading: reading,
     plan: mover.plan(
@@ -171,7 +177,7 @@ MovingFile _file(FormerLedger former, MovingChoices choices) {
 Future<String> _save(MovingFile file) async => await _store.moving.save(
   file,
   _change(),
-  stamp: (await _store.moving.preview(file)).stamp,
+  stamp: (await _store.moving.preview(file, today: today)).stamp,
   words: _words,
 );
 
@@ -365,10 +371,11 @@ void main() {
     });
 
     test('takes out what was here, and tells it first', () async {
-      final tried = await _add(_paid(-999, today.addDays(-3)));
-      final elsewhere = await _add(_paid(-100, today, account: _other));
+      final day = Day(2026, 12, 8);
+      final tried = await _add(_paid(-999, day));
+      final elsewhere = await _add(_paid(-100, day, account: _other));
       final file = _file(_former(), _choices());
-      final here = await _store.moving.preview(file);
+      final here = await _store.moving.preview(file, today: today);
       expect(
         {for (final one in here.entries) one.entry.id: one.found},
         {tried: HereFound.never, elsewhere: HereFound.never},
@@ -381,7 +388,7 @@ void main() {
 
     test('is refused when the ledger moved on, or when one is there', () async {
       final file = _file(_former(), _choices());
-      final stamp = (await _store.moving.preview(file)).stamp;
+      final stamp = (await _store.moving.preview(file, today: today)).stamp;
       await _add(_paid(-999, today));
       final before = await wholeOf(_db);
       await expectLater(
@@ -398,14 +405,15 @@ void main() {
       final wrong = (
         name: right.name,
         sha256: right.sha256,
+        readAt: right.readAt,
         former: right.former,
         reading: right.reading,
         choices: right.choices,
         plan: MovingPlan(
           payments: right.plan.payments,
           moves: right.plan.moves,
-          corrections: right.plan.corrections,
-          balances: {...right.plan.balances, 'cash': _euros(19251)},
+          accounts: right.plan.accounts,
+          held: {...right.plan.held, 'cash': _euros(19251)},
           owed: right.plan.owed,
         ),
       );
@@ -484,7 +492,7 @@ void main() {
         ),
       );
       final file = _file(_former(), _choices());
-      final here = await _store.moving.preview(file);
+      final here = await _store.moving.preview(file, today: today);
       expect(here.entries.single.found, HereFound.once);
       await _save(file);
       expect(await _store.entries.read(was), isNull);
@@ -553,7 +561,7 @@ void main() {
         ),
       );
 
-      expect(await _store.moving.undo(batch, _change()), isFalse);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isFalse);
       await expectAs(_db, before);
       expect(await _store.moving.watch().first, isNull);
       // And it can come in again.
@@ -615,7 +623,7 @@ void main() {
         stated: _euros(153180),
         change: _change(),
       );
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       final bank = (await _store.accounts.balancesOn(today))
           .singleWhere((one) => one.account.id == _bank);
       expect(bank.statement, isNull);
@@ -639,7 +647,7 @@ void main() {
           .balance
           .minor;
       await write(held - 700, -700);
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       final left = await _store.entries.readAll();
       expect([for (final one in left) (one as Payment).amount.minor], [-456]);
       // What the bank said was of entries that are gone.
@@ -667,7 +675,7 @@ void main() {
         expected: _euros(19250),
         change: _change(),
       );
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       expect((await _balances())['Ma poche'], _euros(9000));
       await expectAs(_db, before);
     });
@@ -686,7 +694,7 @@ void main() {
       }
       // What the user lent since, and settled, is theirs.
       await _store.loans.start('Sami', _euros(1000), today, _change());
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       expect(
         {
           for (final one in await _store.loans.watch(today).first)
@@ -878,7 +886,7 @@ void main() {
         expected: _euros(8200),
         change: _change(),
       );
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       expect((await _balances())['Ma poche'], _euros(10000));
     });
 
@@ -1013,7 +1021,7 @@ void main() {
         );
       }
       expect((await _balances())['Carte repas'], _euros(0));
-      expect(await _store.moving.undo(batch, _change()), isTrue);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isTrue);
       expect(await _store.entries.readAll(), isEmpty);
       expect((await _balances())['Carte repas'], _euros(0));
     });
@@ -1031,7 +1039,7 @@ void main() {
         (one) => one.name == 'Sami',
       );
       await _store.loans.settle(sami.personId, sami.currency, _change());
-      expect(await _store.moving.undo(batch, _change()), isFalse);
+      expect((await _store.moving.undo(batch, _change())).hasLost, isFalse);
       expect(
         (await _store.loans.watch(today).first)
             .singleWhere((one) => one.name == 'Sami')
@@ -1107,7 +1115,7 @@ void main() {
         Transfer(
           fromId: _bank,
           toId: _other,
-          day: today,
+          day: Day(2026, 12, 9),
           sent: _euros(100),
           received: _euros(100),
         ),
@@ -1115,7 +1123,7 @@ void main() {
       final bought = await _add(
         Payment(
           accountId: _bank,
-          day: today.addDays(-1),
+          day: Day(2026, 12, 8),
           amount: _euros(-900),
           splits: [Split(amount: _euros(-900), categoryId: _groceries)],
           cover: (accountId: _other, amount: _euros(300)),

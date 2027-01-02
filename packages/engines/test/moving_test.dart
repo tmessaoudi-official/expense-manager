@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:engines/engines.dart';
 import 'package:test/test.dart';
@@ -9,6 +10,12 @@ final _today = Day(2026, 12, 31);
 final _planned = Day(2027, 1, 10);
 final Currency _eur = Currency.of('EUR');
 final Currency _tnd = Currency.of('TND');
+
+/// What the answers hold since there are two ways in.
+const _since = {
+  'door', 'account_names', 'account_types', 'joined', 'left', 'taken', //
+  'left_people', 'repeat_names', 'learns_nothing', 'owed_in_all',
+};
 
 var _ids = 0;
 
@@ -791,6 +798,7 @@ void main() {
           (categoryId: 'b', isIncome: true): ToNewCategory('Ventes'),
           (categoryId: 'c', isIncome: false): ToLoans(),
           (categoryId: 'd', isIncome: false): ToNothing(),
+          (categoryId: 'e', isIncome: false): ToStart(),
           (categoryId: null, isIncome: false): ToCorrection(),
         },
         texts: const {
@@ -816,6 +824,18 @@ void main() {
         repeats: const {'p1'},
         realBalances: const {'bank': -120},
         habitsSince: Day(2025, 3, 1),
+        door: .history,
+        accountNames: const {'cash': 'Poche'},
+        accountTypes: const {'cash': .wallet},
+        joined: const {'old': 'bank'},
+        left: const {'n1'},
+        taken: const {'n2'},
+        leftPeople: const {'INES'},
+        repeatNames: const {'p1': 'Loyer'},
+        learnsNothing: true,
+        owedInAll: const {
+          'KARIM': {'EUR': -5000},
+        },
       );
       final text = jsonEncode(choices.toJson());
       final back = MovingChoices.of(jsonDecode(text));
@@ -824,11 +844,23 @@ void main() {
       expect(back.texts, choices.texts);
       expect(back.events.single.rowIds, {'r3'});
       expect(back.habitsSince, Day(2025, 3, 1));
+      expect(back.door, MovingDoor.history);
+      expect(back.accountTypes, choices.accountTypes);
+      expect(back.owedInAll, choices.owedInAll);
       final none = jsonEncode(const MovingChoices().toJson());
       expect(
         jsonEncode(MovingChoices.of(jsonDecode(none)).toJson()),
         none, //
       );
+    });
+
+    test('what the version before wrote is read', () {
+      final former = const MovingChoices(left: {'bank'}).toJson()
+        ..removeWhere((key, _) => _since.contains(key));
+      final read = MovingChoices.of(jsonDecode(jsonEncode(former)));
+      expect(read.door, isNull);
+      expect(read.left, isEmpty);
+      expect(read.learnsNothing, isFalse);
     });
 
     test('anything else is refused', () {
@@ -860,6 +892,26 @@ void main() {
         {
           ...right,
           'accounts': {'bank': 'ours', 'cash': 'ours'}, //
+        },
+        {...right, 'door': 'window'},
+        {
+          ...right,
+          'joined': {'a': 'b', 'b': 'c'}, //
+        },
+        {
+          ...right,
+          'joined': {'a': 'a'}, //
+        },
+        {
+          ...right,
+          'account_types': {'a': 'sock'}, //
+        },
+        {...right, 'learns_nothing': 'yes'},
+        {
+          ...right,
+          'owed_in_all': {
+            'A': {'EUR': '5'},
+          },
         },
       ]) {
         expect(() => MovingChoices.of(wrong), throwsFormatException);
@@ -1061,10 +1113,220 @@ void main() {
       );
       expect(same.corrections, isEmpty);
     });
+
+    test('a person who is removed takes their gifts along', () {
+      final choices = MovingChoices(
+        leftPeople: const {'KARIM'},
+        stillOwed: const {'KARIM', 'KARIM BIS'},
+        gifts: {rows[6].id},
+      );
+      final plan = mover.plan(choices, today: _planned);
+      expect(plan.openings['bank'], Money(-10000 + 2000, _eur));
+      expect(plan.owed.keys, ['Karim bis']);
+      expect(plan.owedBefore, isEmpty);
+      expect(plan.balances, mover.plan(const .new(), today: _planned).balances);
+    });
+
+    test('what was lent from an account that is removed is still lent', () {
+      final plan = mover.plan(
+        const .new(left: {'bank'}, stillOwed: {'KARIM'}),
+        today: _planned,
+      );
+      final owed = {
+        'Karim': {'EUR': Money(8000, _eur)},
+      };
+      expect(plan.owed, owed);
+      expect(plan.owedBefore, owed);
+      expect(plan.openings['cash'], Money(1000, _eur));
+    });
+
+    test('a clean start says who owes what, as the user says it', () {
+      final plan = mover.plan(
+        const .new(
+          door: .clean,
+          stillOwed: {'KARIM', 'KARIM BIS'},
+          owedInAll: {
+            'KARIM': {'EUR': 7000, 'TND': -500},
+          },
+          realBalances: {'bank': 12345},
+        ),
+        today: _planned,
+      );
+      expect(plan.owedBefore, {
+        'Karim': {'EUR': Money(7000, _eur), 'TND': Money(-500, _tnd)},
+        'Karim bis': {'EUR': Money(-6000, _eur)},
+      });
+      expect(plan.openings['bank'], Money(12345, _eur));
+      expect(plan.corrections, isEmpty);
+    });
+
+    test('what is here after the file is part of what an account holds', () {
+      final later = {'bank': Money(-500, _eur), 'cash': Money(300, _eur)};
+      for (final door in MovingDoor.values) {
+        final plan = mover
+            .plan(
+              .new(door: door, realBalances: const {'cash': 900}),
+              today: _planned,
+            )
+            .withLater(later);
+        final held = plan.held['bank']! - Money(500, _eur);
+        expect(plan.balances['bank'], held);
+        expect(plan.balances['cash'], Money(900, _eur));
+        expect(plan.corrections, {
+          if (door == .history) 'cash': Money(900 - 1000 - 300, _eur),
+        });
+      }
+    });
+
+    test('a door that is clean leaves closed accounts out', () {
+      final ledger = FormerLedger(
+        accounts: [
+          for (final (id, isClosed) in [('bank', false), ('cash', true)])
+            FormerAccount(
+              id: id,
+              name: id,
+              currencyCode: 'EUR',
+              kind: .current,
+              isClosed: isClosed,
+            ),
+        ],
+        categories: const [],
+        rows: [
+          _row(.income, '2026-01-01', '30'),
+          _row(.income, '2026-01-01', '5', on: 'cash'),
+        ],
+      );
+      final reading = _read(ledger);
+      Iterable<String> kept(MovingChoices choices) => Mover(
+        former: ledger,
+        reading: reading,
+        proposals: const [],
+        gifts: (given: const ToNothing(), received: const ToNothing()),
+      ).plan(choices, today: _planned).balances.keys;
+      expect(kept(const .new(door: .clean)), ['bank']);
+      expect(kept(const .new(door: .clean, taken: {'cash'})), ['bank', 'cash']);
+      expect(kept(const .new(door: .history)), ['bank', 'cash']);
+      expect(kept(const .new(joined: {'cash': 'bank'}, door: .clean)), [
+        'bank',
+      ]);
+    });
+
+    test('whatever is removed or made one, each account holds the same', () {
+      final random = Random(43);
+      const accounts = ['bank', 'cash', 'n1', 'n2', 'tunis'];
+      for (var turn = 0; turn < 300; turn++) {
+        bool some() => random.nextInt(3) == 0;
+        final all = <FormerRow>[];
+        for (var i = 0; i < 30; i++) {
+          final on = accounts[random.nextInt(5)];
+          final amount = '${1 + random.nextInt(90)}';
+          const day = '2026-03-04';
+          if (some()) {
+            final pair = 'p$turn-$i';
+            all
+              ..add(_row(.movedOut, day, amount, on: on, pair: pair))
+              ..add(
+                _row(
+                  .movedIn,
+                  day,
+                  some() ? '7' : amount,
+                  on: accounts[random.nextInt(5)],
+                  pair: pair,
+                ),
+              );
+            continue;
+          }
+          final kinds = [
+            FormerKind.expense,
+            FormerKind.income,
+            FormerKind.lowered,
+          ];
+          const categories = ['food', 'nora', 'k1', 'k2', null];
+          all.add(
+            _row(
+              kinds[random.nextInt(3)],
+              day,
+              amount,
+              on: on,
+              category: categories[random.nextInt(5)],
+              text: some() ? 'x' : '',
+            ),
+          );
+        }
+        final file = FormerLedger(
+          accounts: ledger.accounts,
+          categories: ledger.categories,
+          rows: all,
+        );
+        final read = _read(file);
+        final choices = MovingChoices(
+          door: some() ? .clean : .history,
+          joined: {if (some()) 'n2': 'n1', if (some()) 'tunis': 'bank'},
+          left: {if (some()) 'n1', if (some()) 'cash'},
+          leftPeople: {if (some()) 'KARIM'},
+          stillOwed: {if (some()) 'KARIM BIS'},
+          gifts: {if (some()) all.last.id},
+          takenOut: {if (some()) all.first.id},
+          targets: {
+            if (some()) (categoryId: 'food', isIncome: false): const ToStart(),
+            if (some()) (categoryId: 'nora', isIncome: true): const ToStart(),
+          },
+          texts: {
+            if (some())
+              (use: (categoryId: 'food', isIncome: true), text: 'X'): //
+                  const ToStart(),
+          },
+          realBalances: {if (some()) 'bank': 123},
+        );
+        final plan = Mover(
+          former: file,
+          reading: read,
+          proposals: proposeCategories(file, read, known: _known),
+          gifts: (given: const ToNothing(), received: const ToNothing()),
+        ).plan(choices, today: _planned);
+        final sums = plan.openings;
+        void add(String account, Money amount) {
+          final root = plan.accounts[account]!;
+          sums[root] = sums[root]! + amount;
+        }
+
+        for (final one in plan.payments) {
+          add(one.payment.row.accountId, one.payment.amount);
+        }
+        for (final one in plan.moves) {
+          add(one.out.accountId, -one.sent);
+          add(one.into.accountId, one.received);
+        }
+        for (final MapEntry(:key, :value) in plan.corrections.entries) {
+          add(key, value);
+        }
+        expect(sums, plan.balances, reason: 'turn $turn');
+        // And what it holds is what the file says, all of it together.
+        final said = read.balances;
+        for (final MapEntry(:key, :value) in plan.held.entries) {
+          final whole = Money.sum([
+            for (final MapEntry(key: from, value: to) in plan.accounts.entries)
+              if (to == key) said[from]!,
+          ], value.currency);
+          expect(value, whole);
+        }
+        expect(plan.accounts['tunis'], 'tunis');
+        expect(
+          plan.payments.length + plan.leftPayments.length,
+          read.payments.length,
+        );
+        expect(plan.moves.length + plan.leftMoves.length, read.moves.length);
+      }
+    });
   });
 
   group('repeats of a plan', () {
-    MovingRepeat? made(FormerPace pace, String next, {bool isAsked = true}) {
+    MovingRepeat? made(
+      FormerPace pace,
+      String next, {
+      bool isAsked = true,
+      Set<String> left = const {},
+    }) {
       final ledger = FormerLedger(
         accounts: _ledger(const []).accounts,
         categories: [const .new(id: 'food', name: 'Courses')],
@@ -1090,7 +1352,7 @@ void main() {
             gifts: (given: const ToNothing(), received: const ToNothing()),
           )
           .plan(
-            MovingChoices(repeats: {if (isAsked) 'x'}),
+            MovingChoices(repeats: {if (isAsked) 'x'}, left: left),
             today: _planned,
             repeats: proposeRepeats(
               ledger,
@@ -1108,6 +1370,9 @@ void main() {
       expect(one.amount, Money(999, _eur));
       expect(one.target, isNotNull);
       expect(made(.monthly, '2027-01-15', isAsked: false), isNull);
+      // Nothing comes back on an account that is removed.
+      expect(made(.monthly, '2027-01-15', left: {'bank'}), isNull);
+      expect(made(.monthly, '2027-01-15', left: {'cash'}), isNotNull);
     });
 
     test('its first date is never before the import', () {

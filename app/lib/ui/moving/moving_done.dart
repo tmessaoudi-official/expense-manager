@@ -13,7 +13,6 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/who_is_there.dart';
 import 'package:expense_manager/ui/message.dart';
-import 'package:expense_manager/ui/moving/moving_categories.dart';
 import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,30 +37,41 @@ class _MovingDoneState extends ConsumerState<MovingDone> {
     final isAgreed = await confirm(
       context,
       title: texts.movingUndoAsk,
-      body: texts.movingUndoBody,
+      body: widget.record.isClean
+          ? texts.movingUndoCleanBody
+          : texts.movingUndoBody,
       action: texts.movingUndo,
     );
     if (!isAgreed || !mounted || _isWorking) return;
     if (!await isKnown(context, ref) || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     setState(() {
       _isWorking = true;
       _problem = null;
     });
     try {
-      final hasLost = await ref
+      final undone = await ref
           .read(storeProvider)
           .moving
           .undo(widget.record.id, ref.read(changeProvider)());
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              hasLost ? texts.movingUndoneLost : texts.movingUndone,
-            ),
-          ),
+      final said = undone.hasLost ? texts.movingUndoneLost : texts.movingUndone;
+      if (undone.accounts.isEmpty && undone.people.isEmpty) {
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(content: Text(said)));
+      } else {
+        tellOver(
+          navigator,
+          [
+            said,
+            if (undone.accounts.isNotEmpty)
+              texts.movingKeptAccounts(undone.accounts.join(', ')),
+            if (undone.people.isNotEmpty)
+              texts.movingKeptPeople(undone.people.join(', ')),
+          ].join('\n\n'),
         );
+      }
     } on MovingHeld {
       _problem = texts.movingHeld;
       // What was not undone is told, whatever stopped it.
@@ -124,7 +134,11 @@ class _MovingDoneState extends ConsumerState<MovingDone> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: Semantics(
                           header: true,
-                          child: Headline(texts.movingDone(record.created)),
+                          child: Headline(
+                            record.isClean
+                                ? texts.movingDoneClean
+                                : texts.movingDone(record.created),
+                          ),
                         ),
                       ),
                       for (final said in [
@@ -132,15 +146,22 @@ class _MovingDoneState extends ConsumerState<MovingDone> {
                           record.fileName,
                           context.instant(record.at),
                         ),
-                        if (record.period case (:final first, :final last))
-                          texts.movingDoneOf(
-                            context.dayInside(first, today: today),
-                            context.dayInside(last, today: today),
+                        if (record.isClean)
+                          texts.movingAccountsMade(record.accounts)
+                        else ...[
+                          if (record.period case (:final first, :final last))
+                            texts.movingDoneOf(
+                              context.dayInside(first, today: today),
+                              context.dayInside(last, today: today),
+                            ),
+                          texts.movingDoneNew(
+                            record.accounts,
+                            record.categories,
                           ),
-                        texts.movingDoneNew(record.accounts, record.categories),
-                        if (record.matched > 0)
-                          texts.movingDoneBoth(record.matched),
-                        texts.movingDoneOut(record.leftOut),
+                          if (record.matched > 0)
+                            texts.movingDoneBoth(record.matched),
+                          texts.movingDoneOut(record.leftOut),
+                        ],
                         texts.movingDoneHelp,
                       ])
                         MovingNote(said),

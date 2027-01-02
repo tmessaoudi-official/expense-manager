@@ -344,6 +344,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             among: _categoryIds(),
             payee: name,
             usual: known.usualCategoryId,
+            since: ref.read(learnsSinceProvider),
             most: 1,
           ).firstOrNull;
     if (usual != null) {
@@ -2400,6 +2401,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       among: _categoryIds(),
       payee: form.payee,
       usual: payee?.usualCategoryId,
+      since: ref.watch(learnsSinceProvider),
     );
     final refund = form.kind == EntryKind.income && payee != null
         ? ref.watch(lastBoughtProvider(payee.id)).value

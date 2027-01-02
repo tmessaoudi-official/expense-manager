@@ -6,6 +6,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
@@ -215,11 +216,13 @@ extension MonthsRead on StoreDatabase {
   /// The day of the oldest entry. Null in an empty ledger. Money lent says
   /// nothing of it: that may be written long after, and alone. Nor does a
   /// balance that was corrected.
-  Future<Day?> firstDay() async {
+  /// The same with [isOfHabit], of those that say how the user lives.
+  Future<Day?> firstDay({bool isOfHabit = false}) async {
     final row = await customSelect(
       'SELECT min(t.date) AS day FROM "transaction" t '
       'WHERE t.household_id = ? AND t.deleted_at IS NULL '
-      'AND NOT ${isAside('t')}',
+      'AND NOT ${isAside('t')}'
+      '${isOfHabit ? ' AND ${isOfHabits('t')}' : ''}',
       variables: [Variable(await householdOrNull())],
     ).getSingle();
     return switch (row.read<String?>('day')) {

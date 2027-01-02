@@ -347,6 +347,11 @@ void tell(BuildContext context, String sentence) {
     ..showSnackBar(SnackBar(content: Text(sentence)));
 }
 
+/// Says [sentence] over everything, until the user closes it: what they have to
+/// know does not go by itself.
+void tellOver(NavigatorState navigator, String sentence) =>
+    _inform(navigator, (_) => sentence);
+
 /// Whether what is said at the bottom of the page would not be seen: [context]
 /// is of a sheet or a dialog, or something else was opened above it, from a
 /// reminder say.

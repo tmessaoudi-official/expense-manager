@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/whole_json.dart';
@@ -171,7 +172,7 @@ final class GuessRepository {
           'JOIN "transaction" t ON t.id = s.transaction_id '
           'JOIN category c ON c.id = s.category_id '
           'WHERE t.payee_id = ?1 AND t.deleted_at IS NULL '
-          'AND s.deleted_at IS NULL '
+          'AND s.deleted_at IS NULL AND ${isOfHabits('t')} '
           // What waits for a rate took nothing yet, and says what was typed.
           'AND COALESCE(NULLIF(t.amount_minor, 0), '
           't.original_amount_minor) < 0 '

@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/time/day.dart';
@@ -20,7 +21,21 @@ final class FormerLedger {
   final List<FormerRepeat> repeats;
 }
 
-enum FormerAccountKind { current, cash, card, savings, other }
+enum FormerAccountKind {
+  current,
+  cash,
+  card,
+  savings,
+  other;
+
+  /// What it is when it is made here.
+  AccountType get type => switch (this) {
+    .current || .other => .current,
+    .cash => .cash,
+    .card => .card,
+    .savings => .savings,
+  };
+}
 
 final class FormerAccount {
   const new({

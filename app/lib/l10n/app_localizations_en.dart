@@ -7678,10 +7678,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get movingNote => 'Your history of Money Manager';
 
   @override
-  String get movingWhat =>
-      'Your whole history of Money Manager comes here: accounts, entries, categories, loans. You check it before, and all of it can be undone after.';
-
-  @override
   String get movingHow =>
       'In Money Manager, open the backup in the settings and keep the file on this phone. Its name ends in .mmbak.';
 
@@ -8711,4 +8707,309 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptShareFailed => 'The file could not be shared. Try again.';
+
+  @override
+  String get movingWhat =>
+      'Your history of Money Manager comes here, or only the balances and the loans of today: you choose once the file is read. You check it before, and all of it can be undone after.';
+
+  @override
+  String get movingDoorAsk => 'How do you start here?';
+
+  @override
+  String get movingClean => 'Clean start';
+
+  @override
+  String get movingCleanHas =>
+      'Each account starts with its balance of today, as one sum. The loans still owed come too.';
+
+  @override
+  String get movingCleanLacks =>
+      'No old entry comes: the past months stay empty. What you put here stays.';
+
+  @override
+  String get movingWhole => 'My history';
+
+  @override
+  String get movingWholeHas =>
+      'All your entries come, once you put the accounts, the names and the categories right.';
+
+  @override
+  String get movingWholeLacks =>
+      'There is more to check, and the file takes the place of what you put here before it.';
+
+  @override
+  String get movingDoorLater =>
+      'Nothing is final: the import can be undone, and the same file can come the other way.';
+
+  @override
+  String get movingDoorChange => 'Touch to see the other way';
+
+  @override
+  String get movingStepLists => 'Step 1 of 2: the lists to put right';
+
+  @override
+  String get movingStepRest => 'Step 2 of 2: the rest';
+
+  @override
+  String get movingSeveral => 'Choose several';
+
+  @override
+  String get movingSeveralEnd => 'Stop choosing';
+
+  @override
+  String movingPicked(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString lines ticked',
+      one: 'One line ticked',
+      zero: 'Tick some lines',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingJoin => 'Make one';
+
+  @override
+  String get movingJoinCurrency =>
+      'These accounts are not in the same currency.';
+
+  @override
+  String get movingJoinWay => 'Spending and income cannot be made one.';
+
+  @override
+  String get movingJoinName => 'Under which name?';
+
+  @override
+  String movingWas(String name) {
+    return 'Before: $name';
+  }
+
+  @override
+  String get movingWhichHere => 'Which account here?';
+
+  @override
+  String get movingSeparateAccounts => 'They are several accounts';
+
+  @override
+  String get movingSeparateEvents => 'They are several events';
+
+  @override
+  String get movingRemoveMore => 'Its rows do not come.';
+
+  @override
+  String get movingStaysOut => 'Stay out';
+
+  @override
+  String get movingOutHelp =>
+      'Touch an account to take it back. What went between it and another goes into the starting sum of the other.';
+
+  @override
+  String get movingOutHelpClean => 'Touch an account to take it too.';
+
+  @override
+  String get movingClosedThere => 'Closed in the other app';
+
+  @override
+  String get movingRemovedByYou => 'Removed by you';
+
+  @override
+  String get movingRemoved => 'Removed';
+
+  @override
+  String get movingRemovedHelp =>
+      'Touch a line to take it back. What it did to your balances goes into their starting sum.';
+
+  @override
+  String get movingAccountsHelpClean =>
+      'Each account starts with what it holds. An account of the same name and currency is the same as here, and keeps its entries.';
+
+  @override
+  String get movingToNamed => 'New category, under another name';
+
+  @override
+  String get movingToStart => 'Starting sum of the account';
+
+  @override
+  String get movingToStartMore => 'Does not come: neither spent nor received';
+
+  @override
+  String movingTargetOf(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Where do these $countString categories go?',
+      one: 'Where does this category go?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingPeopleHelpClean =>
+      'Only what is still owed comes. Touch a person to say so.';
+
+  @override
+  String movingOwedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Still owed with $countString people',
+      one: 'Still owed with one person',
+      zero: 'Nothing owed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingOwedInAll => 'Owed in all today';
+
+  @override
+  String get movingOwedAsk => 'To say: how much in all?';
+
+  @override
+  String movingOwedHelp(String file, String here) {
+    return 'In the file: $file. Here already: $here. Say what is owed in all: only the difference is added.';
+  }
+
+  @override
+  String get movingIOwe => 'I am the one who owes';
+
+  @override
+  String get movingRemovePersonMore => 'Their loans do not come.';
+
+  @override
+  String get movingHabitsNone => 'Nothing is learned';
+
+  @override
+  String get movingHabitsNoneHelp =>
+      'No usual amount and no category comes from the history: the app learns from what you write here.';
+
+  @override
+  String get movingCheckClean => 'Before you start';
+
+  @override
+  String get movingDoClean => 'Start here';
+
+  @override
+  String get movingAskClean => 'Start with these balances?';
+
+  @override
+  String movingAskCleanBody(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString accounts start with these balances.',
+      one: 'One account starts with this balance.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingCleanStays =>
+      'What you put here stays: nothing is taken out.';
+
+  @override
+  String get movingStartsToday => 'Starts today with this sum';
+
+  @override
+  String movingHereNow(String amount) {
+    return 'Here now: $amount';
+  }
+
+  @override
+  String get movingHereSame => 'Already this balance here';
+
+  @override
+  String get movingNoRateYet =>
+      'An amount here has no rate yet: this balance will change with it.';
+
+  @override
+  String movingStartOf(String amount) {
+    return 'Starting sum: $amount';
+  }
+
+  @override
+  String get movingWithLater => 'With what you put here since';
+
+  @override
+  String get movingOwedAfter => 'What is still owed';
+
+  @override
+  String get movingOwedNone => 'Nothing: every loan is settled.';
+
+  @override
+  String get movingOwedFirst => 'Say first what is owed in all';
+
+  @override
+  String get movingHereRemoved => 'Also in the file, but you removed it.';
+
+  @override
+  String movingStays(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString entries later than the file stay.',
+      one: 'One entry later than the file stays.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingDoneClean => 'Clean start done';
+
+  @override
+  String movingAccountsMade(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString new accounts',
+      one: 'One new account',
+      zero: 'No new account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingUndoCleanBody =>
+      'Each account takes back its former sum, and the loans that came from the file go. What you added since stays.';
+
+  @override
+  String movingKeptAccounts(String names) {
+    return 'These accounts stay, since they were used: $names.';
+  }
+
+  @override
+  String movingKeptPeople(String names) {
+    return 'What was owed before stays, since other loans rest on it: $names.';
+  }
+
+  @override
+  String movingRenameOf(String name) {
+    return 'Change $name';
+  }
 }

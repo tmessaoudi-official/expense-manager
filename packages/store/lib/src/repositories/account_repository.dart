@@ -895,6 +895,32 @@ final class AccountRepository {
         );
       });
 
+  /// The account holds [by] more, today and since its first day: what it began
+  /// with was something else. One whose beginning was not known starts from the
+  /// first thing recorded on it.
+  Future<void> moveStart(String id, Money by, Change change) =>
+      _db.transaction(() async {
+        final account = _of(await _row(id));
+        final opening = account.opening + by;
+        if (!account.isOpeningKnown) await startFrom(id, opening, change);
+        _checkOpening(opening);
+        final day = _of(await _row(id)).openingDay;
+        final from = day > change.today ? change.today : day;
+        await _change(
+          id,
+          AccountTableCompanion(
+            openingBalanceMinor: Value(opening.minor),
+            openingDate: Value(from),
+            openingExpiresOn: Value(
+              opening.minor > 0
+                  ? account.openingExpiresOn ?? account.lastDayOf(from)
+                  : null,
+            ),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
   /// Hides the account from every list it could be picked from, and keeps its
   /// history.
   Future<void> archive(String id, Change change) => _change(

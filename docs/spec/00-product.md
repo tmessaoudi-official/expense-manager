@@ -444,6 +444,13 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   its own line, never an expense. The page of a bill says what it cost through time. Both only read or confirm what is there: the app adjusts nothing by itself. They come before the prices of
   what is on the tickets.
 
+### DCN-045 — Two ways in from the other app, and its mistakes put right first
+- **Status:** Ruled
+- **Ruling:** 2027-01-01, after the user tried the import. The first page offers a clean start, where each account begins with its true balance of today as one sum, with who still owes or is owed and no old entry;
+  or the whole history, put right first, with the day from which the app learns, or nothing at all. One can be undone and the other taken later with the same file. In every list one can rename, make several one and
+  remove several, before anything is written. What is removed goes into the starting sum of its account: the balance of today stays true, a former one may differ. Every old entry in one category was set aside: it
+  would keep thousands of rows that say nothing.
+
 ### DCN-046 — A receipt that is read wrong is put right once
 - **Status:** Ruled
 - **Ruling:** 2027-01-01. The name of a shop comes from several clues, and stays empty when they do not settle it. What is clearly misread in the name

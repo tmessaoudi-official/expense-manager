@@ -98,6 +98,12 @@ final class FormerReading {
   final List<FormerMove> moves;
   final List<LeftOut> leftOut;
 
+  /// The day of the last row that is read, or null when there is none.
+  Day? get lastDay => [
+    for (final one in payments) one.day,
+    for (final one in moves) one.day,
+  ].fold(null, (last, day) => last == null || day > last ? day : last);
+
   /// What each account holds, from nothing, by the rows that are read.
   Map<String, Money> get balances {
     final held = {

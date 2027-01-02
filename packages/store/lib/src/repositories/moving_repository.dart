@@ -46,6 +46,9 @@ final class MovingUnbalanced implements Exception {
 typedef MovingFile = ({
   String name,
   String sha256,
+
+  /// When it was first read: what is written here since is none of it.
+  DateTime readAt,
   FormerLedger former,
   FormerReading reading,
   MovingPlan plan,
@@ -66,7 +69,29 @@ typedef MovingRecord = ({
   int leftOut,
   int accounts,
   int categories,
+
+  /// Whether the accounts only started from what they held, with no entry.
+  bool isClean,
 });
+
+/// What the undo of an import could not give back, or had to leave.
+final class MovingUndone {
+  const new({
+    this.hasLost = false,
+    this.accounts = const [],
+    this.people = const [],
+  });
+
+  /// Something was confirmed, counted or settled since, and no longer is.
+  final bool hasLost;
+
+  /// The accounts that the import made and that stay: they were used since.
+  final List<String> accounts;
+
+  /// The people of whom what was owed before stays: something was lent or came
+  /// back since.
+  final List<String> people;
+}
 
 /// The history of another app, moved here (`ENG-043`). It is one write, and its
 /// undo another: what the import changed is found by comparing the ledger
@@ -114,8 +139,27 @@ final class MovingRepository {
       leftOut: row.leftOutCount,
       accounts: row.createdAccountCount,
       categories: row.createdCategoryCount,
+      // Each account of a history has a row, or a correction of its balance.
+      isClean: row.createdCount == 0 && row.periodEnd == null,
     );
   });
+
+  /// The account here that each one of the other app became, by its identifier
+  /// there, while it is here: an import that was undone may have left some, and
+  /// the user may have changed their names.
+  Future<Map<String, String>> knownAccounts() async => {
+    for (final row
+        in await _db
+            .customSelect(
+              'SELECT h.former_ref AS ref, h.row_id AS id '
+              'FROM import_touched h JOIN account a ON a.id = h.row_id '
+              "WHERE h.touched_table = 'account' "
+              'AND h.former_ref IS NOT NULL AND a.deleted_at IS NULL '
+              'ORDER BY h.created_at, h.id',
+            )
+            .get())
+      row.read<String>('ref'): row.read<String>('id'),
+  };
 
   Future<ImportBatchRow?> _live() =>
       (_db.select(_batches)..where(
@@ -125,43 +169,117 @@ final class MovingRepository {
           ))
           .getSingleOrNull();
 
-  /// What the import would do to what is here: every entry goes out, for the
-  /// other app is the truth, and what was added to one that is there too is
-  /// given to its row.
-  Future<MovingHere> preview(MovingFile file) => _db.transaction(() async {
+  /// What the import would do to what is here. In a history every entry goes
+  /// out but the later ones, for the other app is the truth, and what was added
+  /// to one that is there too is given to its row. A clean start takes none.
+  Future<MovingHere> preview(
+    MovingFile file, {
+    required Day today,
+  }) => _db.transaction(() async {
     final here = await EntryRepository(_db).readWhole();
-    final matches = await _matches(here, file);
+    final found = await _found(here, file);
+    final later = await _rowsOf(found.later);
     final losses = await _db.lossesOf(here);
+    final repaid = await _db.repaidBy(found.later, found.of.keys);
+    bool isGiven(MovingLoss loss, String id) =>
+        // Its receipt goes to the entry of the file, and so does what is paid
+        // back.
+        loss == .receipt && found.of.containsKey(id) ||
+        loss == .repayment && repaid.contains(id);
     return MovingHere(
       stamp: await _db.movingStamp(),
-      entries: [
+      later: _laterOf(later, file, today),
+      waiting: {
+        for (final row in later)
+          if (row.fxStatus == FxStatus.unconverted) row.accountId,
+      },
+      staying: [
         for (final one in here)
-          (
-            entry: one,
-            found: matches.of.containsKey(one.id)
-                ? .once
-                : matches.several.contains(one.id)
-                ? .several
-                : .never,
-            losses: {
-              for (final loss in losses[one.id]!)
-                // Its receipt goes to the entry of the file.
-                if (loss != .receipt || !matches.of.containsKey(one.id)) loss,
-            },
-          ),
+          if (found.later.contains(one.id)) one,
+      ],
+      entries: [
+        if (!file.plan.isClean)
+          for (final one in here)
+            if (!found.later.contains(one.id))
+              (
+                entry: one,
+                found: found.of.containsKey(one.id)
+                    ? .once
+                    : found.removed.containsKey(one.id)
+                    ? .removed
+                    : found.several.contains(one.id)
+                    ? .several
+                    : .never,
+                losses: {
+                  for (final loss in losses[one.id]!)
+                    if (!isGiven(loss, one.id!)) loss,
+                },
+              ),
       ],
     );
   });
 
-  Future<Matches> _matches(List<Entry> here, MovingFile file) => _db.matchesOf(
+  Future<HereInFile> _found(List<Entry> here, MovingFile file) => _db.matchesOf(
     here,
     file.plan,
     // One that is made is no account of any entry here.
-    (formerId) => file.choices.accounts[formerId] ?? 'former:$formerId',
+    (formerId) {
+      final root = file.plan.accounts[formerId] ?? formerId;
+      return file.choices.accounts[root] ?? 'former:$root';
+    },
+    lastDay: file.reading.lastDay,
+    readAt: file.readAt,
   );
 
-  /// Writes the whole [file], and takes out every entry that was here. All of
-  /// it or nothing: [stamp] is what the ledger was when the user agreed.
+  /// Every row of the entries [ids]: of a transfer, a fee, another account.
+  Future<List<TransactionRow>> _rowsOf(Set<String> ids) async {
+    if (ids.isEmpty) return const [];
+    return await _db
+        .customSelect(
+          'SELECT t.* FROM "transaction" t WHERE t.deleted_at IS NULL AND '
+          '(t.id IN (SELECT value FROM json_each(?1)) '
+          'OR t.transfer_peer_id IN (SELECT value FROM json_each(?1)) '
+          'OR t.fee_of_id IN (SELECT value FROM json_each(?1)) '
+          'OR t.rest_of_id IN (SELECT value FROM json_each(?1)))',
+          variables: [
+            Variable(jsonEncode([...ids])),
+          ],
+        )
+        .asyncMap(_db.transactionTable.mapFromRow)
+        .get();
+  }
+
+  /// What [rows] moved up to [today], by account. One that waits for its rate
+  /// moved nothing yet.
+  static Map<String, Money> _sumsOf(Iterable<TransactionRow> rows, Day today) {
+    final sums = <String, Money>{};
+    for (final row in rows) {
+      if (row.date > today || row.fxStatus == .unconverted) continue;
+      final amount = Money(row.amountMinor, Currency.of(row.currency));
+      sums[row.accountId] = switch (sums[row.accountId]) {
+        final sum? => sum + amount,
+        null => amount,
+      };
+    }
+    return sums;
+  }
+
+  /// The same, by the account of the file.
+  static Map<String, Money> _laterOf(
+    List<TransactionRow> later,
+    MovingFile file,
+    Day today,
+  ) {
+    final sums = _sumsOf(later, today);
+    return {
+      for (final MapEntry(:key, :value) in file.choices.accounts.entries)
+        if (file.plan.held.containsKey(key)) key: ?sums[value],
+    };
+  }
+
+  /// Writes the whole [file]. In a history, every entry that was here goes out
+  /// but those that are later. All of it or nothing: [stamp] is what the ledger
+  /// was when the user agreed.
   ///
   /// Throws [MovingThere], [LedgerMoved] or [MovingUnbalanced].
   Future<String> save(
@@ -176,48 +294,49 @@ final class MovingRepository {
       if (await _db.movingStamp() != stamp) throw const LedgerMoved();
       await _checkAccounts(file);
       final before = await _rowsNow();
-      final entries = EntryRepository(_db);
-      final here = await entries.readWhole();
-      final matches = await _matches(here, file);
-      final paid = await _datesPaid(matches.of.keys.toSet(), change.today);
+      final balances = {
+        for (final one in await AccountRepository(_db).balancesOn(change.today))
+          one.account.id!: one.balance,
+      };
+      final here = await EntryRepository(_db).readWhole();
+      final found = await _found(here, file);
+      final later = await _rowsOf(found.later);
+      final plan = file.plan.withLater(_laterOf(later, file, change.today));
 
       final batch = change.newId();
-      await _insertBatch(batch, file, matches.of.length, change);
+      await _insertBatch(
+        batch,
+        file,
+        plan.isClean ? 0 : found.of.length,
+        change,
+      );
       final writer = MovingWriter(
         _db,
         change,
         batch: batch,
         former: file.former,
-        plan: file.plan,
+        plan: plan,
         choices: file.choices,
         words: words,
-        matched: {for (final one in here) ?matches.of[one.id]: one},
+        matched: {for (final one in here) ?found.of[one.id]: one},
+        since: _firstOf(later),
         onProgress: onProgress,
       );
-      await writer.writeAccounts();
-      await writer.writeCategories();
-      await writer.writeEvents();
-      await writer.writeRows();
-      await entries.deleteAll(
-        [for (final one in here) one.id!],
-        change,
-        evenReconciled: true,
-      );
-      await _forgetProofs(change);
-      final becomes = {
-        for (final MapEntry(:key, :value) in matches.of.entries)
-          key: writer.written[value]!,
-      };
-      await _handOver(becomes, change);
-      for (final (:series, :day, :entry) in paid) {
-        // Nothing that was lent pays a bill.
-        final id = becomes[entry]!;
-        if (await _db.isOfLoan(id)) continue;
-        await SeriesRepository(_db).link(series, day, id, change);
+      if (plan.isClean) {
+        await _startFrom(writer, change);
+      } else {
+        await _replace(writer, file, here, found, change);
       }
-      await writer.settleLoans();
       await writer.writeRepeats();
-      await _check(file, writer.accounts, change.today);
+      await _check(
+        plan,
+        writer.accounts,
+        change.today,
+        // Nothing of any other account changed, or its entries are gone.
+        others: plan.isClean
+            ? (one) => balances[one.id]!
+            : (one) => _leftOn(one, later, change.today),
+      );
       await writer.closeAccounts();
       await (_db.update(_batches)..where((row) => row.id.equals(batch))).write(
         ImportBatchTableCompanion(
@@ -225,12 +344,98 @@ final class MovingRepository {
           createdCategoryCount: Value(writer.createdCategories),
         ),
       );
-      await _keep(batch, before, writer.accounts, matches.of, change);
-      await _startHabits(batch, file.choices.habitsSince, change);
+      await _keep(
+        batch,
+        before,
+        {for (final root in plan.held.keys) root: writer.accounts[root]!},
+        {...found.of, ...found.removed},
+        change,
+      );
+      if (!plan.isClean) {
+        await _startHabits(
+          batch,
+          file.choices.learnsNothing ? _never : file.choices.habitsSince,
+          change,
+        );
+      }
       return batch;
     });
     _tellAll();
     return id;
+  }
+
+  /// No entry is of this day: none that was brought in teaches anything.
+  static final _never = Day(9999, 12, 31);
+
+  /// The first day of [rows] on each account.
+  static Map<String, Day> _firstOf(Iterable<TransactionRow> rows) {
+    final days = <String, Day>{};
+    for (final row in rows) {
+      final first = days[row.accountId];
+      if (first == null || row.date < first) days[row.accountId] = row.date;
+    }
+    return days;
+  }
+
+  /// A clean start: what the accounts start from, and who owes what. What is
+  /// here stays.
+  Future<void> _startFrom(MovingWriter writer, Change change) async {
+    await writer.writeAccounts();
+    await writer.writeCategories();
+    await _forgetBalances(writer.moved, change);
+    await _forgetRows('cash_count', change, of: writer.moved);
+    await writer.startLoans();
+  }
+
+  /// A history: its rows take the place of all that is [here], but for what is
+  /// later.
+  Future<void> _replace(
+    MovingWriter writer,
+    MovingFile file,
+    List<Entry> here,
+    HereInFile found,
+    Change change,
+  ) async {
+    final paid = await _datesPaid(found.of.keys.toSet(), change.today);
+    final gone = [
+      for (final one in here)
+        if (!found.later.contains(one.id)) one,
+    ];
+    await writer.writeAccounts();
+    await writer.writeCategories();
+    await writer.writeEvents();
+    await writer.writeRows();
+    await EntryRepository(_db).deleteAll(
+      [for (final one in gone) one.id!],
+      change,
+      evenReconciled: true,
+    );
+    // What counted or confirmed the entries that are gone says nothing more.
+    final on = {
+      ...writer.moved,
+      for (final one in gone)
+        for (final move in one.moves) move.accountId,
+    };
+    await _forgetBalances(on, change);
+    await _forgetRows('cash_count', change, of: on);
+    await _forgetRows('kept_amount', change, of: on);
+    final becomes = {
+      for (final MapEntry(:key, :value) in found.of.entries)
+        key: writer.written[value]!,
+    };
+    await _handOver(becomes, change);
+    for (final (:series, :day, :entry) in paid) {
+      // Nothing that was lent pays a bill.
+      final id = becomes[entry]!;
+      if (await _db.isOfLoan(id)) continue;
+      await SeriesRepository(_db).link(series, day, id, change);
+    }
+    final last = file.reading.lastDay ?? change.today;
+    await writer.settleLoans(
+      last,
+      isLater: (day, at) =>
+          day > last || day == last && at.isAfter(file.readAt),
+    );
   }
 
   /// Everything may have changed, in ways that no table was named for.
@@ -245,7 +450,7 @@ final class MovingRepository {
       for (final one in await AccountRepository(_db).all()) one.id!: one,
     };
     for (final MapEntry(:key, :value) in file.choices.accounts.entries) {
-      final currency = file.plan.balances[key]?.currency;
+      final currency = file.plan.held[key]?.currency;
       if (currency == null) continue;
       if (here[value]?.currency.code != currency.code) {
         throw const LedgerMoved();
@@ -303,25 +508,32 @@ final class MovingRepository {
         );
   }
 
-  /// What counted or confirmed the entries that are gone says nothing any more.
-  Future<void> _forgetProofs(Change change) async {
-    for (final table in const ['loan_change', 'cash_count', 'kept_amount']) {
-      await _db.customStatement(
-        'UPDATE "$table" SET deleted_at = ?1, updated_at = ?1 '
-        'WHERE deleted_at IS NULL',
-        [change.at.millisecondsSinceEpoch],
-      );
-    }
-    await (_db.update(
-      _db.accountTable,
-    )..where((row) => row.lastReconciledOn.isNotNull())).write(
-      AccountTableCompanion(
-        lastReconciledOn: const Value(null),
-        lastReconciledBalanceMinor: const Value(null),
-        updatedAt: Value(change.at),
-      ),
-    );
-  }
+  Future<void> _forgetRows(
+    String table,
+    Change change, {
+    required Set<String> of,
+  }) => _db.customStatement(
+    'UPDATE "$table" SET deleted_at = ?1, updated_at = ?1 '
+    'WHERE deleted_at IS NULL '
+    'AND account_id IN (SELECT value FROM json_each(?2))',
+    [
+      change.at.millisecondsSinceEpoch,
+      jsonEncode([...of]),
+    ],
+  );
+
+  /// No statement confirms what the accounts [of] hold any more.
+  Future<void> _forgetBalances(Set<String> of, Change change) =>
+      (_db.update(
+            _db.accountTable,
+          )..where((row) => row.lastReconciledOn.isNotNull() & row.id.isIn(of)))
+          .write(
+            AccountTableCompanion(
+              lastReconciledOn: const Value(null),
+              lastReconciledBalanceMinor: const Value(null),
+              updatedAt: Value(change.at),
+            ),
+          );
 
   /// What hangs on an entry that was here hangs on the one that is it now.
   Future<void> _handOver(Map<String, String> becomes, Change change) async {
@@ -333,27 +545,48 @@ final class MovingRepository {
           [now, change.at.millisecondsSinceEpoch, was],
         );
       }
+      // What stays and paid it back pays back the other, unless nothing does
+      // that: a loan, or the correction of a balance.
+      await _db.customStatement(
+        'UPDATE "transaction" SET repays_transaction_id = ?1, updated_at = ?2 '
+        'WHERE repays_transaction_id = ?3 AND deleted_at IS NULL '
+        'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
+        'WHERE o.id = ?1 AND ${isAside('o')})',
+        [now, change.at.millisecondsSinceEpoch, was],
+      );
     }
   }
 
-  /// The balance of each account is the one of the other app, and no account
-  /// that the file does not know holds more than what it started with.
+  /// What the account [one], which the file does not know, holds with what
+  /// stays of its entries.
+  static Money _leftOn(Account one, List<TransactionRow> later, Day today) {
+    final opening = one.openingDay <= today || !one.isOpeningKnown
+        ? one.opening
+        : Money.zero(one.currency);
+    final own = _sumsOf([
+      for (final row in later)
+        if (row.accountId == one.id &&
+            (!one.isOpeningKnown || row.date >= one.openingDay))
+          row,
+    ], today)[one.id];
+    return own == null ? opening : opening + own;
+  }
+
+  /// The balance of each account is the one that was said, and that of each one
+  /// the file does not know is what it is for [others].
   Future<void> _check(
-    MovingFile file,
+    MovingPlan plan,
     Map<String, String> accounts,
-    Day today,
-  ) async {
+    Day today, {
+    required Money Function(Account account) others,
+  }) async {
     final expected = {
-      for (final MapEntry(:key, :value) in accounts.entries)
-        value: file.plan.balances[key]!,
+      for (final MapEntry(:key, :value) in plan.balances.entries)
+        accounts[key]!: value,
     };
     for (final one in await AccountRepository(_db).balancesOn(today)) {
       final account = one.account;
-      final wanted =
-          expected[account.id] ??
-          (account.openingDay <= today
-              ? account.opening
-              : Money.zero(account.currency));
+      final wanted = expected[account.id] ?? others(account);
       if (one.balance != wanted) {
         throw MovingUnbalanced(
           account.name,
@@ -516,7 +749,10 @@ final class MovingRepository {
       r"AND json_extract(h.former, '$.deleted_at[0]') IS NULL "
       r"AND t.deleted_at = json_extract(h.former, '$.deleted_at[1]') "
       // The file holds the others: their line completes the row of it.
-      'AND (t.import_hash IS NOT NULL OR h.former_ref IS NULL))',
+      'AND (t.import_hash IS NOT NULL OR h.former_ref IS NULL '
+      // But for a row that the user did not want.
+      'OR NOT EXISTS (SELECT 1 FROM "transaction" w '
+      'WHERE w.import_batch_id = ?1 AND w.external_ref = h.former_ref)))',
       variables: [Variable(batch)],
       asThere: true,
     );
@@ -634,8 +870,8 @@ final class MovingRepository {
   }
 
   /// Puts the entry [entryId] that the import took out back among the others.
-  /// An account of the file starts from nothing on its first day there: one
-  /// that is older makes it start earlier.
+  /// An account of the file starts on its first day there: one that is older
+  /// makes it start earlier.
   Future<void> bringBack(String entryId, Change change) =>
       _db.transaction(() async {
         final batch = (await _live())?.id;
@@ -657,9 +893,12 @@ final class MovingRepository {
           final former = readWholeJson(touched!.former!);
           final opening = former['opening_date'];
           final account = (await AccountRepository(_db).read(id))!;
-          if (account.openingDay <= entry.day || !account.opening.isZero) {
-            continue;
-          }
+          // The user said since what it started with.
+          final isOther = switch (former['opening_balance_minor']) {
+            [_, final wrote] => wrote != account.opening.minor,
+            _ => false,
+          };
+          if (account.openingDay <= entry.day || isOther) continue;
           await (_db.update(
             _db.accountTable,
           )..where((row) => row.id.equals(id))).write(
@@ -705,13 +944,10 @@ final class MovingRepository {
 
   /// Takes the import [id] back: its entries go, with what the user changed in
   /// them since, and what it had taken out or changed is there again. What the
-  /// user changed since in anything else is kept.
-  ///
-  /// True when something was confirmed, counted or settled since, and no longer
-  /// is. Throws [MovingHeld].
-  Future<bool> undo(String id, Change change) async {
-    final hasLost = await _db.transaction(() async {
-      if ((await _live())?.id != id) return false;
+  /// user changed since in anything else is kept. Throws [MovingHeld].
+  Future<MovingUndone> undo(String id, Change change) async {
+    final undone = await _db.transaction(() async {
+      if ((await _live())?.id != id) return const MovingUndone();
       await _checkFree(id);
       await _separate(id, change);
       final touched = await _touchedBy(id);
@@ -726,8 +962,9 @@ final class MovingRepository {
           if (one.touchedTable == 'transaction') restored.add(one.rowId);
         }
       }
-      hasLost = await _forgetLater(id, touched, change) || hasLost;
-      await _removeCreated(touched, change);
+      final rests = await _restingOn(id, touched);
+      hasLost = await _forgetLater(id, touched, rests, change) || hasLost;
+      await _removeCreated(touched, change, without: {...rests.keys});
       await _putBackSettings(touched, change);
       await Settling(_db, change).entries(restored);
       await (_db.update(
@@ -744,11 +981,77 @@ final class MovingRepository {
           updatedAt: Value(change.at),
         ),
       );
-      return hasLost;
+      return MovingUndone(
+        hasLost: hasLost,
+        accounts: await _leftOf('account', touched),
+        people: {...rests.values}.toList()..sort(),
+      );
     });
     _tellAll();
-    return hasLost;
+    return undone;
   }
+
+  /// The names of the rows of [table] that the import created and that are
+  /// still there.
+  Future<List<String>> _leftOf(
+    String table,
+    List<ImportTouchedRow> touched,
+  ) async => [
+    for (final row
+        in await _db
+            .customSelect(
+              'SELECT name FROM "$table" WHERE deleted_at IS NULL '
+              'AND id IN (SELECT value FROM json_each(?1)) ORDER BY name',
+              variables: [
+                Variable(
+                  jsonEncode([
+                    for (final one in touched)
+                      if (one.touchedTable == table && one.former == null)
+                        one.rowId,
+                  ]),
+                ),
+              ],
+            )
+            .get())
+      row.read<String>('name'),
+  ];
+
+  /// What the import [batch] wrote as owed before, of whom something was lent
+  /// or came back since: without it, that would be a debt of its own. By its
+  /// identifier, the name of the person.
+  Future<Map<String, String>> _restingOn(
+    String batch,
+    List<ImportTouchedRow> touched,
+  ) async => {
+    for (final row
+        in await _db
+            .customSelect(
+              'SELECT c.id, p.name FROM loan_change c '
+              'JOIN person p ON p.id = c.person_id '
+              "WHERE c.reason = 'start' AND c.deleted_at IS NULL "
+              'AND c.id IN (SELECT value FROM json_each(?1)) '
+              'AND EXISTS (SELECT 1 FROM transaction_split s '
+              'JOIN "transaction" t ON t.id = s.transaction_id '
+              'WHERE s.person_id = c.person_id AND s.deleted_at IS NULL '
+              'AND t.deleted_at IS NULL AND ${isLoan('t')} '
+              'AND coalesce(t.original_currency, t.currency) = c.currency '
+              'AND t.import_batch_id IS NOT ?2 '
+              'AND t.created_at > c.created_at)',
+              variables: [
+                Variable(
+                  jsonEncode([
+                    for (final one in touched)
+                      if (one.touchedTable == 'loan_change' &&
+                          one.former == null)
+                        one.rowId,
+                  ]),
+                ),
+                Variable(batch),
+              ],
+            )
+            .get())
+      row.read<String>('id'): row.read<String>('name'),
+  };
 
   Future<List<String>> _entriesOf(String batch) async => [
     for (final row
@@ -855,16 +1158,23 @@ final class MovingRepository {
   );
 
   /// A balance confirmed or counted after the import, or a loan that was
-  /// settled, rested on entries that are gone. True when there was one.
+  /// settled, rested on entries that are gone, or on what an account started
+  /// with. True when there was one. An account that the import made and that
+  /// stays is what it was.
   Future<bool> _forgetLater(
     String batch,
     List<ImportTouchedRow> touched,
+    Map<String, String> rests,
     Change change,
   ) async {
     final had = {
       for (final one in touched)
         if (one.touchedTable == 'account')
-          one.rowId: one.former == null ? null : readWholeJson(one.former!),
+          if (one.former case final former?)
+            if (readWholeJson(former) case final columns
+                when columns.keys.any(_opening.contains) ||
+                    columns.keys.any(_proof.contains))
+              one.rowId: columns,
     };
     final moved = {
       for (final row
@@ -947,7 +1257,7 @@ final class MovingRepository {
       updates: {_db.keptAmountTable},
     );
     final gone = await _forgetGone(written, touched, change);
-    final settled = await _forgetSettled(batch, touched, change);
+    final settled = await _forgetSettled(batch, touched, rests, change);
     return isAny || counts || gaps || kept > 0 || gone || settled;
   }
 
@@ -999,26 +1309,34 @@ final class MovingRepository {
       if (one.touchedTable == table) one.rowId,
   };
 
-  /// A person was told to owe nothing any more: that was said of loans that are
-  /// gone, and would be a debt the other way.
+  /// A person was told since to owe nothing any more: that was said of loans
+  /// that are gone, and would be a debt the other way. Not where what was owed
+  /// before stays, by [rests], and no loan of the import goes.
   Future<bool> _forgetSettled(
     String batch,
     List<ImportTouchedRow> touched,
+    Map<String, String> rests,
     Change change,
   ) async {
     final count = await _db.customUpdate(
       'UPDATE loan_change SET deleted_at = ?2, updated_at = ?2 '
       "WHERE reason = 'settled' AND deleted_at IS NULL "
       'AND id NOT IN (SELECT value FROM json_each(?3)) '
+      'AND created_at >= ?5 '
       'AND (person_id IN (SELECT s.person_id FROM transaction_split s '
       'JOIN "transaction" t ON t.id = s.transaction_id '
       'WHERE t.import_batch_id = ?1 AND ${isLoan('t')}) '
       'OR person_id IN (SELECT c.person_id FROM loan_change c '
-      'WHERE c.id IN (SELECT value FROM json_each(?3))))',
+      'WHERE c.id IN (SELECT value FROM json_each(?3)) '
+      'AND NOT EXISTS (SELECT 1 FROM loan_change k '
+      'WHERE k.person_id = c.person_id AND k.currency = loan_change.currency '
+      'AND k.id IN (SELECT value FROM json_each(?4)))))',
       variables: [
         Variable(batch),
         Variable(change.at.millisecondsSinceEpoch),
         Variable(jsonEncode([..._idsOf(touched, 'loan_change')])),
+        Variable(jsonEncode([...rests.keys])),
+        Variable((await _live())!.createdAt.millisecondsSinceEpoch),
       ],
       updates: {_db.loanChangeTable},
     );
@@ -1050,15 +1368,18 @@ final class MovingRepository {
     'payee_alias': ('payee_id', 'payee'),
   };
 
-  /// What the import created goes, unless the user used it since.
+  /// What the import created goes, unless the user used it since: and [without]
+  /// what something rests on.
   Future<void> _removeCreated(
     List<ImportTouchedRow> touched,
-    Change change,
-  ) async {
+    Change change, {
+    required Set<String> without,
+  }) async {
     final links = await _links();
     for (final table in _created) {
       for (final one in touched) {
         if (one.touchedTable != table || one.former != null) continue;
+        if (without.contains(one.rowId)) continue;
         final isFree =
             _bound.contains(table) || !await _isUsed(links[table]!, one.rowId);
         if (!isFree) continue;

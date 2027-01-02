@@ -5,6 +5,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
 import 'package:store/src/repositories/search.dart';
@@ -69,7 +70,7 @@ final class InsightRepository {
       'OVER (PARTITION BY b.payee_id, b.currency '
       'ORDER BY b.date DESC, b.created_at DESC, b.id DESC '
       'ROWS UNBOUNDED PRECEDING) AS place FROM "transaction" b '
-      "WHERE $which AND ${isOutgoing('b')}) "
+      "WHERE $which AND ${isOutgoing('b')} AND ${isOfHabits('b')}) "
       'WHERE place <= ${Usual.mostPayments})';
 
   Stream<T> _watching<T>(Future<T> Function() read) => _db.watching({
@@ -124,7 +125,8 @@ final class InsightRepository {
           't.payee_id, t.account_id, t.is_history, '
           '${isOccasional('t')} AS is_occasional '
           'FROM "transaction" t WHERE t.household_id = ? '
-          "AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} AND $which "
+          "AND t.payee_id IS NOT NULL AND ${isOutgoing('t')} "
+          "AND ${isOfHabits('t')} AND $which "
           'ORDER BY t.date, t.created_at, t.id',
           variables: [Variable(household), ...variables],
         )

@@ -9,17 +9,42 @@ typedef MovingGround = ({
   List<Account> accounts,
   List<Category> categories,
   List<Followed> series,
+
+  /// What is open here with people.
+  List<LoansOf> loans,
+
+  /// The accounts here that an import before this one made or took, by what
+  /// they are in the file: the user may have given them other names since.
+  Map<String, String> known,
   String language,
 });
 
-/// An account of the other app.
+/// An account of the other app, or several that are made one.
 typedef FormerAccountUse = ({
+  /// The one that stands for all of them.
   FormerAccount account,
+
+  /// The one it will have when it is made.
+  String name,
+  AccountType type,
   Money balance,
   int count,
 
   /// The one here that it is. Null when it is made.
   Account? here,
+
+  /// The names of all, when they are several.
+  List<String> names,
+});
+
+/// An account of the other app that is not brought in.
+typedef FormerAccountLeft = ({
+  FormerAccount account,
+  String name,
+  Money balance,
+
+  /// Left out because it is closed there, not by the user.
+  bool isClosed,
 });
 
 /// An old category, and what it becomes.
@@ -41,6 +66,18 @@ typedef MovedPerson = ({
   bool isOwed,
 });
 
+/// An event to make, or that could be: of one proposal, or of several that the
+/// user made one.
+typedef EventUse = ({
+  List<EventProposal> of,
+  String name,
+  EventKind kind,
+  Day first,
+  Day last,
+  Set<String> rowIds,
+  bool isOn,
+});
+
 /// The parts of the file that the user can look at.
 final class MovingDraft {
   /// The first look at a [file]: what is proposed, but for what the user said
@@ -48,10 +85,20 @@ final class MovingDraft {
   factory of({
     required FormerFile file,
     required Day today,
+    required DateTime now,
     required MovingGround ground,
     String? saved,
   }) {
-    final reading = readFormer(file.ledger, today: today);
+    final answers = _Answers.read(saved);
+    // What was still to come when it was first read is not written later: who
+    // picks it again after a month here would have that month twice.
+    final readAt = switch (answers?.readAt[file.sha256]) {
+      final first? when first.isBefore(now) => first,
+      _ => now,
+    };
+    final readOn = readAt.toLocal();
+    final day = Day(readOn.year, readOn.month, readOn.day);
+    final reading = readFormer(file.ledger, today: day < today ? day : today);
     final known = <KnownCategory>[
       for (final one in ground.categories)
         if (!one.isArchived && one.system == null && one.kind != .transfer)
@@ -71,6 +118,7 @@ final class MovingDraft {
     final base = MovingDraft._(
       file: file,
       today: today,
+      readAt: {...?answers?.readAt, file.sha256: readAt},
       ground: ground,
       reading: reading,
       proposals: proposals,
@@ -94,12 +142,13 @@ final class MovingDraft {
       texts: const {},
       joined: _nobodyJoined,
     );
-    return base._started(_Answers.read(saved));
+    return base._started(answers);
   }
 
   new _({
     required this.file,
     required this.today,
+    required this._readAt,
     required this.ground,
     required this.reading,
     required this.proposals,
@@ -113,6 +162,9 @@ final class MovingDraft {
 
   final FormerFile file;
   final Day today;
+
+  /// When each file was first read, by its sum.
+  final Map<String, DateTime> _readAt;
   final MovingGround ground;
   final FormerReading reading;
   final List<CategoryProposal> proposals;
@@ -121,7 +173,7 @@ final class MovingDraft {
   final MovingChoices choices;
 
   /// What the user said against a proposal, such as a tick taken away: a newer
-  /// backup does not tick it again.
+  /// backup does not tick it again. Or for one that is proposed without a tick.
   final Set<String> _refused;
 
   /// What the user said of one text. The others of the [choices] are only
@@ -137,6 +189,7 @@ final class MovingDraft {
   }) => MovingDraft._(
     file: file,
     today: today,
+    readAt: _readAt,
     ground: ground,
     reading: reading,
     proposals: proposals,
@@ -167,40 +220,61 @@ final class MovingDraft {
       for (final MapEntry(:key, :value) in said.texts.entries)
         if (isHere(key.use, value)) key: value,
     };
+    // What was true on the day it was said, of that backup, is asked again.
+    final isOld = saved?.sha256 != file.sha256 || saved?.day != '$today';
+    final there = {for (final one in file.ledger.accounts) one.id};
+    final joined = {
+      for (final MapEntry(:key, :value) in said.joined.entries)
+        if (there.contains(key) && there.contains(value)) key: value,
+    };
     final firm = said.copyWith(
-      accounts: _accountsFrom(said.accounts, no),
+      accounts: _accountsFrom(said.accounts, no, joined),
+      joined: joined,
       targets: targets,
       texts: _textsWith(targets, texts, no),
-      // What an account holds was true on the day it was counted.
-      realBalances: saved?.sha256 == file.sha256 ? null : const {},
+      realBalances: isOld ? const {} : null,
+      owedInAll: isOld ? const {} : null,
       habitsSince: no.contains(_habits) || said.habitsSince != null
           ? null
           : () => proposeHabits(reading),
     );
     final rows = {for (final one in reading.payments) one.row.id};
-    final there = {for (final one in file.ledger.repeats) one.id};
     return _with(
       firm.copyWith(
         gifts: said.gifts.intersection(rows),
-        repeats: said.repeats.intersection(there),
-        events: [
-          for (final one in events)
-            if (_saidOf(one, said.events) case final before?)
-              (
-                name: before.name,
-                kind: before.kind,
-                first: one.first,
-                last: one.last,
-                rowIds: {...one.rowIds},
-              )
-            else if (one.isSure && _events(one).intersection(no).isEmpty)
-              _chosen(one),
-        ],
+        events: _eventsFrom(said.events, no),
       ),
       refused: no,
       texts: texts,
       joined: saved?.joined,
     )._ticking();
+  }
+
+  /// The events that were [said], with the rows that they have now, and those
+  /// that are sure.
+  List<EventChoice> _eventsFrom(List<EventChoice> said, Set<String> refused) {
+    final made = <List<EventProposal>>[];
+    final by = <EventChoice, List<EventProposal>>{};
+    final chosen = <EventChoice?>[];
+    for (final one in _proposedEvents) {
+      final before = _saidOf(one, said);
+      if (before == null) {
+        if (!one.isSure || _events(one).intersection(refused).isNotEmpty) {
+          continue;
+        }
+      } else if (by[before] case final held?) {
+        held.add(one);
+        continue;
+      }
+      final own = [one];
+      if (before != null) by[before] = own;
+      made.add(own);
+      chosen.add(before);
+    }
+    return [
+      for (final (at, some) in made.indexed)
+        _chosen(some, name: chosen[at]?.name, kind: chosen[at]?.kind),
+    ];
   }
 
   /// Where each text goes that does not go with its category: what was [said]
@@ -242,15 +316,26 @@ final class MovingDraft {
       },
       repeats: {
         for (final one in repeats)
-          if (one.fault == null &&
-              (one.isHere
-                  ? _refused.contains(_twice(one.repeat.id))
-                  : choices.repeats.contains(one.repeat.id) ||
-                        !_refused.contains(_repeat(one.repeat.id))))
-            one.repeat.id,
+          if (one.fault == null && _isWanted(one)) one.repeat.id,
       },
     ),
   );
+
+  /// A clean start ticks nothing that comes back. Else one is ticked, but for
+  /// the one that is here already, or whose category is removed.
+  bool _isWanted(RepeatProposal one) {
+    final id = one.repeat.id;
+    if (isClean) return _refused.contains(_clean(id));
+    return _isProposed(one)
+        ? !_refused.contains(_repeat(id))
+        : _refused.contains(_twice(id));
+  }
+
+  bool _isProposed(RepeatProposal one) =>
+      !one.isHere && _mover.ofRepeat(one.repeat, choices) is! ToStart;
+
+  /// Whether each account starts from what it holds today, with no row.
+  bool get isClean => choices.door == .clean;
 
   /// Whether the texts that were proposed for the old category [use] still are
   /// when it goes to [target]: what was bought for somebody is bought for them
@@ -262,26 +347,43 @@ final class MovingDraft {
         _ => false,
       };
 
-  /// Each account goes to one that is here under the same name.
+  /// Each account goes to the one here that it was before, or that has its
+  /// name.
   Map<String, String> _accountsFrom(
     Map<String, String> said,
     Set<String> refused,
+    Map<String, String> joined,
   ) {
     final free = {
       for (final one in ground.accounts)
         if (!one.isArchived) one.id!: one,
     };
     final found = <String, String>{};
-    for (final one in file.ledger.accounts) {
-      final here = free[said[one.id]];
-      if (here == null || here.currency.code != one.currencyCode) continue;
-      found[one.id] = here.id!;
-      free.remove(here.id);
-    }
-    for (final one in file.ledger.accounts) {
-      if (found.containsKey(one.id) || refused.contains(_account(one.id))) {
-        continue;
+    final roots = [
+      for (final one in file.ledger.accounts)
+        if (!joined.containsKey(one.id)) one,
+    ];
+    void find(Iterable<String?> Function(FormerAccount) ids) {
+      for (final one in roots) {
+        if (found.containsKey(one.id)) continue;
+        final here = ids(one).map((id) => free[id]).nonNulls.firstOrNull;
+        if (here == null || here.currency.code != one.currencyCode) continue;
+        found[one.id] = here.id!;
+        free.remove(here.id);
       }
+    }
+
+    find((one) => [said[one.id]]);
+    roots.removeWhere((one) => refused.contains(_account(one.id)));
+    find(
+      (one) => [
+        ground.known[one.id],
+        for (final MapEntry(:key, :value) in joined.entries)
+          if (value == one.id) ground.known[key],
+      ],
+    );
+    for (final one in roots) {
+      if (found.containsKey(one.id)) continue;
       final same = [
         for (final here in free.values)
           if (here.currency.code == one.currencyCode &&
@@ -300,20 +402,25 @@ final class MovingDraft {
   static EventChoice? _saidOf(EventProposal one, List<EventChoice> said) =>
       said.where((each) => one.rowIds.any(each.rowIds.contains)).firstOrNull;
 
-  static EventChoice _chosen(EventProposal one) => (
-    name: one.name,
-    kind: one.kind,
-    first: one.first,
-    last: one.last,
-    rowIds: {...one.rowIds},
+  static EventChoice _chosen(
+    List<EventProposal> some, {
+    String? name,
+    EventKind? kind,
+  }) => (
+    name: name ?? some.first.name,
+    kind: kind ?? some.first.kind,
+    first: some.map((one) => one.first).reduce((a, b) => a < b ? a : b),
+    last: some.map((one) => one.last).reduce((a, b) => a > b ? a : b),
+    rowIds: {for (final one in some) ...one.rowIds},
   );
 
   static const _habits = 'habits';
   static String _gift(String id) => 'gift:$id';
   static String _repeat(String id) => 'repeat:$id';
 
-  /// The user wants it although one like it is here.
+  /// The user wants it although it is not ticked by itself.
   static String _twice(String id) => 'twice:$id';
+  static String _clean(String id) => 'clean:$id';
   static String _account(String id) => 'account:$id';
   static String _textOf(FormerTextKey one) =>
       'text:${jsonEncode([one.use.categoryId, one.use.isIncome, one.text])}';
@@ -329,6 +436,11 @@ final class MovingDraft {
   /// What is kept of it in the settings, to be found again with the file.
   String toAnswers() => jsonEncode({
     'sha256': file.sha256,
+    'day': '$today',
+    'read_at': {
+      for (final MapEntry(:key, :value) in _readAt.entries)
+        key: value.millisecondsSinceEpoch,
+    },
     'choices': choices.copyWith(texts: _texts).toJson(),
     'refused': [..._refused],
     'joined': {
@@ -343,12 +455,20 @@ final class MovingDraft {
 
   List<FormerAccountUse> _accounts() {
     final counts = <String, int>{};
-    void count(FormerRow row) =>
-        counts[row.accountId] = (counts[row.accountId] ?? 0) + 1;
+    void count(FormerRow row) {
+      final root = _mover.rootOf(row.accountId, choices);
+      counts[root] = (counts[root] ?? 0) + 1;
+    }
+
     for (final one in reading.payments) {
       if (!one.isGap) count(one.row);
     }
     for (final one in reading.moves) {
+      // Between two that are one, nothing moves.
+      if (_mover.rootOf(one.out.accountId, choices) ==
+          _mover.rootOf(one.into.accountId, choices)) {
+        continue;
+      }
       count(one.out);
       count(one.into);
     }
@@ -359,31 +479,97 @@ final class MovingDraft {
         if (balances[one.id] case final balance?)
           (
             account: one,
+            name: _nameOf(one),
+            type: choices.accountTypes[one.id] ?? one.kind.type,
             balance: balance,
             count: counts[one.id] ?? 0,
             here: here[choices.accounts[one.id]],
+            names: switch (_membersOf(one.id)) {
+              final some when some.length > 1 => [
+                for (final each in some) each.name,
+              ],
+              _ => const [],
+            },
           ),
     ];
   }
 
-  /// The accounts here that [old] could be: of its currency, and not taken.
-  List<Account> accountsFor(FormerAccount old) => [
-    for (final one in ground.accounts)
-      if (!one.isArchived &&
-          one.currency.code == old.currencyCode &&
-          (choices.accounts[old.id] == one.id ||
-              !choices.accounts.containsValue(one.id)))
-        one,
+  String _nameOf(FormerAccount one) =>
+      choices.accountNames[one.id] ?? one.name.trim();
+
+  /// The old accounts that are one with [root], itself first.
+  List<FormerAccount> _membersOf(String root) => [
+    for (final isRoot in const [true, false])
+      for (final one in file.ledger.accounts)
+        if (reading.currencies.containsKey(one.id) &&
+            (one.id == root) == isRoot &&
+            _mover.rootOf(one.id, choices) == root)
+          one,
   ];
 
-  late final List<CategoryUse> categories = [
-    for (final one in proposals)
-      (
-        proposal: one,
-        target: _mover.ofUse(one.use, choices),
-        isToLookAt: one.isToLookAt && !choices.targets.containsKey(one.use),
-      ),
-  ];
+  /// Those that are not brought in: the ones that hold something first.
+  late final List<FormerAccountLeft> leftAccounts = _leftAccounts();
+
+  List<FormerAccountLeft> _leftAccounts() {
+    final balances = reading.balances;
+    final found = <FormerAccountLeft>[
+      for (final one in file.ledger.accounts)
+        if (reading.currencies[one.id] case final currency?
+            when _mover.rootOf(one.id, choices) == one.id &&
+                _mover.accountOf(one.id, choices) == null)
+          (
+            account: one,
+            name: _nameOf(one),
+            balance: .sum([
+              for (final each in _membersOf(one.id)) balances[each.id]!,
+            ], currency),
+            isClosed: !choices.left.contains(one.id),
+          ),
+    ];
+    return [
+      for (final isEmpty in const [false, true])
+        for (final one in found)
+          if (one.balance.isZero == isEmpty) one,
+    ];
+  }
+
+  bool _isIn(String? account) => _mover.accountOf(account, choices) != null;
+
+  /// The accounts here that [old] could be: of its currency, and not taken by
+  /// one that is brought in.
+  List<Account> accountsFor(FormerAccount old) {
+    final taken = {
+      for (final MapEntry(:key, :value) in choices.accounts.entries)
+        if (key != old.id && _isIn(key)) value,
+    };
+    return [
+      for (final one in ground.accounts)
+        if (!one.isArchived &&
+            one.currency.code == old.currencyCode &&
+            !taken.contains(one.id))
+          one,
+    ];
+  }
+
+  /// Those of which a row is brought in. What is removed is among them, with
+  /// its [ToStart].
+  late final List<CategoryUse> categories = _categories();
+
+  List<CategoryUse> _categories() {
+    final used = {
+      for (final one in reading.payments)
+        if (!one.isCorrection && _isIn(one.row.accountId)) _mover.useOf(one),
+    };
+    return [
+      for (final one in proposals)
+        if (used.contains(one.use))
+          (
+            proposal: one,
+            target: _mover.ofUse(one.use, choices),
+            isToLookAt: one.isToLookAt && !choices.targets.containsKey(one.use),
+          ),
+    ];
+  }
 
   List<FormerText> textsOf(FormerUse use) => _mover.textsOf(use, choices);
 
@@ -400,7 +586,44 @@ final class MovingDraft {
   /// Those with whom most is open first. One who only gave is in no loan.
   late final List<MovedPerson> people = [
     for (final one in _everybody)
-      if (one.count > 0) one,
+      if (one.count > 0 && !_isLeft(one.name)) one,
+  ];
+
+  /// Those that the user removed.
+  late final List<MovedPerson> leftPeople = [
+    for (final one in _everybody)
+      if (_isLeft(one.name)) one,
+  ];
+
+  bool _isLeft(String? name) =>
+      name != null && choices.leftPeople.contains(formerKey(name));
+
+  /// What is open here with somebody called [name], by currency: above zero,
+  /// they owe the user.
+  Map<String, Money> openWith(String name) => {
+    for (final one in ground.loans)
+      if (formerKey(one.name) == formerKey(name) && !one.trail.now.isZero)
+        one.currency.code: one.trail.now,
+  };
+
+  /// What the file says is between the user and [name], by currency, whatever
+  /// the user said of it since.
+  Map<String, Money> owedInFile(String name) =>
+      _mover
+          .plan(choices.copyWith(owedInAll: const {}), today: today)
+          .owed[name] ??
+      const {};
+
+  /// Those of a clean start with whom something is open here too: what is owed
+  /// in all is the user's to say.
+  late final List<MovedPerson> unsaid = [
+    if (isClean)
+      for (final one in people)
+        if (one.isOwed &&
+            openWith(one.name).keys.any(
+              (code) => choices.owedInAll[formerKey(one.name)]?[code] == null,
+            ))
+          one,
   ];
 
   /// Those of the gifts too.
@@ -409,7 +632,9 @@ final class MovingDraft {
   bool _isGift(FormerPayment one) => choices.gifts.contains(one.row.id);
 
   /// How many of the [loans] stay loans.
-  late final int lent = loans.where((one) => !_isGift(one)).length;
+  late final int lent = loans
+      .where((one) => !_isGift(one) && !_isLeft(personOf(one)))
+      .length;
 
   List<MovedPerson> _named() {
     final held = <String, List<FormerPayment>>{};
@@ -481,6 +706,8 @@ final class MovingDraft {
   late final List<(String, String)> alike = [
     for (final (one, other) in _people.alike)
       if (!_refused.contains(_alike(one, other)) &&
+          !_isLeft(_nameNow(one)) &&
+          !_isLeft(_nameNow(other)) &&
           formerKey(_nameNow(one)) != formerKey(_nameNow(other)))
         (one, other),
   ];
@@ -513,36 +740,87 @@ final class MovingDraft {
     };
     return [
       for (final one in loans)
-        if (proposed[one.row.id] case final gift?)
+        if (_isLeft(personOf(one)) || !_isIn(one.row.accountId))
+          ...const <GiftProposal>[]
+        else if (proposed[one.row.id] case final gift?)
           gift
         else if (_isGift(one))
           (payment: one, isSure: false),
     ];
   }
 
-  late final List<EventProposal> events = proposeEvents(file.ledger, reading);
-
-  EventChoice? eventOf(EventProposal one) => _saidOf(one, choices.events);
-
-  late final List<DoubleProposal> doubles = proposeDoubles(
+  late final List<EventProposal> _proposedEvents = proposeEvents(
     file.ledger,
     reading,
-    someone: (one) => switch (_mover.ofUse(_mover.useOf(one), choices)) {
-      ToSomeone(:final name) => name,
-      _ => null,
-    },
   );
 
-  late final List<RepeatProposal> repeats = proposeRepeats(
-    file.ledger,
-    reading,
-    isLoan: (one) => _mover.ofRepeat(one, choices) is ToLoans,
-    isHere: (one, amount) => ground.series.any(
-      (here) =>
-          here.terms.accountId == choices.accounts[one.accountId] &&
-          here.terms.price == amount,
-    ),
-  );
+  /// One line for each event to make, and for each that is only proposed.
+  late final List<EventUse> events = _eventUses();
+
+  List<EventUse> _eventUses() {
+    final found = <EventUse>[];
+    final said = <EventChoice>{};
+    for (final one in _proposedEvents) {
+      final choice = _saidOf(one, choices.events);
+      if (choice != null && !said.add(choice)) continue;
+      final (:name, :kind, :first, :last, :rowIds) = choice ?? _chosen([one]);
+      found.add((
+        of: choice == null
+            ? [one]
+            : [
+                for (final each in _proposedEvents)
+                  if (each.rowIds.any(choice.rowIds.contains)) each,
+              ],
+        name: name,
+        kind: kind,
+        first: first,
+        last: last,
+        rowIds: rowIds,
+        isOn: choice != null,
+      ));
+    }
+    return found;
+  }
+
+  late final List<DoubleProposal> doubles = [
+    for (final one in proposeDoubles(
+      file.ledger,
+      reading,
+      someone: (one) => switch (_mover.ofUse(_mover.useOf(one), choices)) {
+        ToSomeone(:final name) => name,
+        _ => null,
+      },
+    ))
+      if (_isWritten(one.payment)) one,
+  ];
+
+  /// Whether the whole history would write it.
+  bool _isWritten(FormerPayment one) =>
+      _isIn(one.row.accountId) &&
+      switch (_mover.targetOf(one, choices)) {
+        ToStart() => false,
+        ToLoans() => !_isLeft(personOf(one)),
+        _ => true,
+      };
+
+  late final List<RepeatProposal> repeats = [
+    for (final one in proposeRepeats(
+      file.ledger,
+      reading,
+      isLoan: (one) => _mover.ofRepeat(one, choices) is ToLoans,
+      isHere: (one, amount) => ground.series.any(
+        (here) =>
+            here.terms.accountId ==
+                choices.accounts[_mover.accountOf(one.accountId, choices)] &&
+            here.terms.price == amount,
+      ),
+    ))
+      if (one.fault == .badAccount || _mover.canRepeat(one.repeat, choices))
+        one,
+  ];
+
+  String repeatName(FormerRepeat one) =>
+      choices.repeatNames[one.id] ?? one.text.trim();
 
   late final MovingPlan plan = _mover.plan(
     choices,
@@ -553,6 +831,7 @@ final class MovingDraft {
   MovingFile toWrite() => (
     name: file.name,
     sha256: file.sha256,
+    readAt: _readAt[file.sha256]!,
     former: file.ledger,
     reading: reading,
     plan: plan,
@@ -561,22 +840,119 @@ final class MovingDraft {
 
   // What the user says.
 
+  /// The way in. What was said of the other one is kept.
+  MovingDraft withDoor(MovingDoor door) =>
+      _with(choices.copyWith(door: door))._ticking();
+
   /// The account [old] is [here], or is made when that is null.
   MovingDraft withAccount(String old, String? here) => _with(
     choices.copyWith(
       accounts: {
         for (final MapEntry(:key, :value) in choices.accounts.entries)
-          if (key != old) key: value,
+          // One that is not brought in had it.
+          if (key != old && value != here) key: value,
         old: ?here,
       },
     ),
     refused: _refusing({_account(old)}, isOn: here != null),
   )._ticking();
 
+  MovingDraft withAccountName(String old, String name) => _with(
+    choices.copyWith(accountNames: {...choices.accountNames, old: name}),
+  );
+
+  MovingDraft withAccountType(String old, AccountType type) => _with(
+    choices.copyWith(accountTypes: {...choices.accountTypes, old: type}),
+  );
+
+  /// The accounts [olds] are one, called [name] when it is made. They are all
+  /// of one currency.
+  MovingDraft withAccountsJoined(Iterable<String> olds, {String? name}) {
+    final some = olds.toSet();
+    final root =
+        some.where(choices.accounts.containsKey).firstOrNull ?? some.first;
+    final others = some.difference({root});
+    return _with(
+      choices.copyWith(
+        joined: {
+          for (final MapEntry(:key, :value) in choices.joined.entries)
+            if (key != root) key: others.contains(value) ? root : value,
+          for (final one in others) one: root,
+        },
+        accounts: _without(choices.accounts, others),
+        accountNames: {..._without(choices.accountNames, others), root: ?name},
+        accountTypes: _without(choices.accountTypes, others),
+        // What one held is not what all of them hold.
+        realBalances: _without(choices.realBalances, some),
+        left: choices.left.difference(some),
+        taken: choices.taken.difference(others),
+      ),
+    )._ticking();
+  }
+
+  /// Those that are one with [root] are several again, each as in the file.
+  MovingDraft withAccountsSeparated(String root) {
+    final joined = {
+      for (final MapEntry(:key, :value) in choices.joined.entries)
+        if (value != root) key: value,
+    };
+    return _with(
+      choices.copyWith(
+        joined: joined,
+        accounts: _accountsFrom(choices.accounts, _refused, joined),
+        accountNames: _without(choices.accountNames, {root}),
+        realBalances: _without(choices.realBalances, {root}),
+      ),
+    )._ticking();
+  }
+
+  /// Whether [olds] stay out. One that is closed there is taken in all the same
+  /// when the user says so.
+  MovingDraft withAccountsLeft(Iterable<String> olds, {required bool isLeft}) =>
+      _with(
+        choices.copyWith(
+          left: _turned(choices.left, olds, isOn: isLeft),
+          taken: _turned(choices.taken, [
+            for (final one in olds)
+              if (isLeft || _mover.isClosed(one, choices)) one,
+          ], isOn: !isLeft),
+        ),
+      )._freed(olds)._ticking();
+
+  /// One that comes back does not take the account here that another one got
+  /// while it was out.
+  MovingDraft _freed(Iterable<String> olds) => _with(
+    choices.copyWith(
+      accounts: {
+        for (final MapEntry(:key, :value) in choices.accounts.entries)
+          if (!olds.contains(key) ||
+              !choices.accounts.entries.any(
+                (one) => one.key != key && one.value == value,
+              ))
+            key: value,
+      },
+    ),
+  );
+
+  static Map<String, V> _without<V>(Map<String, V> held, Set<String> keys) => {
+    for (final MapEntry(:key, :value) in held.entries)
+      if (!keys.contains(key)) key: value,
+  };
+
   /// What the user says of a whole old category goes before what was only
   /// proposed for a text of it, not before what they said of one.
-  MovingDraft withTarget(FormerUse use, MovingTarget target) {
-    final targets = {...choices.targets, use: target};
+  MovingDraft withTarget(FormerUse use, MovingTarget target) =>
+      withTargets([use], target);
+
+  /// The old categories [uses] become one, or are removed with [ToStart]. With
+  /// null, each is as it was proposed.
+  MovingDraft withTargets(Iterable<FormerUse> uses, MovingTarget? target) {
+    final targets = {
+      for (final MapEntry(:key, :value) in choices.targets.entries)
+        if (!uses.contains(key)) key: value,
+      if (target != null)
+        for (final use in uses) use: target,
+    };
     return _with(
       choices.copyWith(
         targets: targets,
@@ -611,6 +987,36 @@ final class MovingDraft {
       texts: texts,
     )._ticking();
   }
+
+  /// What is between the user and [person] today in all, here included. With
+  /// null, it is what the file says.
+  MovingDraft withOwedInAll(String person, String currencyCode, Money? sum) {
+    final key = formerKey(person);
+    final said = choices.owedInAll[key] ?? const <String, int>{};
+    return _with(
+      choices.copyWith(
+        owedInAll: {
+          ..._without(choices.owedInAll, {key}),
+          key: {
+            ..._without(said, {currencyCode}),
+            currencyCode: ?sum?.minor,
+          },
+        },
+      ),
+    );
+  }
+
+  /// Whether nothing of those called [names] is brought in.
+  MovingDraft withPeopleLeft(Iterable<String> names, {required bool isLeft}) =>
+      _with(
+        choices.copyWith(
+          leftPeople: _turned(
+            choices.leftPeople,
+            names.map(formerKey),
+            isOn: isLeft,
+          ),
+        ),
+      )._ticking();
 
   MovingDraft withOwed(String person, {required bool isOwed}) {
     final key = formerKey(person);
@@ -682,6 +1088,9 @@ final class MovingDraft {
             if (one != was) one,
           if (person.isOwed) formerKey(name),
         },
+        // Who is given the name of somebody who was removed is not.
+        leftPeople: choices.leftPeople.difference({was, formerKey(name)}),
+        owedInAll: _without(choices.owedInAll, {was, formerKey(name)}),
       ),
       joined: other == null || formerKey(name) == was
           ? null
@@ -728,6 +1137,7 @@ final class MovingDraft {
             if (one != own) one,
           if (person.isOwed) ...keys.difference(_joined.settled),
         },
+        owedInAll: _without(choices.owedInAll, {own}),
       ),
       joined: (
         rows: {
@@ -740,7 +1150,11 @@ final class MovingDraft {
   }
 
   MovingDraft withRowPerson(String rowId, String name) => _with(
-    choices.copyWith(rowPeople: {...choices.rowPeople, rowId: name}),
+    choices.copyWith(
+      rowPeople: {...choices.rowPeople, rowId: name},
+      leftPeople: choices.leftPeople.difference({formerKey(name)}),
+      owedInAll: _without(choices.owedInAll, {formerKey(name)}),
+    ),
     joined: (
       rows: {
         for (final MapEntry(:key, :value) in _joined.rows.entries)
@@ -755,27 +1169,47 @@ final class MovingDraft {
     refused: _refusing({_gift(rowId)}, isOn: isOn),
   );
 
-  /// With a [name] when it is not the one of the file.
-  MovingDraft withEvent(
-    EventProposal one, {
-    required bool isOn,
-    String? name,
-  }) => _with(
+  MovingDraft withEvent(EventUse one, {required bool isOn}) => _withEvents(
+    [one],
+    [if (isOn) _chosen(one.of, name: one.name, kind: one.kind)],
+  );
+
+  /// It is made when it was not yet.
+  MovingDraft withEventName(EventUse one, String name) =>
+      _withEvents([one], [_chosen(one.of, name: name, kind: one.kind)]);
+
+  /// They are one event, called [name].
+  MovingDraft withEventsJoined(List<EventUse> some, String name) =>
+      _withEvents(some, [
+        _chosen(
+          [for (final one in some) ...one.of],
+          name: name,
+          kind: some.first.kind,
+        ),
+      ]);
+
+  /// Each is as the file has it again.
+  MovingDraft withEventSeparated(EventUse one) => _withEvents(
+    [one],
+    [
+      for (final each in one.of) _chosen([each]),
+    ],
+  );
+
+  MovingDraft withEventsOff(List<EventUse> some) => _withEvents(some, const []);
+
+  MovingDraft _withEvents(List<EventUse> some, List<EventChoice> made) => _with(
     choices.copyWith(
       events: [
         for (final each in choices.events)
-          if (!one.rowIds.any(each.rowIds.contains)) each,
-        if (isOn)
-          (
-            name: name ?? eventOf(one)?.name ?? one.name,
-            kind: one.kind,
-            first: one.first,
-            last: one.last,
-            rowIds: {...one.rowIds},
-          ),
+          if (!some.any((one) => one.rowIds.any(each.rowIds.contains))) each,
+        ...made,
       ],
     ),
-    refused: _refusing(_events(one), isOn: isOn),
+    refused: _refusing({
+      for (final one in some)
+        for (final each in one.of) ..._events(each),
+    }, isOn: made.isNotEmpty),
   );
 
   MovingDraft withTakenOut(Iterable<String> rowIds, {required bool isOn}) =>
@@ -786,23 +1220,31 @@ final class MovingDraft {
       )._ticking();
 
   MovingDraft withRepeat(String id, {required bool isOn}) => _with(
-    choices.copyWith(repeats: _turned(choices.repeats, {id}, isOn: isOn)),
-    refused: isOn
-        ? {
-            ..._refused.difference({_repeat(id)}),
-            if (repeats.any((one) => one.repeat.id == id && one.isHere))
-              _twice(id),
-          }
-        : {
-            ..._refused.difference({_twice(id)}),
-            _repeat(id),
-          },
-  );
+    choices,
+    refused: switch (repeats.where((one) => one.repeat.id == id).firstOrNull) {
+      _ when isClean => _turned(_refused, {_clean(id)}, isOn: isOn),
+      final one? when isOn => {
+        ..._refused.difference({_repeat(id)}),
+        if (!_isProposed(one)) _twice(id),
+      },
+      _ => {
+        ..._refused.difference({_twice(id)}),
+        _repeat(id),
+      },
+    },
+  )._ticked();
 
+  MovingDraft withRepeatName(String id, String name) =>
+      _with(choices.copyWith(repeatNames: {...choices.repeatNames, id: name}));
+
+  /// The first day from which the rows teach. With null, all of them do.
   MovingDraft withHabits(Day? since) => _with(
-    choices.copyWith(habitsSince: () => since),
+    choices.copyWith(habitsSince: () => since, learnsNothing: false),
     refused: _refusing({_habits}, isOn: since != null),
   );
+
+  MovingDraft withNothingLearned() =>
+      _with(choices.copyWith(learnsNothing: true));
 
   /// What the account [old] really holds. Null when it holds what its rows
   /// come to.
@@ -832,7 +1274,14 @@ const _Joined _nobodyJoined = (rows: {}, settled: {});
 
 /// What was kept of the last draft.
 final class _Answers {
-  const new(this.sha256, this.choices, this.refused, this.joined);
+  const new({
+    required this.sha256,
+    required this.day,
+    required this.readAt,
+    required this.choices,
+    required this.refused,
+    required this.joined,
+  });
 
   /// Null when nothing was kept, or when it cannot be read: the user says it
   /// again.
@@ -850,13 +1299,24 @@ final class _Answers {
         },
       }) {
         return _Answers(
-          sha256,
-          .of(choices),
-          {
+          sha256: sha256,
+          // Of the version before, which kept neither: null, and nothing.
+          day: switch (json['day']) {
+            final String day => day,
+            _ => null,
+          },
+          readAt: {
+            if (json['read_at'] case final Map<String, Object?> read)
+              for (final MapEntry(:key, :value) in read.entries)
+                if (value is int)
+                  key: DateTime.fromMillisecondsSinceEpoch(value, isUtc: true),
+          },
+          choices: .of(choices),
+          refused: {
             for (final one in refused)
               if (one is String) one,
           },
-          (
+          joined: (
             rows: {
               for (final MapEntry(:key, :value) in rows.entries)
                 if (value is String) key: value,
@@ -872,6 +1332,10 @@ final class _Answers {
   }
 
   final String sha256;
+
+  /// The day on which they were given.
+  final String? day;
+  final Map<String, DateTime> readAt;
   final MovingChoices choices;
   final Set<String> refused;
   final _Joined joined;

@@ -23,7 +23,7 @@ const _operations = 300;
 /// makes of two entries that may be one transfer, what becomes of a name, what
 /// is lent, what becomes of an event, what another app brought, and what the
 /// check of the month wrote.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8 + 2 + 6;
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8 + 4 + 6;
 
 /// The first meets the undo of the first of two imports on one entry, the
 /// second a table corrected after it was carried to another day, and the third
@@ -479,6 +479,8 @@ Future<Map<String, int>> replay(int seed) async {
     // what a history of another app found here, and gave back
     'moved in': 0,
     'here and there': 0,
+    'started clean': 0,
+    'later than a file': 0,
     // what the check of the month wrote, and took back
     'the same': 0,
     'the same, and undone': 0,
@@ -4604,14 +4606,28 @@ Future<Map<String, int>> replay(int seed) async {
       categories: const [FormerCategory(id: 'things', name: 'Bricoles')],
       rows: rows,
     );
+    final end = d(8 + h.nextInt(15));
+    rows.removeWhere((one) => Day.parse(one.day) > end);
     final reading = readFormer(ledger, today: today);
+    bool isIt(int of) => h.nextInt(of) == 0;
     final choices = MovingChoices(
+      door: isIt(2) ? .clean : .history,
       accounts: {for (var i = 0; i < 3; i++) former[i]: accounts[i]},
       habitsSince: d(1 + h.nextInt(9)),
+      learnsNothing: isIt(3),
+      joined: {if (isIt(3)) 'new': 'one'},
+      left: {if (isIt(4)) 'two'},
+      targets: {
+        for (final isIncome in [true, false])
+          if (isIt(4))
+            (categoryId: 'things', isIncome: isIncome): const ToStart(),
+      },
+      realBalances: {if (isIt(4)) 'one': h.nextInt(90000) - 30000},
     );
     final file = (
       name: 'former',
       sha256: 'former',
+      readAt: changeAt(h.nextInt(minute)).at,
       former: ledger,
       reading: reading,
       choices: choices,
@@ -4622,8 +4638,12 @@ Future<Map<String, int>> replay(int seed) async {
         gifts: (given: const ToNothing(), received: const ToNothing()),
       ).plan(choices, today: today),
     );
-    final here = await store.moving.preview(file);
+    final here = await store.moving.preview(file, today: today);
+    final had = {for (final one in await store.entries.readWhole()) one.id};
     met['moved in'] = met['moved in']! + 1;
+    met['started clean'] =
+        met['started clean']! + (choices.door == .clean ? 1 : 0);
+    met['later than a file'] = met['later than a file']! + here.staying.length;
     for (final one in here.entries) {
       if (one.found == .once) {
         met['here and there'] = met['here and there']! + 1;
@@ -4636,6 +4656,17 @@ Future<Map<String, int>> replay(int seed) async {
       words: MovingWords(language: 'fr', somebody: 'x', countryOf: (_) => 'FR'),
     );
     expect(await store.health.check(), isEmpty, reason: 'in, seed $seed');
+    final stays = choices.door == .clean
+        ? had
+        : {for (final one in here.staying) one.id};
+    expect(
+      {
+        for (final one in await store.entries.readWhole())
+          if (had.contains(one.id)) one.id,
+      },
+      stays,
+      reason: 'in, seed $seed',
+    );
     await store.moving.undo(batch, changeAt(minute++));
     await expectAs(db, before, reason: 'seed $seed\n${log.join('\n')}');
   }

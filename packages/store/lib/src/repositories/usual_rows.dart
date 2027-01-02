@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart' hide Series;
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
@@ -132,13 +133,15 @@ extension UsualRead on StoreDatabase {
       settling: {...all.settling},
       leftOut: {
         ...all.settling,
+        // What was bought today was bought, whatever it says.
+        ...await outOfHabits(first, today.addDays(-1)),
         ...(await _elsewhere(
           household,
           first,
           apart,
         )).difference({...paid.keys}),
       },
-      since: await firstDay(),
+      since: await firstDay(isOfHabit: true),
       weekStart: await _weekStart(household),
       isWithoutOccasional: await SettingRepository(this)
           .leavesOccasionalOutOfUsual(),

@@ -10,63 +10,99 @@ import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What an account really holds, where the file says something else.
-class MovingBalanceForm extends ConsumerStatefulWidget {
-  const new(this.use, {super.key});
+/// What an account really holds, where the file says something else: [now] is
+/// what it would hold.
+Future<void> openRealBalance(
+  BuildContext context,
+  FormerAccountUse use, {
+  Money? now,
+}) => openPage(
+  context,
+  MovingSumForm(
+    title: use.name,
+    label: context.texts.movingReal,
+    minus: context.texts.statementNegative,
+    start: now ?? use.balance,
+    isSaid: (draft) => draft.choices.realBalances.containsKey(use.account.id),
+    keep: (draft, real) => draft.withRealBalance(use.account.id, real),
+  ),
+  isForm: true,
+);
 
-  final FormerAccountUse use;
+/// A sum that the user says, where the file says another one.
+class MovingSumForm extends ConsumerStatefulWidget {
+  const new({
+    required this.title,
+    required this.label,
+    required this.minus,
+    required this.start,
+    required this.keep,
+    this.isSaid,
+    this.help,
+    super.key,
+  });
+
+  final String title;
+  final String label;
+
+  /// What the switch says that puts it below zero.
+  final String minus;
+  final Money start;
+
+  /// What is said of the sum. It may hold amounts.
+  final String Function(BuildContext context)? help;
+
+  /// Whether the user said it, and can go back to the file. Null when they
+  /// cannot.
+  final bool Function(MovingDraft draft)? isSaid;
+
+  /// With null it is what the file says.
+  final MovingDraft Function(MovingDraft draft, Money? sum) keep;
 
   @override
-  ConsumerState<MovingBalanceForm> createState() => _MovingBalanceFormState();
+  ConsumerState<MovingSumForm> createState() => _MovingSumFormState();
 }
 
-class _MovingBalanceFormState extends ConsumerState<MovingBalanceForm>
-    with SavingForm {
+class _MovingSumFormState extends ConsumerState<MovingSumForm> with SavingForm {
   /// What is there goes with the first digit.
-  late var _typed = TypedAmount.guess(widget.use.balance);
-  late bool _isNegative = widget.use.balance.isNegative;
+  late var _typed = TypedAmount.guess(widget.start.abs());
+  late bool _isNegative = widget.start.isNegative;
 
-  Money? get _real {
+  Money? get _sum {
     if (_typed.isEmpty) return null;
-    final typed = _typed.money(widget.use.balance.currency);
+    final typed = _typed.money(widget.start.currency);
     return _isNegative ? -typed : typed;
   }
 
   Future<void> _type() async {
     final typed = await askAmount(
       context,
-      title: context.texts.movingReal,
-      currency: widget.use.balance.currency,
+      title: widget.label,
+      currency: widget.start.currency,
       start: _typed,
     );
     if (typed != null && mounted) touch(() => _typed = typed);
   }
 
-  /// With null it holds what its rows come to.
-  Future<void> _keep(Money? real) => saveAndClose(() async {
+  Future<void> _keep(Money? sum) => saveAndClose(() async {
     final draft = ref.read(movingDeskProvider);
     if (draft == null) return;
-    await ref
-        .read(movingDeskProvider.notifier)
-        .change(draft.withRealBalance(widget.use.account.id, real));
+    await ref.read(movingDeskProvider.notifier).change(widget.keep(draft, sum));
   });
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final real = _real;
-    final isSaid =
-        ref
-            .watch(movingDeskProvider)
-            ?.choices
-            .realBalances
-            .containsKey(widget.use.account.id) ??
-        false;
+    final sum = _sum;
+    final isSaid = switch (ref.watch(movingDeskProvider)) {
+      final draft? => widget.isSaid?.call(draft) ?? false,
+      null => false,
+    };
     return guarded(
       Scaffold(
         appBar: AppBar(
           leading: const CloseButton(),
-          title: PageTitle(widget.use.account.name.trim()),
+          title: PageTitle(widget.title),
           actions: const [AmountsEye(), SizedBox(width: 8)],
         ),
         body: SafeArea(
@@ -75,19 +111,20 @@ class _MovingBalanceFormState extends ConsumerState<MovingBalanceForm>
               Expanded(
                 child: ListView(
                   children: [
+                    if (widget.help case final help?) MovingNote(help(context)),
                     ListTile(
-                      title: Text(texts.movingReal),
+                      title: Text(widget.label),
                       subtitle: Text(
-                        real == null
+                        sum == null
                             ? texts.toFillIn
-                            : context.money(real, isTyped: !_typed.isKept),
+                            : context.money(sum, isTyped: !_typed.isKept),
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _type,
                     ),
-                    if (real != null && !real.isZero)
+                    if (sum != null && !sum.isZero)
                       SwitchListTile(
-                        title: Text(texts.statementNegative),
+                        title: Text(widget.minus),
                         value: _isNegative,
                         onChanged: (value) => touch(() => _isNegative = value),
                       ),
@@ -100,8 +137,8 @@ class _MovingBalanceFormState extends ConsumerState<MovingBalanceForm>
                 ),
               ),
               SaveBar(
-                label: real == null ? texts.movingReal : null,
-                onSave: real == null || isSaving ? null : () => _keep(real),
+                label: sum == null ? widget.label : null,
+                onSave: sum == null || isSaving ? null : () => _keep(sum),
               ),
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/rate_repository.dart';
@@ -286,7 +287,8 @@ final class EventRepository {
               'SELECT t.id, t.date, t.payee_id, t.is_history, '
               'ifnull(t.original_currency, t.currency) AS currency '
               'FROM "transaction" t WHERE t.household_id = ? '
-              'AND t.date BETWEEN ? AND ? AND $_isExpense',
+              'AND t.date BETWEEN ? AND ? AND $_isExpense '
+              'AND ${isOfHabits('t')}',
               variables: [
                 Variable(household),
                 Variable('${today.addDays(-_daysLookedAt)}'),

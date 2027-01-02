@@ -2,7 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:test/test.dart';
 
 /// The vectors of `ENG-043`. What else the rules say is in `moving_test.dart`,
-/// and the last one in `moving_repository_test.dart` of the store.
+/// and those that need a ledger in `moving_repository_test.dart` of the store.
 final Currency _eur = Currency.of('EUR');
 final _today = Day(2027, 1, 10);
 
@@ -53,6 +53,7 @@ final class _File {
           FormerCategory(id: 'nora', name: 'Nora'),
           FormerCategory(id: 'loan', name: 'Loan'),
           FormerCategory(id: 'karim', name: 'Karim', parentId: 'loan'),
+          FormerCategory(id: 'bets', name: 'Bets'),
         ],
         rows: rows,
         repeats: repeats,
@@ -247,5 +248,84 @@ void main() {
         .plan(const .new(realBalances: {'cash': 900}));
     expect(plan.corrections, {'cash': _euros(-100)});
     expect(plan.balances['cash'], _euros(900));
+  });
+
+  test('eng_043_v_13', () {
+    final file = _File([
+      _row('1', .income, '2000'),
+      _row('2', .expense, '52.70', category: 'food'),
+      _row('3', .movedOut, '200', pair: 'p'),
+      _row('4', .movedIn, '200', on: 'cash', pair: 'p'),
+    ]);
+    final plan = file.plan(const .new(door: .clean, left: {'n1', 'n2'}));
+    final held = {'bank': _euros(174730), 'cash': _euros(20000)};
+    expect(plan.openings, held);
+    expect(plan.balances, held);
+    expect(plan.payments, isEmpty);
+    expect(plan.moves, isEmpty);
+    expect(plan.corrections, isEmpty);
+    // What the file holds is known all the same.
+    expect(plan.leftPayments.length, 2);
+    expect(plan.leftMoves.length, 1);
+  });
+
+  test('eng_043_v_15', () {
+    final file = _File([
+      _row('1', .income, '1000'),
+      _row('2', .expense, '300', category: 'bets', text: 'Loto'),
+      _row('3', .income, '80', category: 'bets'),
+    ]);
+    final all = file.plan();
+    const out = MovingChoices(
+      targets: {
+        (categoryId: 'bets', isIncome: false): ToStart(),
+        (categoryId: 'bets', isIncome: true): ToStart(),
+      },
+    );
+    final plan = file.plan(out);
+    expect(plan.openings['bank'], _euros(-22000));
+    expect(plan.balances, all.balances);
+    expect([for (final one in plan.payments) one.payment.ref], ['1']);
+    expect(_spentBy(plan), _euros(0));
+    // One text of it alone.
+    final text = file.plan(
+      const .new(
+        texts: {
+          (use: (categoryId: 'bets', isIncome: false), text: 'LOTO'): ToStart(),
+        },
+      ),
+    );
+    expect(text.openings['bank'], _euros(-30000));
+    expect(text.payments.length, 2);
+  });
+
+  test('eng_043_v_16', () {
+    final file = _File([
+      _row('1', .movedOut, '200', pair: 'p'),
+      _row('2', .movedIn, '200', on: 'n1', pair: 'p'),
+      _row('3', .expense, '30', on: 'n1', category: 'food'),
+    ]);
+    final plan = file.plan(const .new(left: {'n1'}));
+    expect(plan.openings['bank'], _euros(-20000));
+    expect(plan.balances['bank'], _euros(-20000));
+    expect(plan.balances.keys, isNot(contains('n1')));
+    expect(plan.moves, isEmpty);
+    expect(plan.payments, isEmpty);
+    expect(file.plan(const .new(left: {'bank'})).openings['n1'], _euros(20000));
+  });
+
+  test('eng_043_v_17', () {
+    final plan = _File([
+      _row('1', .income, '40', on: 'n1'),
+      _row('2', .expense, '25', on: 'n2'),
+      _row('3', .movedOut, '30', on: 'n1', pair: 'p'),
+      _row('4', .movedIn, '30', on: 'n2', pair: 'p'),
+    ]).plan(const .new(joined: {'n2': 'n1'}));
+    expect(plan.accounts['n2'], 'n1');
+    expect(plan.balances['n1'], _euros(1500));
+    expect(plan.openings['n1'], _euros(0));
+    expect(plan.balances.keys, isNot(contains('n2')));
+    expect(plan.moves, isEmpty);
+    expect(plan.payments.length, 2);
   });
 }

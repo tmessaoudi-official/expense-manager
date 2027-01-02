@@ -763,7 +763,12 @@ later are at feature level: a title, a phase and a short description.
   10. An entry that was taken out can be brought back alone.
   11. The import is undone as a whole, and every row is what it was, but for what the user changed since in rows of their own.
   12. 20,000 rows come in within 60 seconds on the reference phone of `NFR-001`, with visible progress.
-- **Source:** DCN-023, DCN-043. Layout of the backup: [Source: a real one, read on 2026-12-31]. Layout of the export: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
+  13. First the user chooses between a clean start and the whole history, each with what it gives and what it costs. The choice can be changed until the yes, and nothing that was said is lost.
+  14. Accounts, categories and loans come first, then all the rest. In each list one can give another name, make several one, and remove several at once; what was removed stays listed, and comes back with one touch.
+  15. The check says what each account will hold, what goes into its starting sum, and who owes what, before the yes.
+  16. A clean start takes out nothing of this app, and asks for no backup. The whole history leaves in place what was written here after the file.
+  17. A clean start, a month of use, its undo, and then the whole history with the same file give what the file and that month say.
+- **Source:** DCN-023, DCN-043, DCN-045. Layout of the backup: [Source: a real one, read on 2026-12-31]. Layout of the export: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
   the publisher's help site refused automated reading on 2026-11-29]
 
 ### CAP-014 — Receive a shared file or image on iPhone

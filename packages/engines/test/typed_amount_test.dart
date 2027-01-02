@@ -127,4 +127,29 @@ void main() {
     expect(offered(usual: 'gone'), ['food', 'coffee', 'gifts']);
     expect(quickCategories(recent: [], among: {'food'}), isEmpty);
   });
+
+  test('what came from another app is not offered when it is not learned', () {
+    Payment bought(String category, int day, EntrySource source) => Payment(
+      accountId: 'a',
+      day: Day(2026, 3, day),
+      amount: Money(-1, eur),
+      payee: 'Café',
+      source: source,
+      splits: [Split(amount: Money(-1, eur), categoryId: category)],
+    );
+    List<String> offered(Day? since) => quickCategories(
+      recent: [
+        bought('coffee', 1, .migration),
+        bought('coffee', 2, .migration),
+        bought('food', 5, .migration),
+        bought('gifts', 1, .manual),
+      ],
+      among: {'coffee', 'food', 'gifts'},
+      payee: 'cafe',
+      since: since,
+    );
+    expect(offered(null), ['coffee', 'food', 'gifts']);
+    expect(offered(Day(2026, 3, 5)), ['food', 'gifts']);
+    expect(offered(Day(9999, 12, 31)), ['gifts']);
+  });
 }

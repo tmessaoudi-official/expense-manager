@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/limits_kept.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/habits.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
@@ -563,7 +564,7 @@ extension BudgetsRead on StoreDatabase {
     final categories = await _spendingCategories();
     // The year that runs, or the one in which a period that is over ended.
     final year = Period.year((period.last < today ? period.last : today).year);
-    final since = await firstDay();
+    final since = await firstDay(isOfHabit: true);
     final running = {
       for (final MapEntry(:key, value: limits) in all.entries)
         if (categories.containsKey(key.categoryId) &&
@@ -577,7 +578,7 @@ extension BudgetsRead on StoreDatabase {
       all: all,
       running: running,
       categories: categories,
-      entries: running.isEmpty || since == null
+      entries: running.isEmpty
           ? const <MonthEntry>[]
           : await entriesBetween(
               _reach(running, calendar, period, year, today),
@@ -850,11 +851,12 @@ extension BudgetsRead on StoreDatabase {
   Future<List<Cost>> _costliest(Day today) async {
     if (await householdOrNull() == null) return const [];
     final month = Month.of(today);
-    final entries = await entriesBetween(
-      month.plus(-3).first,
-      month.plus(-1).last,
-      until: today,
-    );
+    final (first, last) = (month.plus(-3).first, month.plus(-1).last);
+    final out = await outOfHabits(first, last);
+    final entries = [
+      for (final one in await entriesBetween(first, last, until: today))
+        if (!out.contains(one.id)) one,
+    ];
     final used = <String, int>{};
     for (final entry in entries) {
       used.update(entry.currency.code, (n) => n + 1, ifAbsent: () => 1);

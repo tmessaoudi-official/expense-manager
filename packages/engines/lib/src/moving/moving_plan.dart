@@ -1,3 +1,4 @@
+import 'package:engines/src/money/currency.dart';
 import 'package:engines/src/money/money.dart';
 import 'package:engines/src/moving/former_ledger.dart';
 import 'package:engines/src/moving/former_names.dart';
@@ -81,32 +82,101 @@ typedef FormerText = ({
   MovingTarget target,
 });
 
-/// Everything that an import writes, from the file and the user's answers.
+/// Everything that an import writes, from the file and the user's answers. An
+/// account goes by the old one that stands for it.
 final class MovingPlan {
   const new({
     required this.payments,
     required this.moves,
-    required this.corrections,
-    required this.balances,
+    required this.accounts,
+    required this.held,
     required this.owed,
+    this.typed = const {},
+    this.removed = const {},
+    this.later = const {},
+    this.owedBefore = const {},
     this.repeats = const [],
+    this.leftPayments = const [],
+    this.leftMoves = const [],
+    this.isClean = false,
   });
 
   final List<MovingPayment> payments;
   final List<FormerMove> moves;
 
-  /// What the user's own count of an account adds to its rows, where it does
-  /// not agree with them.
-  final Map<String, Money> corrections;
+  /// The old account that stands for each one that is brought in.
+  final Map<String, String> accounts;
 
-  /// What each old account must hold once all is written, [corrections]
-  /// included.
-  final Map<String, Money> balances;
+  /// What each account holds by the file.
+  final Map<String, Money> held;
+
+  /// What the user says that it holds, where it is something else.
+  final Map<String, Money> typed;
+
+  /// What the rows that are not written moved (rule 20).
+  final Map<String, Money> removed;
+
+  /// What the entries here that are later than the file moved (rule 22).
+  final Map<String, Money> later;
 
   /// What is between the user and each person who is not settled, by name then
   /// currency: above zero, they owe the user. Nobody's is under an empty name.
   final Map<String, Map<String, Money>> owed;
+
+  /// The part of [owed] that no row that is written says.
+  final Map<String, Map<String, Money>> owedBefore;
   final List<MovingRepeat> repeats;
+
+  /// The rows that are not written: what is here and is one of them goes all
+  /// the same.
+  final List<MovingPayment> leftPayments;
+  final List<FormerMove> leftMoves;
+
+  /// Whether each account starts from what it holds, with no row.
+  final bool isClean;
+
+  /// What each account must hold once all is written.
+  Map<String, Money> get balances => {
+    for (final MapEntry(:key, :value) in held.entries)
+      key: typed[key] ?? _with(value, later[key]),
+  };
+
+  /// What the user's own count of an account adds to its rows, where it does
+  /// not agree with them.
+  Map<String, Money> get corrections => {
+    if (!isClean)
+      for (final MapEntry(:key, :value) in typed.entries)
+        if (_with(held[key]!, later[key]) case final had when had != value)
+          key: value - had,
+  };
+
+  /// What each account starts with. In a clean start, all that it holds.
+  Map<String, Money> get openings => isClean
+      ? balances
+      : {
+          for (final MapEntry(:key, :value) in held.entries)
+            key: removed[key] ?? Money.zero(value.currency),
+        };
+
+  static Money _with(Money held, Money? more) =>
+      more == null ? held : held + more;
+
+  /// The same, with what is here after the file.
+  MovingPlan withLater(Map<String, Money> later) => MovingPlan(
+    payments: payments,
+    moves: moves,
+    accounts: accounts,
+    held: held,
+    owed: owed,
+    typed: typed,
+    removed: removed,
+    later: later,
+    owedBefore: owedBefore,
+    repeats: repeats,
+    leftPayments: leftPayments,
+    leftMoves: leftMoves,
+    isClean: isClean,
+  );
 }
 
 /// Where gifts that stood among loans go: categories that are here.
@@ -122,16 +192,61 @@ final class Mover {
   }) : this._(
          reading,
          gifts,
+         {for (final one in former.accounts) one.id: one},
          {for (final one in former.categories) one.id: one},
          {for (final one in proposals) one.use: one},
        );
 
-  new _(this._reading, this._gifts, this._categories, this._proposals);
+  new _(
+    this._reading,
+    this._gifts,
+    this._accounts,
+    this._categories,
+    this._proposals,
+  );
 
   final FormerReading _reading;
   final GiftTargets _gifts;
+  final Map<String, FormerAccount> _accounts;
   final Map<String, FormerCategory> _categories;
   final Map<FormerUse, CategoryProposal> _proposals;
+
+  /// The old account that stands for [id], or null for one that is not brought
+  /// in.
+  String? accountOf(String? id, MovingChoices choices) {
+    if (_reading.currencies[id] == null) return null;
+    final root = rootOf(id!, choices);
+    final isLeft =
+        choices.left.contains(root) ||
+        choices.door == .clean &&
+            isClosed(root, choices) &&
+            !choices.taken.contains(root);
+    return isLeft ? null : root;
+  }
+
+  /// The old account that stands for [id], brought in or not: another one only
+  /// when they are of one currency.
+  String rootOf(String id, MovingChoices choices) {
+    final to = choices.rootOf(id);
+    return _reading.currencies[to]?.code == _reading.currencies[id]?.code
+        ? to
+        : id;
+  }
+
+  /// Whether the account [root] is closed in the other app, and all that are
+  /// one with it.
+  bool isClosed(String root, MovingChoices choices) => _accounts.values
+      .where((one) => rootOf(one.id, choices) == root)
+      .every((one) => one.isClosed);
+
+  /// Whether a repeating entry is between accounts that are brought in.
+  bool canRepeat(FormerRepeat one, MovingChoices choices) {
+    final from = accountOf(one.accountId, choices);
+    if (from == null) return false;
+    if (one.kind != .movedOut) return true;
+    final to = accountOf(one.toAccountId, choices);
+    return to != null && to != from;
+  }
 
   FormerUse useOf(FormerPayment one) => (
     categoryId: _categories.containsKey(one.row.categoryId)
@@ -148,14 +263,16 @@ final class Mover {
       choices.targets[use] ?? _proposals[use]?.target ?? const ToNothing();
 
   MovingTarget targetOf(FormerPayment one, MovingChoices choices) {
+    if (one.isCorrection) return const ToCorrection();
+    final use = useOf(one);
+    final target =
+        choices.texts[(use: use, text: formerKey(one.row.text))] ??
+        _base(use, choices);
     // One that was there twice spends nothing more. Its amount stays in the
     // balance, which is the one of the other app.
-    if (one.isCorrection || choices.takenOut.contains(one.row.id)) {
-      return const ToCorrection();
-    }
-    final use = useOf(one);
-    return choices.texts[(use: use, text: formerKey(one.row.text))] ??
-        _base(use, choices);
+    return target is! ToStart && choices.takenOut.contains(one.row.id)
+        ? const ToCorrection()
+        : target;
   }
 
   /// The payments that stand among the loans.
@@ -216,7 +333,9 @@ final class Mover {
   }
 
   MovingRepeat? _repeat(RepeatProposal one, MovingChoices choices, Day today) {
-    if (one.fault != null || !choices.repeats.contains(one.repeat.id)) {
+    if (one.fault != null ||
+        !choices.repeats.contains(one.repeat.id) ||
+        !canRepeat(one.repeat, choices)) {
       return null;
     }
     final repeat = one.repeat;
@@ -244,7 +363,6 @@ final class Mover {
       for (final (at, one) in choices.events.indexed)
         for (final id in one.rowIds) id: at,
     };
-    final payments = <MovingPayment>[];
     // Two spellings of one name are one person, under the one that the pages
     // show: that of their first loan.
     final names = <String, String>{};
@@ -253,36 +371,84 @@ final class Mover {
         names[formerKey(name)] ??= name;
       }
     }
-    final balances = _reading.balances;
+    final accounts = {
+      for (final id in _reading.currencies.keys) id: ?accountOf(id, choices),
+    };
+    final held = <String, Money>{};
+    void add(Map<String, Money> sums, String account, Money amount) =>
+        sums[account] = switch (sums[account]) {
+          final sum? => sum + amount,
+          null => amount,
+        };
+    for (final MapEntry(:key, :value) in _reading.balances.entries) {
+      if (accounts[key] case final account?) add(held, account, value);
+    }
+    final isClean = choices.door == .clean;
+    final removed = <String, Money>{};
     final owed = <String, Map<String, Money>>{};
+    final owedBefore = <String, Map<String, Money>>{};
+    final (made, left) = (<MovingPayment>[], <MovingPayment>[]);
     for (final one in _reading.payments) {
-      final made = _made(one, choices, eventOf[one.row.id], names);
-      payments.add(made);
-      if (made.target is! ToLoans) continue;
-      final person = made.person ?? '';
+      final payment = _made(one, choices, eventOf[one.row.id], names);
+      final account = accounts[one.row.accountId];
+      // Their gifts too: nothing of somebody who is removed is written.
+      final isGone =
+          payment.target is ToStart ||
+          targetOf(one, choices) is ToLoans &&
+              choices.leftPeople.contains(
+                formerKey(personOf(one, choices) ?? ''),
+              );
+      final isWritten = account != null && !isGone && !isClean;
+      (isWritten ? made : left).add(payment);
+      if (isGone && account != null) add(removed, account, one.amount);
+      if (isGone || payment.target is! ToLoans) continue;
+      final person = payment.person ?? '';
       if (!choices.stillOwed.contains(formerKey(person))) continue;
-      final sums = owed[person] ??= {};
       // A loan is kept in the currency it was agreed in.
       final lent = one.original ?? one.amount;
-      final code = lent.currency.code;
-      sums[code] = (sums[code] ?? Money.zero(lent.currency)) - lent;
+      add(owed[person] ??= {}, lent.currency.code, -lent);
+      if (!isWritten) {
+        add(owedBefore[person] ??= {}, lent.currency.code, -lent);
+      }
     }
-    final corrections = <String, Money>{};
-    for (final MapEntry(:key, :value) in choices.realBalances.entries) {
-      final held = balances[key];
-      if (held == null) continue;
-      final counted = Money(value, held.currency);
-      if (counted == held) continue;
-      corrections[key] = counted - held;
-      balances[key] = counted;
+    final (moves, leftMoves) = (<FormerMove>[], <FormerMove>[]);
+    for (final one in _reading.moves) {
+      final from = accounts[one.out.accountId];
+      final to = accounts[one.into.accountId];
+      if (from != null && to != null && from != to) {
+        (isClean ? leftMoves : moves).add(one);
+        continue;
+      }
+      leftMoves.add(one);
+      // Between two that are one, nothing moved.
+      if (from == to) continue;
+      if (from != null) add(removed, from, -one.sent);
+      if (to != null) add(removed, to, one.received);
+    }
+    if (isClean) {
+      for (final MapEntry(key: person, value: sums) in owed.entries) {
+        final said = choices.owedInAll[formerKey(person)] ?? const {};
+        for (final MapEntry(key: code, value: minor) in said.entries) {
+          sums[code] = Money(minor, Currency.of(code));
+        }
+      }
     }
     return MovingPlan(
-      corrections: corrections,
-      payments: payments,
-      moves: _reading.moves,
-      balances: balances,
+      payments: made,
+      moves: moves,
+      accounts: accounts,
+      held: held,
       owed: owed,
+      typed: {
+        for (final MapEntry(:key, :value) in choices.realBalances.entries)
+          if (held[key] case final sum?) key: Money(value, sum.currency),
+      },
+      removed: removed,
+      owedBefore: isClean ? owed : owedBefore,
       repeats: [for (final one in repeats) ?_repeat(one, choices, today)],
+      leftPayments: left,
+      leftMoves: leftMoves,
+      isClean: isClean,
     );
   }
 
@@ -296,7 +462,7 @@ final class Mover {
     var target = targetOf(one, choices);
     final said = switch (target) {
       ToLoans() => personOf(one, choices),
-      ToCorrection() => null,
+      ToCorrection() || ToStart() => null,
       // What was paid for somebody, whatever it bought.
       _ when isOut => switch (_base(useOf(one), choices)) {
         ToSomeone(:final name) => name,
@@ -324,7 +490,9 @@ final class Mover {
           : [?group?.name.trim(), category.name.trim()].join(' › '),
       isToReview: formerHolds(text, formerToReviewWords),
       person: isOut || isLoan ? person : null,
-      event: isLoan || target is ToCorrection ? null : event,
+      event: isLoan || target is ToCorrection || target is ToStart
+          ? null
+          : event,
       isGift: isGift,
     );
   }

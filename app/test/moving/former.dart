@@ -159,10 +159,13 @@ Future<MovingDraft> draftOf(Store store, [FormerFile? file]) async =>
     MovingDraft.of(
       file: file ?? formerFile(),
       today: testDay,
+      now: testNow.toUtc(),
       ground: (
         accounts: await store.accounts.all(),
         categories: await store.categories.all(),
         series: await store.series.all(testDay),
+        loans: await store.loans.all(testDay),
+        known: await store.moving.knownAccounts(),
         language: 'fr',
       ),
       saved: await store.settings.read(.movingAnswers),
@@ -175,7 +178,7 @@ Future<void> fillMoved(Store store) async {
   await store.moving.save(
     file,
     testChange(),
-    stamp: (await store.moving.preview(file)).stamp,
+    stamp: (await store.moving.preview(file, today: testDay)).stamp,
     words: MovingWords(
       language: 'fr',
       somebody: 'Quelqu’un',

@@ -73,6 +73,11 @@ final class ToCorrection extends MovingTarget {
   const new();
 }
 
+/// Removed: not written, and part of what its account starts with.
+final class ToStart extends MovingTarget {
+  const new();
+}
+
 /// Brought in without a category.
 final class ToNothing extends MovingTarget {
   const new();

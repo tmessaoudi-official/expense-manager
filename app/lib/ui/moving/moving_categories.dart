@@ -2,79 +2,140 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/moving/moving_draft.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
-import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
+import 'package:expense_manager/ui/moving/moving_name.dart';
 import 'package:expense_manager/ui/moving/moving_page.dart';
 import 'package:expense_manager/ui/moving/moving_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
 
-/// What each old category becomes. Those that may be wrong come first.
-class MovingCategoriesPage extends StatelessWidget {
+/// What each old category becomes. Those that may be wrong come first, and what
+/// was removed last.
+class MovingCategoriesPage extends ConsumerWidget {
   const new({super.key});
 
+  static String _idOf(CategoryUse one) {
+    final (:categoryId, :isIncome) = one.proposal.use;
+    return '$isIncome:$categoryId';
+  }
+
   @override
-  Widget build(BuildContext context) => MovingPage(
+  Widget build(BuildContext context, WidgetRef ref) => MovingPage(
     title: context.texts.categoriesTitle,
+    several: (context, draft, chosen) => _several(context, ref, draft, chosen),
     parts: (context, draft, say) {
       final texts = context.texts;
       final all = draft.categories;
       if (all.isEmpty) return [Message(sentence: texts.movingNoCategories)];
+      final removed = [
+        for (final one in all)
+          if (one.target is ToStart) one,
+      ];
       final first = [
         for (final one in all)
-          if (one.isToLookAt) one,
+          if (one.isToLookAt && one.target is! ToStart) one,
       ];
       final rest = <String, List<CategoryUse>>{};
       for (final one in all) {
-        if (one.isToLookAt) continue;
+        if (one.isToLookAt || one.target is ToStart) continue;
         (rest[context.targetName(draft, one.target)] ??= []).add(one);
       }
-      Widget line(CategoryUse one, {required bool saysTarget}) => LedgerTile(
+      Widget line(
+        CategoryUse one, {
+        bool saysTarget = false,
+        VoidCallback? onTap,
+      }) => MovingLine(
+        id: one.target is ToStart ? null : _idOf(one),
         title: context.formerCategoryName(one.proposal),
-        subtitle: [
+        said: [
           if (saysTarget)
             texts.movingBecomes(context.targetName(draft, one.target)),
           if (one.proposal.use.isIncome) texts.movingIn,
           texts.foundCount(one.proposal.count),
           if (one.proposal.totals.length > 1) context.sums(one.proposal.totals),
-        ].join(' · '),
+        ],
         money: one.proposal.totals.length == 1
             ? one.proposal.totals.values.single
             : null,
-        onTap: () => openPage(context, MovingCategoryPage(one.proposal.use)),
+        onTap:
+            onTap ??
+            () => openPage(context, MovingCategoryPage(one.proposal.use)),
       );
       return [
         if (first.isNotEmpty) ...[
           MovingHeading(texts.movingLookFirst),
           for (final one in first) line(one, saysTarget: true),
-          MovingAction(
-            texts.movingAllSeen,
-            onPressed: () => say(draft.withAllSeen()),
-          ),
+          if (!isChoosing(context))
+            MovingAction(
+              texts.movingAllSeen,
+              onPressed: () => say(draft.withAllSeen()),
+            ),
         ],
         for (final MapEntry(:key, :value) in rest.entries) ...[
           MovingHeading(key),
-          for (final one in value) line(one, saysTarget: false),
+          for (final one in value) line(one),
+        ],
+        if (removed.isNotEmpty) ...[
+          MovingHeading(texts.movingRemoved),
+          MovingNote(texts.movingRemovedHelp),
+          for (final one in removed)
+            line(
+              one,
+              onTap: () => say(draft.withTargets([one.proposal.use], null)),
+            ),
         ],
       ];
     },
   );
-}
 
-/// The name of a part of a page.
-class MovingHeading extends StatelessWidget {
-  const new(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: FormTitle(text),
-  );
+  static List<MovingDeed> _several(
+    BuildContext context,
+    WidgetRef ref,
+    MovingDraft draft,
+    Set<String> chosen,
+  ) {
+    final texts = context.texts;
+    final some = [
+      for (final one in draft.categories)
+        if (chosen.contains(_idOf(one))) one,
+    ];
+    final uses = [for (final one in some) one.proposal.use];
+    return [
+      (
+        name: texts.movingJoin,
+        atLeast: 2,
+        refusal: {for (final use in uses) use.isIncome}.length > 1
+            ? texts.movingJoinWay
+            : null,
+        make: () async {
+          final picked = await pickTarget(
+            context,
+            ref,
+            draft,
+            title: texts.movingTargetOf(some.length),
+            isIncome: uses.first.isIncome,
+            newNames: {
+              for (final one in some)
+                if (one.proposal.name.trim() case final name
+                    when name.isNotEmpty)
+                  name,
+            }.toList(),
+            chosen: null,
+          );
+          return picked == null ? null : draft.withTargets(uses, picked.target);
+        },
+      ),
+      (
+        name: texts.removeAction,
+        atLeast: 1,
+        refusal: null,
+        make: () async => draft.withTargets(uses, const ToStart()),
+      ),
+    ];
+  }
 }
 
 /// What one old category becomes, and each text that is in it.
@@ -120,7 +181,7 @@ class MovingCategoryPage extends ConsumerWidget {
                 draft,
                 title: texts.movingTarget(name),
                 isIncome: use.isIncome,
-                newName: proposal.name.trim(),
+                newNames: [proposal.name.trim()],
                 chosen: one.target,
               );
               if (picked case (:final target?)) {
@@ -168,7 +229,7 @@ class MovingCategoryPage extends ConsumerWidget {
           draft,
           title: texts.movingTarget(name),
           isIncome: use.isIncome,
-          newName: text.text.trim(),
+          newNames: [text.text.trim()],
           chosen: own,
           canFollow: true,
         );
@@ -179,7 +240,17 @@ class MovingCategoryPage extends ConsumerWidget {
   }
 }
 
-enum _Way { follow, mine, fresh, loans, someone, correction, nothing }
+enum _Way {
+  follow,
+  mine,
+  fresh,
+  named,
+  loans,
+  someone,
+  correction,
+  nothing,
+  start,
+}
 
 /// Where an old category goes, or one text of it. A null target follows the
 /// category.
@@ -191,11 +262,15 @@ Future<PickedTarget?> pickTarget(
   MovingDraft draft, {
   required String title,
   required bool isIncome,
-  required String newName,
+  required List<String> newNames,
   required MovingTarget? chosen,
   bool canFollow = false,
 }) async {
   final texts = context.texts;
+  final names = newNames.where((one) => one.isNotEmpty).toList();
+  // Of several, which name is asked.
+  final newName = names.length == 1 ? names.single : null;
+  final isNamed = chosen is ToNewCategory && chosen.name != newName;
   MovingOption<_Way> option(_Way way, String name, {required bool isChosen}) =>
       (value: way, name: name, more: null, isChosen: isChosen);
   final way = await pickOption<_Way>(
@@ -210,12 +285,18 @@ Future<PickedTarget?> pickTarget(
         more: chosen is ToCategory ? context.targetName(draft, chosen) : null,
         isChosen: chosen is ToCategory,
       ),
-      if (newName.isNotEmpty)
+      if (newName != null)
         option(
           .fresh,
           texts.movingToNew(newName),
-          isChosen: chosen is ToNewCategory,
+          isChosen: chosen is ToNewCategory && !isNamed,
         ),
+      (
+        value: .named,
+        name: texts.movingToNamed,
+        more: isNamed ? chosen.name : null,
+        isChosen: isNamed,
+      ),
       option(.loans, texts.movingToLoans, isChosen: chosen is ToLoans),
       // Money that came in was spent for nobody.
       if (!isIncome)
@@ -231,6 +312,12 @@ Future<PickedTarget?> pickTarget(
         isChosen: chosen is ToCorrection,
       ),
       option(.nothing, texts.noCategory, isChosen: chosen is ToNothing),
+      (
+        value: .start,
+        name: texts.movingToStart,
+        more: texts.movingToStartMore,
+        isChosen: chosen is ToStart,
+      ),
     ],
   );
   if (way == null || !context.mounted) return null;
@@ -238,13 +325,23 @@ Future<PickedTarget?> pickTarget(
     case .follow:
       return (target: null);
     case .fresh:
-      return (target: ToNewCategory(newName));
+      return (target: ToNewCategory(newName!));
+    case .named:
+      final name = await askName(
+        context,
+        title: texts.movingToNamed,
+        start: isNamed ? chosen.name : '',
+        names: names,
+      );
+      return name == null ? null : (target: ToNewCategory(name));
     case .loans:
       return (target: const ToLoans());
     case .correction:
       return (target: const ToCorrection());
     case .nothing:
       return (target: const ToNothing());
+    case .start:
+      return (target: const ToStart());
     case .mine:
       final id = await pickCategory(
         context,
