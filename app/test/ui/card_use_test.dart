@@ -409,6 +409,57 @@ void main() {
       expect((await newest<Payment>(tester, store)).isByCard, isTrue);
     });
 
+    testWidgets(
+      'an old answer is still there after a look at another account',
+      (tester) async {
+        final store = await open(tester);
+        await tapAndSettle(tester, find.text('Opérations'));
+        await findAndTap(tester, find.text('Train'));
+        expect(isOn(tester, byCard), isFalse);
+        await tapAndSettle(tester, chip(_bank));
+        await tapAndSettle(tester, find.text('Compte courant').last);
+        expect(tile(byCard), findsNothing);
+        await tapAndSettle(tester, chip('Compte courant'));
+        await tapAndSettle(tester, find.text(_bank).last);
+        expect(isOn(tester, byCard), isFalse);
+        await tapAndSettle(tester, chip('À revoir'));
+        await save(tester);
+        final train = await paidTo(tester, store, 'Train');
+        expect((train.isToReview, train.isByCard), (true, false));
+      },
+    );
+
+    testWidgets(
+      'the answer about an account that asks no more is of no other',
+      (tester) async {
+        await open(
+          tester,
+          ledger: (store) async {
+            await fillCards(store);
+            final current = (await store.accounts.watch().first).firstWhere(
+              (one) => one.name == 'Compte courant',
+            );
+            await store.entries.save([
+              Payment(
+                accountId: current.id!,
+                day: testDay,
+                amount: Money(-1000, Currency.of('EUR')),
+                splits: [Split(amount: Money(-1000, Currency.of('EUR')))],
+                payee: 'Épicerie',
+                isByCard: false,
+              ),
+            ], testChange());
+          },
+        );
+        await tapAndSettle(tester, find.text('Opérations'));
+        await findAndTap(tester, find.text('Épicerie'));
+        expect(tile(byCard), findsNothing);
+        await tapAndSettle(tester, chip('Compte courant'));
+        await tapAndSettle(tester, find.text(_bank).last);
+        expect(isOn(tester, byCard), isTrue);
+      },
+    );
+
     testWidgets('nor once it was saved', (tester) async {
       final store = await open(tester, ledger: bothAsk);
       await expenseOn(tester, 'Carte resto');

@@ -397,7 +397,8 @@ final class EntryForm {
   final bool isToReview;
 
   /// Whether the card paid this expense (`LED-018`). Null while nobody said so.
-  /// The answer was about one account: with another one it is asked again.
+  /// It waits here while another account, or another kind, is looked at: who
+  /// writes the entry holds it to [cardOf].
   final bool? isByCard;
 
   /// The account that [isByCard] was said of. Null when it was not said here:
@@ -1109,12 +1110,7 @@ final class EntryForm {
     isExpectedBack: isExpectedBack ?? this.isExpectedBack,
     isOccasional: isOccasional ?? this.isOccasional,
     isToReview: isToReview ?? this.isToReview,
-    isByCard: isByCard != null
-        ? isByCard()
-        : (kind ?? this.kind) == this.kind &&
-              (accountId ?? this.accountId) == this.accountId
-        ? this.isByCard
-        : null,
+    isByCard: isByCard == null ? this.isByCard : isByCard(),
     cardOf: isByCard == null ? this.cardOf : cardOf,
     link: link == null ? this.link : link(),
     repaid: repaid ?? this.repaid,

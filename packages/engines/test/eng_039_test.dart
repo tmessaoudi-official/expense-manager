@@ -218,6 +218,7 @@ void main() {
       ('CB RETRAIT PARIS 12/12', BankWay.withdrawal),
       ('CARTE X1234 RETRAIT 12/12 TUNIS', BankWay.withdrawal),
       ('CARTE VISA RETRAIT 12/12', BankWay.withdrawal),
+      ('CARTE VISA PREMIER RETRAIT 12/12 PARIS', BankWay.withdrawal),
       ('CB LE RETRAITE CLUB', BankWay.card),
       // What the bank takes for the card is no payment with it.
       ('CB COTISATION MENSUELLE', null),
@@ -230,6 +231,8 @@ void main() {
       ('CARTE VISA PREMIER COTISATION', null),
       ('CARTE BANCAIRE GOLD MASTERCARD COTIS. ANNUELLE', null),
       ('CARTE DEBIT INTERNATIONALE FRAIS HORS ZONE', null),
+      ('CARTE VISA DEBIT DIFFERE COTISATION', null),
+      ('CARTE MASTERCARD STANDARD COTISATION', null),
       ('CB PREMIER CRU', BankWay.card),
       ('CB GOLD BIJOUX', BankWay.card),
       ('CB FRAISE ET CIE', BankWay.card),

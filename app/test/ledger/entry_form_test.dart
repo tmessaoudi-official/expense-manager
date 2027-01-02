@@ -1318,19 +1318,28 @@ void main() {
       expect(EntryForm.of(sent).isToReview, isTrue);
     });
 
-    test('another account, or another kind, asks again about the card', () {
-      final form = bought.copyWith(isToReview: true, isByCard: () => false);
+    test('what was said of a card is kept with its account', () {
+      final form = bought.copyWith(
+        isToReview: true,
+        isByCard: () => false,
+        cardOf: 'courant',
+      );
       expect(form.withAccount(accounts['courant']!).isByCard, isFalse);
       expect(form.copyWith(amount: typed(1)).isByCard, isFalse);
       expect(form.copyWith(payee: 'Autre').isByCard, isFalse);
       final moved = form.withAccount(accounts['livret']!);
-      expect((moved.isByCard, moved.isToReview), (null, true));
+      expect(
+        (moved.isByCard, moved.cardOf, moved.isToReview),
+        (false, 'courant', true),
+      );
+      expect(drafted(moved).cardOf, 'courant');
       final income = form.withKind(
         EntryKind.income,
         incomeCategories: const {},
         account: accounts['courant']!,
       );
-      expect((income.isByCard, income.isToReview), (null, true));
+      expect(income.isToReview, isTrue);
+      expect((entryOf(income) as Payment).isByCard, isNull);
       // What a fee beside an entry paid is never asked.
       final fee = EntryForm.of(
         Payment(
