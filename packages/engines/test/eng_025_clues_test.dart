@@ -355,6 +355,13 @@ CB 7,80
         ['T-SHIRT BLANC', 'T-SHIRT NOIR', 'T-SHIRT BLEU', 'T-SHIRT VERT'],
         ["L'OREAL CREME", "L'OREAL SOIN", "L'OREAL GEL", "L'OREAL EAU"],
         ['H&M JEAN', 'H&M ROBE', 'H&M PULL', 'H&M VESTE'],
+        [
+          'T-SHIRT XL BLANC',
+          'T-SHIRT M NOIR',
+          'T-SHIRT L BLEU',
+          'T-SHIRT S VERT',
+        ],
+        ['CRF 1L LAIT', 'CRF 500G FARINE', 'CRF X6 OEUFS', 'CRF 33CL COCA'],
         ['1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE'],
       ]) {
         final names = [
@@ -370,14 +377,22 @@ CB 7,80
     });
 
     test('loses the number of an article that comes again', () {
-      final draft = read(
-        'CHEZ LEA\n3250 PAIN 1,00\n3250 PAIN 1,00\n3250 PAIN 1,00\n'
-        '4101 LAIT 1,00\n2200 VIN ROUGE 1,00\n5511 SEL FIN 1,00\nTOTAL 6,00',
-      );
-      expect(
-        [for (final one in draft.items) one.label],
-        ['PAIN', 'PAIN', 'PAIN', 'LAIT', 'VIN ROUGE', 'SEL FIN'],
-      );
+      for (final code in [
+        (String it) => it, (String it) => '$it A', //
+        (String it) => 'A $it', (String it) => '#$it', (String it) => '# $it',
+      ]) {
+        final draft = read(
+          'CHEZ LEA\n${code('3250')} PAIN 1,00\n${code('3250')} PAIN 1,00\n'
+          '${code('3250')} PAIN 1,00\n${code('4101')} LAIT 1,00\n'
+          '${code('2200')} VIN ROUGE 1,00\n${code('5511')} SEL FIN 1,00\n'
+          'TOTAL 6,00',
+        );
+        expect(
+          [for (final one in draft.items) one.label],
+          ['PAIN', 'PAIN', 'PAIN', 'LAIT', 'VIN ROUGE', 'SEL FIN'],
+          reason: code('3250'),
+        );
+      }
     });
 
     test('keeps a bracket that was cut, and its degrees', () {

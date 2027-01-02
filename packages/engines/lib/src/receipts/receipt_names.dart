@@ -48,7 +48,7 @@ List<String> withoutCodes(List<String> names) {
       .where(
         (it) =>
             _number.hasMatch(it) ||
-            before.where((other) => other == it).length == 1,
+            before.where((other) => _first(other) == _first(it)).length == 1,
       )
       .length;
   if (worn < _fewest ||
@@ -60,6 +60,9 @@ List<String> withoutCodes(List<String> names) {
 }
 
 const _fewest = 4;
+
+/// "T-SHIRT" of "T-SHIRT XL": what follows a mark changes, and it does not.
+String _first(String before) => before.split(_spaces).first;
 
 bool _isWord(String bit) =>
     !_noWord.hasMatch(bit) && _vowel.hasMatch(bit) && !_mixed.hasMatch(bit);
@@ -116,7 +119,7 @@ final _before = RegExp(
   r'{1,2}?)(?=[\p{L}\p{N}]*\p{L}{3}|\()',
   unicode: true,
 );
-final _number = RegExp(r'^\d+\s+$');
+final _number = RegExp(r'(?:^|\s)#?\d{3,}\s');
 final _few = RegExp(
   r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×]|\d{1,3}(?:[.,]\d{1,2})?\s?%'
   r'|\d{1,2}\s?[x×]\s?\d{1,4}'
