@@ -2,6 +2,7 @@
 /// so that the minimum systems cannot drift (`NFR-005`).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -13,12 +14,15 @@ const rootGradle = 'app/android/build.gradle.kts';
 const gradleWrapper = 'app/android/gradle/wrapper/gradle-wrapper.properties';
 const gradleWrapperJar = 'app/android/gradle/wrapper/gradle-wrapper.jar';
 const gradleProperties = 'app/android/gradle.properties';
+const readerLanguage =
+    'app/android/app/src/main/assets/tessdata/fra.traineddata';
+const gradleChecksums = 'app/android/gradle/verification-metadata.xml';
 
 /// Everything beside the sources of the app: Gradle reads files by their names,
 /// so one more is one more program that runs while the app is built.
 const Set<String> _androidFiles = {
   appGradle, gradleSettings, rootGradle, gradleProperties, //
-  gradleWrapper, gradleWrapperJar, //
+  gradleChecksums, gradleWrapper, gradleWrapperJar, //
   'app/android/.gitignore', 'app/android/gradlew', 'app/android/gradlew.bat',
 };
 const _androidSources = 'app/android/app/src/';
@@ -62,6 +66,16 @@ const _plugins = {
 /// Where libraries and plugins may come from.
 const _repositories = {'google()', 'mavenCentral()', 'gradlePluginPortal()'};
 
+/// The reader of receipts is published nowhere else. JitPack builds what it is
+/// asked for: it gives this group only, and [gradleChecksums] knows its files.
+const _readerRepository =
+    'maven("https://jitpack.io") '
+    '{ content { includeGroup("cz.adaptech.tesseract4android") } }';
+
+/// Of [gradleChecksums], whole: a line more could trust anything.
+const _checksumsSha256 =
+    'b8fadc9d03b1be604233e61792adcdec4ebb9ef0d2ae77c9e07ac69b025dfaed';
+
 /// The plugin of this repository, which is built into the app.
 const pluginFolder = 'packages/drive_access/android';
 const pluginGradle = '$pluginFolder/build.gradle.kts';
@@ -85,6 +99,7 @@ const List<String> platformFiles = [
   rootGradle,
   gradleProperties,
   gradleWrapper,
+  gradleChecksums,
   pluginGradle,
   manifest,
   backupRules,
@@ -107,6 +122,7 @@ String readMinSdk(String chapter) => _read(
 /// A setting inside a comment is no setting, and one after it is still one.
 String _withoutComments(String path, String text) => switch (path) {
   spec => text,
+  gradleChecksums => text,
   _ when path.endsWith('.xml') => text.replaceAll(
     RegExp(r'<!--[\s\S]*?-->'),
     '',
@@ -204,6 +220,17 @@ Iterable<String> _javaLines(String text) =>
 List<String> checkWrapper(List<int> jar) => [
   if ('${sha256.convert(jar)}' != _wrapperSha256)
     '$gradleWrapperJar is not the one Gradle publishes',
+];
+
+/// French, the more exact file of tesseract-ocr/tessdata_best.
+const _languageSha256 =
+    '907743d98915c91a3906dfbf6e48b97598346698fe53aaa797e1a064ffcac913';
+
+/// The words that the reader of receipts knows: a program reads them on the
+/// phone, and nobody can look at them.
+List<String> checkReaderLanguage(List<int> words) => [
+  if ('${sha256.convert(words)}' != _languageSha256)
+    '$readerLanguage is not the one that was looked at',
 ];
 
 List<String> checkPlatforms(Map<String, String> sources) {
@@ -382,7 +409,8 @@ List<String> checkPlatforms(Map<String, String> sources) {
       problems.add('$path: ${other[0]}: name each one under its own block');
     }
     for (final line in _linesIn('repositories', files[path]!)) {
-      if (!_repositories.contains(line)) {
+      if (!_repositories.contains(line) &&
+          (path != rootGradle || line != _readerRepository)) {
         problems.add('$path: $line: this repository is not a known one');
       }
     }
@@ -394,6 +422,10 @@ List<String> checkPlatforms(Map<String, String> sources) {
         );
       }
     }
+  }
+  if ('${sha256.convert(utf8.encode(files[gradleChecksums]!))}' !=
+      _checksumsSha256) {
+    problems.add('$gradleChecksums is not the one that was looked at');
   }
   for (final type in ['debug', 'profile', 'release']) {
     final block = RegExp(
@@ -419,6 +451,7 @@ void main() {
       for (final path in platformFiles) path: File(path).readAsStringSync(),
     }),
     ...checkWrapper(File(gradleWrapperJar).readAsBytesSync()),
+    ...checkReaderLanguage(File(readerLanguage).readAsBytesSync()),
     ...checkAndroidFiles(androidFiles()),
   ]..forEach(stderr.writeln);
   stdout.writeln('check_platforms: ${problems.length} problem(s)');

@@ -22,6 +22,7 @@ class MainActivity : FlutterFragmentActivity() {
     /** Screenshots are blocked while the user hides the amounts (`TRU-004`). Before Android 13 they always are. */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ReceiptReader.listen(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "expense_manager/screen").setMethodCallHandler { call, result ->
             when (call.method) {
                 "areScreenshotsAlwaysBlocked" -> result.success(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)

@@ -38,6 +38,9 @@ void main() {
         for (final match in places.allMatches(text)) '$path: ${match[0]}',
     ];
     const dialogs = 'app/lib/platform/backup_files.dart';
+    const android =
+        'app/android/app/src/main/kotlin/io/github/tmessaoudiofficial/'
+        'expense_manager';
     expect(
       found,
       unorderedEquals([
@@ -53,6 +56,9 @@ void main() {
           'app/lib/platform/secure_key_vault.dart: SecureKeyVault.storage',
         'app/lib/platform/secure_key_vault.dart: storage.read',
         'app/lib/platform/secure_key_vault.dart: storage.write',
+        // The words that the reader of receipts knows: a copy of what the app
+        // ships, the same for everyone.
+        '$android/ReceiptReader.kt: codeCacheDir',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',
