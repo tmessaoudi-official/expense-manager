@@ -46,6 +46,7 @@ final class KeptReceipt {
     required this.source,
     required this.lines,
     required this.photo,
+    required this.isPhotoKept,
     required this.entryId,
     required this.begunAt,
   });
@@ -60,6 +61,9 @@ final class KeptReceipt {
 
   /// Null when the user keeps no photos.
   final ReceiptPhoto? photo;
+
+  /// The user kept it already, with this entry or with one before.
+  final bool isPhotoKept;
 
   /// Null while it is a draft.
   final String? entryId;
@@ -117,6 +121,7 @@ final class ReceiptRepository {
                 createdAt: change.at,
                 updatedAt: change.at,
                 attachmentId: photoId,
+                isPhotoKept: false,
                 state: ReceiptState.draft,
                 reader: ReceiptSource.none,
                 totalConfidenceBp: 0,
@@ -442,9 +447,8 @@ final class ReceiptRepository {
     };
   });
 
-  /// Whether a photo is kept.
-  Stream<bool> watchHasPhotos() =>
-      _db.watching({_photos}, () async => (await photosInUse()).isNotEmpty);
+  Stream<Set<String>> watchPhotosInUse() =>
+      _db.watching({_photos}, photosInUse);
 
   /// The files that a receipt still names: any other one in the folder of the
   /// photos was left behind. An entry that was deleted keeps its own, for its
@@ -481,6 +485,7 @@ final class ReceiptRepository {
               sha256: photo.sha256,
               size: photo.byteSize,
             ),
+      isPhotoKept: row.isPhotoKept,
       entryId: row.transactionId,
       begunAt: row.createdAt,
     );
@@ -532,6 +537,7 @@ final class ReceiptRepository {
         state: const Value(ReceiptState.saved),
         transactionId: Value(entryId),
         attachmentId: keepsPhoto ? const Value.absent() : const Value(null),
+        isPhotoKept: Value(keepsPhoto),
         totalMinor: Value(total.minor.abs()),
         currency: Value(total.currency.code),
         receiptDate: Value(day),

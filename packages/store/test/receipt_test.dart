@@ -164,7 +164,8 @@ void main() {
     });
 
     test('that is thrown away gives its photo to delete, once', () async {
-      Future<bool> hasPhotos() => _store.receipts.watchHasPhotos().first;
+      Future<bool> hasPhotos() async =>
+          (await _store.receipts.watchPhotosInUse().first).isNotEmpty;
       expect(await hasPhotos(), isFalse);
       final id = await _draft();
       expect(await hasPhotos(), isTrue);

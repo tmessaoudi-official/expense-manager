@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
@@ -77,6 +79,12 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     if (!_isAsking) unawaited(_work());
   }
 
+  /// Two taps are one answer.
+  bool _isAnswering = false;
+
+  /// The user went elsewhere: nothing is asked or changed any more.
+  bool get _isClosed => !mounted || !ModalRoute.of(context)!.isActive;
+
   /// From where it stopped: a second try takes no other photo.
   Future<void> _work() async {
     setState(() => _trouble = null);
@@ -91,7 +99,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         final images = ref.read(receiptImagesProvider);
         if (_opened == null) {
           final opened = await images.open(widget.photo!);
-          if (!mounted) return;
+          if (_isClosed) return;
           if (opened == null) {
             return setState(() => _trouble = _Trouble.notOpened);
           }
@@ -105,16 +113,16 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         }
         final opened = _opened!;
         final paper = await images.cut(opened.pixels, _paper!);
-        // Closed meanwhile: nothing was kept yet.
-        if (!mounted) return;
+        // Nothing was kept yet.
+        if (_isClosed) return;
         hand = await desk.read(
           paper,
           opened: (pixels: opened.pixels, paper: _paper!),
           instead: widget.instead,
         );
       }
-      if (!mounted) return;
-      if (hand == null) return Navigator.of(context).pop();
+      if (!mounted || _isClosed) return;
+      if (hand == null) return closing(context)();
       _hand = hand;
       if (widget.of case final of?) {
         return await _attach(hand, of.entry, told: of.told);
@@ -125,7 +133,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           day: day,
           total: total.abs(),
         );
-        if (!mounted) return;
+        if (_isClosed) return;
         if (already.isNotEmpty) {
           return setState(() => _already = already);
         }
@@ -144,24 +152,72 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   Future<void> _review(ReceiptAtHand hand) =>
       replaceForm(context, EntryScreen(form: hand.form, receipt: hand));
 
+  Future<void> _answer(Future<void> Function() answer) async {
+    if (_isAnswering) return;
+    _isAnswering = true;
+    try {
+      await tryToSave(context, answer);
+    } finally {
+      _isAnswering = false;
+    }
+  }
+
+  /// The user says that the receipt is that of [it].
+  Future<void> _isOf(PaidAlready it) async {
+    final hand = _hand!;
+    final part = it.part;
+    if (part == null) return await _attach(hand, it.entry);
+    // Both cards may be there: the whole purchase on one would count twice.
+    final rest = hand.draft!.total!.abs() - part;
+    final other = _already
+        .where(
+          (one) =>
+              one.part == rest &&
+              one.entry.id != it.entry.id &&
+              one.entry.accountId != it.entry.accountId,
+        )
+        .firstOrNull
+        ?.entry;
+    if (other != null) {
+      final (texts, today) = (context.texts, ref.read(todayProvider));
+      final isBoth = await ask(
+        context,
+        title: texts.receiptAlready,
+        body: (context) => texts.receiptBothAsk(
+          other.payee ?? other.rawText ?? texts.kindExpense,
+          context.money((other.foreign?.original ?? other.amount).abs()),
+          context.dayInside(other.day, today: today),
+        ),
+        yes: texts.receiptBothYes,
+        no: texts.receiptBothNo,
+      );
+      if (isBoth == null || _isClosed) return;
+      if (isBoth) return await _attach(hand, it.entry, isOneOfTwo: true);
+    }
+    await _review(hand.paidBy(it.entry, part));
+  }
+
   /// The receipt goes with [entry], and nothing else changes.
   Future<void> _attach(
     ReceiptAtHand hand,
     Payment entry, {
     void Function(String)? told,
+    bool isOneOfTwo = false,
   }) async {
+    final (close, outside) = (closing(context), Navigator.of(context).context);
     await ref.read(receiptDeskProvider).attach(hand, entry);
     if (!mounted) return;
     final (texts, total) = (context.texts, hand.draft?.total?.abs());
     final paid = (entry.foreign?.original ?? entry.amount).abs();
-    final said = total == null || total == paid
+    final said = isOneOfTwo
+        ? texts.receiptAttachedBoth
+        : total == null || total == paid
         ? texts.receiptAttached
         : texts.receiptAttachedOther(
             context.money(total, isTyped: true),
             context.money(paid),
           );
-    final outside = Navigator.of(context).context;
-    Navigator.of(context).pop();
+    close();
     if (told != null) return told(said);
     if (outside.mounted) tell(outside, said);
   }
@@ -210,11 +266,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           null when _already.isNotEmpty => AlreadyPaid(
             hand: _hand!,
             already: _already,
-            onOther: () => unawaited(_review(_hand!)),
-            onEntry: (it) => unawaited(switch (it.part) {
-              null => tryToSave(context, () => _attach(_hand!, it.entry)),
-              final part => _review(_hand!.paidBy(it.entry, part)),
-            }),
+            onOther: () => unawaited(_answer(() => _review(_hand!))),
+            onEntry: (it) => unawaited(_answer(() => _isOf(it))),
           ),
           null when _isAsking => PaperOutline(
             photo: opened!.pixels,

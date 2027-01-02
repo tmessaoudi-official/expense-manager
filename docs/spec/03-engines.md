@@ -296,7 +296,9 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      When exactly two ways to pay are printed and they make the total, once the money given back is taken off the cash
      that was given, the bank shows only what its own card paid: a purchase of one of the two amounts, that no other
      account pays in part, is proposed too.
-     On a yes it becomes the whole purchase, of which the other account pays the rest (`LED-014`).
+     On a yes it becomes the whole purchase, of which the other account pays the rest (`LED-014`). When an entry of the
+     other amount, on another account, is proposed too, the user is asked first whether it is the other part: with a yes
+     neither changes.
 - **Test vectors:**
   1. Manual −14,50 "Boulangerie" on 3 March; import line −14,50 `CB BOULANGERIE` booked 4 March → merge; the
      category is kept; `booked_on` = 4 March.
@@ -762,7 +764,8 @@ Numbers in the test vectors are synthetic. They show the arithmetic and are not 
      opposite direction comes back as a rounded inverse, which `ENG-002` rule 2 forbids.
   6. With no network on first use the user may type a rate, or amounts stay `unconverted`. The form proposes the day of
      the oldest purchase that waits for a rate of the same two currencies, and says so: a rate never serves a day
-     before its own (`ENG-002` rule 4).
+     before its own (`ENG-002` rule 4). A typed rate that is more than half as high again as the one a bank gave for that day,
+     or as much lower, is said to be far from it, with the known one. It is taken all the same.
   7. Each provider is an adapter behind one interface; a provider can be replaced without touching `ENG-002`.
   8. The rates screen names the sources. Rates are fetched by the device for the user's own budgeting and are
      never uploaded or shared.

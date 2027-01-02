@@ -91,6 +91,30 @@ void main() {
     expect(ride.foreign!.status, FxStatus.estimated);
   });
 
+  testWidgets('a rate far from the known one is told, and still taken', (
+    tester,
+  ) async {
+    final store = await showApp(tester, ledger: fillTravels);
+    await openSetting(tester, Icons.currency_exchange);
+    await tapAndSettle(tester, find.byIcon(Icons.add));
+    expect(find.text('Pour 1 EUR, en TND'), findsOneWidget);
+    await typeRate(tester, '150');
+    expect(
+      says('Loin du taux connu : 1 € = 3,3353 TND. Vérifiez-le.'),
+      findsOneWidget,
+    );
+    await typeRate(tester, '3,4');
+    expect(says('Loin du taux connu'), findsNothing);
+    await typeRate(tester, '0,3');
+    expect(says('Loin du taux connu'), findsOneWidget);
+    await save(tester);
+    final typed = (await readLedger(
+      tester,
+      store.rates.on(testDay),
+    )).firstWhere((rate) => rate.provider == FxProvider.user);
+    expect('${typed.value}', '0.3');
+  });
+
   testWidgets('no rate can be typed for a day to come', (tester) async {
     final store = await showApp(tester, ledger: fillTravels);
     await openSetting(tester, Icons.currency_exchange);

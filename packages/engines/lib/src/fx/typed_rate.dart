@@ -26,6 +26,15 @@ Decimal turned(Decimal rate) {
   return significant(exact.denominator, exact.numerator);
 }
 
+/// Whether a rate that was [typed] is so far from the [known] one of the same
+/// two currencies that a digit or the direction is likely to be wrong: more
+/// than half as high again, or as much lower (`ENG-013` rule 6).
+bool isFarFrom(Decimal typed, Decimal known) {
+  final two = Decimal.fromInt(2);
+  final three = Decimal.fromInt(3);
+  return typed * two > known * three || known * two > typed * three;
+}
+
 /// Reads a rate as the user types it. Null for zero, which is no rate.
 Decimal? parseRate(String text) => switch (parseNumber(text)) {
   final value? when value > Decimal.zero => value,

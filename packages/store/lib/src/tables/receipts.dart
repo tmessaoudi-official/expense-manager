@@ -51,6 +51,9 @@ class ReceiptTable extends SyncedTable {
       text().nullable().references(TransactionTable, #id)();
   TextColumn get attachmentId =>
       text().nullable().references(AttachmentTable, #id)();
+
+  /// The user kept its photo when it went with an entry, be it off it since.
+  BoolColumn get isPhotoKept => boolean()();
   TextColumn get state => text()
       .check(state.isIn(const ['draft', 'saved', 'discarded']))
       .map(const EnumConverter(ReceiptState.values))();

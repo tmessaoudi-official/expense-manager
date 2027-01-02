@@ -1,14 +1,17 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/rates/rate_words.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where a rate is typed. It says what a rate looks like once it is wrong.
-class RateField extends StatelessWidget {
+class RateField extends ConsumerWidget {
   const new({
     required this.base,
     required this.quote,
+    required this.day,
     required this.controller,
     required this.onChanged,
     this.autofocus = false,
@@ -17,13 +20,31 @@ class RateField extends StatelessWidget {
 
   final Currency base;
   final Currency quote;
+
+  /// What was known then is what the rate is compared with.
+  final Day day;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final bool autofocus;
 
+  /// The rate of a bank for that day, when what is typed is far from it. The
+  /// user can be right: it stops nothing.
+  AppliedRate? _missed(WidgetRef ref, Decimal? typed) {
+    final rates = ref.watch(ratesProvider(day)).value;
+    if (typed == null || rates == null) return null;
+    final known = selectRate(
+      from: base,
+      to: quote,
+      rates: rates.where((one) => one.provider != FxProvider.user),
+      day: day,
+    );
+    return known != null && isFarFrom(typed, known.value) ? known : null;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final value = parseRate(controller.text);
+    final missed = _missed(ref, value);
     return TextField(
       controller: controller,
       autofocus: autofocus,
@@ -41,7 +62,12 @@ class RateField extends StatelessWidget {
         // Read back the other way round, where a rate typed upside down shows.
         helperText: value == null
             ? null
-            : context.texts.worth(context.turnedRate(base, quote, value)),
+            : [
+                context.texts.worth(context.turnedRate(base, quote, value)),
+                if (missed != null)
+                  context.texts.rateFar(context.rate(base, quote, missed)),
+              ].join('\n'),
+        helperMaxLines: 6,
         errorText: controller.text.trim().isEmpty || value != null
             ? null
             : context.texts.rateWrong,
@@ -124,6 +150,7 @@ class _RateSheetState extends State<_RateSheet> {
                   child: RateField(
                     base: base,
                     quote: quote,
+                    day: widget.day,
                     controller: _text,
                     autofocus: true,
                     onChanged: (_) => setState(() {}),

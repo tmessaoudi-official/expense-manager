@@ -272,6 +272,7 @@ void main() {
       SettingKey.learnsSince,
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
+      SettingKey.receiptPhotos,
       SettingKey.hijriDates,
       SettingKey.hijriStarts,
       SettingKey.zakatCountry,

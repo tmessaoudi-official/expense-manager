@@ -54,7 +54,7 @@ EntryForm _form(ReceiptDraft? draft, {Account? account}) => formOfReceipt(
 
 ReceiptAtHand _hand(
   ReceiptDraft draft, {
-  Map<String, String> accounts = const {},
+  Map<int, String> accounts = const {},
 }) => ReceiptAtHand(
   id: 'draft',
   form: _form(draft),
@@ -159,8 +159,7 @@ void main() {
 
   group('two ways to pay', () {
     final draft = _read(_lines);
-    final names = [for (final way in draft.paidWith) way.label];
-    final known = {names.first: 'meal', names.last: 'bank'};
+    const known = {0: 'meal', 1: 'bank'};
     final form = _form(draft);
 
     test('are offered until their accounts are known', () {
@@ -183,7 +182,10 @@ void main() {
       expect(entry.accountId, 'meal');
       expect(entry.amount, _euros(-1800));
       expect(entry.cover, (accountId: 'bank', amount: _euros(1000)));
-      expect(review.namesFor(entry, ways), known);
+      expect(review.namesFor(entry, ways), {
+        for (final (order, way) in draft.paidWith.indexed)
+          way.label: known[order],
+      });
     });
 
     test('are not offered for another amount, currency or kind', () {
@@ -223,18 +225,39 @@ void main() {
 
     test('cannot both be of one account', () {
       final review = ReceiptReview.of(
-        _hand(draft, accounts: {names.first: 'bank', names.last: 'bank'}),
+        _hand(draft, accounts: const {0: 'bank', 1: 'bank'}),
       );
       expect(ReceiptReview.sharesOf(review.waysOf(form, _all())), isNull);
     });
 
     test('put what covers nothing first', () {
       final review = ReceiptReview.of(
-        _hand(draft, accounts: {names.first: 'bank', names.last: 'loan'}),
+        _hand(draft, accounts: const {0: 'bank', 1: 'loan'}),
       );
       final shares = ReceiptReview.sharesOf(review.waysOf(form, _all()))!;
       expect(shares.account.id, 'loan');
       expect(shares.rest, _euros(800));
+    });
+
+    test('of the same name and the same amount are two all the same', () {
+      final draft = _read([
+        ..._lines.take(6), 'CB 9,00', 'CB 9,00', //
+      ]);
+      final there = Payment(
+        id: 'there',
+        accountId: 'bank',
+        day: Day(2026, 12, 21),
+        amount: _euros(-900),
+        splits: [Split(amount: _euros(-900))],
+      );
+      final hand = _hand(draft).paidBy(there, _euros(900));
+      expect(hand.accounts, {0: 'bank'});
+      final review = ReceiptReview.of(hand)
+          .copyWith(accounts: {...hand.accounts, 1: 'meal'});
+      final ways = review.waysOf(hand.form, _all())!;
+      expect(ways.$1.account!.id, 'bank');
+      expect(ways.$2.account!.id, 'meal');
+      expect(ReceiptReview.areNamed(ways), isFalse);
     });
 
     test('add what was missing to the payment that is there', () {
@@ -249,7 +272,7 @@ void main() {
       );
       final hand = _hand(
         draft,
-        accounts: {names.first: 'meal'},
+        accounts: const {0: 'meal'},
       ).paidBy(there, _euros(1000));
       final review = ReceiptReview.of(hand);
       final ways = review.waysOf(hand.form, _all());

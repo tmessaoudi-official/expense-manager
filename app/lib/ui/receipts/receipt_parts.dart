@@ -49,6 +49,8 @@ class ReceiptTop extends StatelessWidget {
         ] else if (!isTotalTyped &&
             (draft.proof != TotalProof.proven || draft.isAmbiguous))
           ReceiptNote(texts.receiptCheckTotal, isToLookAt: true),
+        if (review.isDayMissing)
+          ReceiptNote(texts.receiptNoDay, isToLookAt: true),
         if (pays != null)
           ReceiptNote(texts.receiptCompletes(context.money(pays.amount.abs()))),
         if (photo != null && isUnderAmount) ...[
@@ -107,7 +109,9 @@ class ReceiptWays extends StatelessWidget {
 
   /// The first one is that of an entry that is there already.
   final bool isFixed;
-  final void Function(String label, String accountId) onChanged;
+
+  /// By the order of the way to pay.
+  final void Function(int order, String accountId) onChanged;
 
   /// One account paid it all.
   final VoidCallback onOne;
@@ -126,10 +130,11 @@ class ReceiptWays extends StatelessWidget {
             ReceiptNote(texts.receiptTwoWays),
             _way(context, first, second, isFixed: isFixed),
             _way(context, second, first),
-            Text(
-              texts.receiptWaysKept,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            if (ReceiptReview.areNamed(ways))
+              Text(
+                texts.receiptWaysKept,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (!isFixed)
               TextButton(onPressed: onOne, child: Text(texts.receiptOneWay)),
           ],
@@ -145,7 +150,7 @@ class ReceiptWays extends StatelessWidget {
     bool isFixed = false,
   }) {
     final texts = context.texts;
-    final (:way, :account) = one;
+    final (:order, :way, :account) = one;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -184,7 +189,7 @@ class ReceiptWays extends StatelessWidget {
                           ],
                           selected: account?.id,
                         );
-                        if (id != null) onChanged(way.label, id);
+                        if (id != null) onChanged(order, id);
                       },
               ),
             ],
@@ -222,12 +227,16 @@ class _ReceiptLinesState extends ConsumerState<ReceiptLines> {
 
   void _tick(int order, {required bool isOn}) {
     setState(() => _refusal = null);
-    final ReceiptReview(:ticked, :moved) = _review;
+    final ReceiptReview(:ticked, :moved, :items) = _review;
+    if (isOn) {
+      return widget.onChanged(_review.copyWith(ticked: {...ticked, order}));
+    }
+    final left = {...moved}..remove(order);
+    final sums = movedSums(items, left, currency: widget.total.currency);
+    // A discount comes back with what it was given on.
+    left.removeWhere((_, id) => sums[id]!.minor <= 0);
     widget.onChanged(
-      _review.copyWith(
-        ticked: isOn ? {...ticked, order} : ({...ticked}..remove(order)),
-        moved: isOn ? null : ({...moved}..remove(order)),
-      ),
+      _review.copyWith(ticked: {...ticked}..remove(order), moved: left),
     );
   }
 

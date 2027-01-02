@@ -461,24 +461,27 @@ later are at feature level: a title, a phase and a short description.
   2. When the reader found the total, the expense is saved in two taps after the photo: confirm the category,
      save.
   3. Nothing is saved before the user confirms. Every field can be corrected. A field the reader was not sure of
-     is left empty and marked; it is never filled with a guess.
+     is left empty and marked; it is never filled with a guess. Without a date the day of today is proposed, as on any new
+     entry, and the form says that it was not found until the user picks one.
   4. The currency is the one printed on the receipt, or else the chosen account's. It never comes from the
      phone's region. A dinar receipt keeps three decimals.
   5. Reading works with no network and makes no network request. The language data ships inside the app.
   6. A receipt for a payment that is already in the ledger, whether typed, captured or imported, is attached
      to that transaction through `ENG-006` and does not create a second one. It can be taken off again: it then waits as a
-     draft, and the transaction does not change.
+     draft, and the transaction does not change. When both payments of a receipt paid in two ways are there, the user is
+     asked whether they are the two parts: then both stay as they are, and the receipt goes with the one that was picked.
   7. A receipt that cannot be read, for instance faded print or a script the reader handles badly, opens quick
      add with the photo attached and says the receipt could not be read.
   8. The kept photo is a reduced copy, at most 1600 pixels on its long side, encrypted on the phone. With "keep
      receipt photos" off, the photo is deleted as soon as the expense is saved or the draft is discarded
-     (`DCN-026`).
+     (`DCN-026`). A photo that was kept with one entry stays when the receipt is given to another.
   9. A draft survives the app being killed. So does a photo when the phone closes the app to make room for the camera: it
      is opened at the next start, after the lock.
   10. The proposed category follows `ENG-005`, using the shop name and the words of the receipt.
   11. When two ways to pay are printed and add up to the total, the review screen proposes the split of `LED-014`
       between two accounts: what each one paid is filled in. The user says which account each printed name is; it is
-      remembered with that name and proposed the next time. The shop counts once in what was spent.
+      remembered with that name and proposed the next time. Two cards that print the same name are two all the same: the
+     amount tells them apart, and nothing is remembered of them. The shop counts once in what was spent.
   12. A receipt shared as a PDF is read as well. When the PDF holds its text, those lines go to `ENG-025` and no reader
       is used; when it holds only a picture, it is read as a photo. Built after the photos.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31
@@ -777,6 +780,8 @@ later are at feature level: a title, a phase and a short description.
   2. With no declared rate, the period's average reference rate is used and named.
   3. A purchase that is in a line of each currency counts once, in what was carried too. What the lines leave out or do not
      know is said here as well.
+  4. A limit that is over, or runs out early, in its own currency says so here too, with the name of the currency when the
+     category has a limit in several. The planning rate changes none of it (`BUD-003` acceptance 2).
 - **Source:** research 07 §5.2
 
 ### BUD-006 — Budget proposals from the user's own history

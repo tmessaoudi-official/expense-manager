@@ -1629,7 +1629,7 @@
   "receiptWaysKept": "Your answer is kept for the next receipts.",
   "receiptOneWay": "All on one account",
   "receiptSplitWays": "Split between two accounts",
-  "receiptGapWay": "Which account for “{label}”?",
+  "receiptGapWay": "Which account for “{label}” ({amount})?",
   "receiptLines": "{count, plural, one{1 line read} other{{count} lines read}}",
   "receiptLinesUnread": "{count, plural, one{One more could not be read.} other{{count} more could not be read.}}",
   "receiptLinesHint": "Tick those of another category.",
@@ -1657,5 +1657,12 @@
   "receiptDetachTitle": "Detach this receipt?",
   "receiptDetachBody": "The transaction does not change. The receipt goes back under “Add a receipt”.",
   "receiptPhotoAway": "The photo is not on this phone.",
-  "photosStay": "The photos of the receipts are not in the file: they stay on this phone."
+  "photosStay": "The photos of the receipts are not in the file: they stay on this phone.",
+  "budgetIn": "In {currency}: {pace}",
+  "rateFar": "Far from the known rate: {rate}. Check it.",
+  "receiptNoDay": "The date was not found. Check the one proposed.",
+  "receiptBothAsk": "{payee}, {amount}, {day}: is it the other part of this receipt?",
+  "receiptBothYes": "Yes, both",
+  "receiptBothNo": "No",
+  "receiptAttachedBoth": "Receipt attached. Both payments stay as they are."
 }

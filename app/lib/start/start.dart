@@ -79,6 +79,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
     final opener = ref.watch(openerProvider);
     final vault = ref.watch(keyVaultProvider);
     if (opener == .app && isErasing(folder)) {
+      ref.read(photoWaitingProvider.notifier).forget();
       // Before the ledger: killed in between, the next start does both again.
       final secrets = ref.read(secretsProvider);
       for (final secret in Secret.values) {
@@ -122,8 +123,9 @@ base class Opening extends AsyncNotifier<StoreOpening> {
   /// The camera wrote in the same folder: what it left is read first.
   Future<void> _tidy() async {
     final files = ref.read(backupFilesProvider);
-    await ref.read(photoWaitingProvider.notifier).find();
-    await files.tidy();
+    if (await ref.read(photoWaitingProvider.notifier).find()) {
+      await files.tidy();
+    }
   }
 
   void tryAgain() => ref.invalidateSelf();
@@ -169,6 +171,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
         if (isErased(folder)) throw const NotErased();
         rethrow;
       }
+      ref.read(photoWaitingProvider.notifier).forget();
       try {
         await ref.read(phoneRemindersProvider).dropAll();
       } on Exception {

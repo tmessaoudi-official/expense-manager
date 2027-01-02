@@ -10874,6 +10874,20 @@
             ]
           },
           {
+            "name": "is_photo_kept",
+            "getter_name": "isPhotoKept",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"is_photo_kept\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"is_photo_kept\" IN (0, 1))"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
             "name": "state",
             "getter_name": "state",
             "moor_type": "string",
@@ -12436,7 +12450,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"receipt\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), \"attachment_id\" TEXT NULL REFERENCES attachment (id), \"state\" TEXT NOT NULL CHECK(\"state\" IN ('draft', 'saved', 'discarded')), \"reader\" TEXT NOT NULL CHECK(\"reader\" IN ('tesseract', 'system', 'pdf', 'none')), \"reader_languages\" TEXT NULL, \"text_raw\" TEXT NULL, \"payee_text\" TEXT NULL, \"receipt_date\" TEXT NULL CHECK(\"receipt_date\" LIKE '____-__-__'), \"total_minor\" INTEGER NULL, \"currency\" TEXT NULL REFERENCES currency (code), \"stamp_duty_minor\" INTEGER NULL, \"vat_lines\" TEXT NULL, \"payments\" TEXT NULL, \"total_confidence_bp\" INTEGER NOT NULL, \"unread_line_count\" INTEGER NOT NULL, PRIMARY KEY (\"id\")) STRICT;"
+          "sql": "CREATE TABLE IF NOT EXISTS \"receipt\" (\"household_id\" TEXT NOT NULL REFERENCES household (id), \"id\" TEXT NOT NULL CHECK(LENGTH(\"id\") = 36 AND \"id\" = LOWER(\"id\")), \"created_at\" INTEGER NOT NULL, \"updated_at\" INTEGER NOT NULL, \"deleted_at\" INTEGER NULL, \"transaction_id\" TEXT NULL REFERENCES \"transaction\" (id), \"attachment_id\" TEXT NULL REFERENCES attachment (id), \"is_photo_kept\" INTEGER NOT NULL CHECK (\"is_photo_kept\" IN (0, 1)), \"state\" TEXT NOT NULL CHECK(\"state\" IN ('draft', 'saved', 'discarded')), \"reader\" TEXT NOT NULL CHECK(\"reader\" IN ('tesseract', 'system', 'pdf', 'none')), \"reader_languages\" TEXT NULL, \"text_raw\" TEXT NULL, \"payee_text\" TEXT NULL, \"receipt_date\" TEXT NULL CHECK(\"receipt_date\" LIKE '____-__-__'), \"total_minor\" INTEGER NULL, \"currency\" TEXT NULL REFERENCES currency (code), \"stamp_duty_minor\" INTEGER NULL, \"vat_lines\" TEXT NULL, \"payments\" TEXT NULL, \"total_confidence_bp\" INTEGER NOT NULL, \"unread_line_count\" INTEGER NOT NULL, PRIMARY KEY (\"id\")) STRICT;"
         }
       ]
     },

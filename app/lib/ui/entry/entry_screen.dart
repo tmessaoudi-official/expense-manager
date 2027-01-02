@@ -623,7 +623,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               entry as Payment,
               review.waysOf(form, accounts),
             ),
-            moved: form.parts.isEmpty && review.hasLines(_typedIn(accounts))
+            moved: review.hasLines(form, _typedIn(accounts))
                 ? review.moved
                 : const {},
           );
@@ -949,7 +949,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         : review.written(current, typedIn, shares);
     final waits = review == null
         ? null
-        : _waitsFor(review, ways, shares, isDivided: divided != null);
+        : _waitsFor(
+            review,
+            ways,
+            shares,
+            hasLines: review.hasLines(current, typedIn),
+            isDivided: divided != null,
+          );
     // A tick, or another amount, changes nothing of what is in view.
     _follow(
       repayment is Repays && !repayment.isEmpty
@@ -1024,8 +1030,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             ways: ways,
             accounts: accounts.values,
             isFixed: review!.hand.pays != null,
-            onChanged: (label, id) => _say(
-              review.copyWith(accounts: {...review.accounts, label: id}),
+            onChanged: (order, id) => _say(
+              review.copyWith(accounts: {...review.accounts, order: id}),
             ),
             onOne: () => _say(review.copyWith(isShared: false)),
           )
@@ -1099,10 +1105,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _payeeField(context, current),
           if (review != null) ...[
             const SizedBox(height: 8),
-            // What was divided by hand is not divided again.
-            if (current.kind == EntryKind.expense &&
-                current.parts.isEmpty &&
-                review.hasLines(typedIn))
+            if (review.hasLines(current, typedIn))
               ReceiptLines(
                 review: review,
                 total: current.amount.money(typedIn),
@@ -1295,16 +1298,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     ReceiptReview review,
     (PaidWay, PaidWay)? ways,
     Shares? shares, {
+    required bool hasLines,
     required bool isDivided,
   }) {
     final texts = context.texts;
     if (ways != null && shares == null) {
       final (first, second) = ways;
+      final way = (first.account == null ? first : second).way;
       return texts.receiptGapWay(
-        (first.account == null ? first : second).way.label,
+        way.label,
+        context.money(way.amount, isTyped: true),
       );
     }
-    if (review.ticked.isNotEmpty) return texts.receiptGapLines;
+    if (hasLines && review.ticked.isNotEmpty) return texts.receiptGapLines;
     return isDivided ? null : texts.receiptGapTooMuch;
   }
 
@@ -1708,6 +1714,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               last: Day(today.year + 5, 12, 31),
             );
             if (chosen == null) return;
+            _review = _review?.copyWith(isDaySaid: true);
             _change(
               _form!.copyWith(
                 day: () => _isNew && chosen == today ? null : chosen,

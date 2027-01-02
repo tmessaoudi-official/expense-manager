@@ -6,8 +6,9 @@ import 'package:expense_manager/receipts/receipt_form.dart';
 import 'package:flutter/foundation.dart';
 import 'package:store/store.dart';
 
-/// One way to pay that is printed, and the account the user gave to it.
-typedef PaidWay = ({ReceiptPayment way, Account? account});
+/// One way to pay that is printed, the order it comes in, and the account the
+/// user gave to it.
+typedef PaidWay = ({int order, ReceiptPayment way, Account? account});
 
 /// What the user says of a receipt while they look at it (`SCR-005`). The form
 /// of its expense is kept apart: what is said here is worked into it each time,
@@ -20,16 +21,20 @@ final class ReceiptReview {
     this.ticked = const {},
     this.moved = const {},
     this.isShared = true,
+    this.isDaySaid = false,
     this.keepsPhoto,
   });
 
-  factory of(ReceiptAtHand hand) =>
-      ReceiptReview(hand, accounts: hand.accounts);
+  factory of(ReceiptAtHand hand) => ReceiptReview(
+    hand,
+    accounts: hand.accounts,
+    keepsPhoto: hand.isPhotoKept ? true : null,
+  );
 
   final ReceiptAtHand hand;
 
-  /// The account of each way to pay, by its printed name.
-  final Map<String, String> accounts;
+  /// The account of each way to pay, by its order.
+  final Map<int, String> accounts;
 
   /// The lines that wait for a category, by their order.
   final Set<int> ticked;
@@ -40,16 +45,28 @@ final class ReceiptReview {
   /// False once the user said that one account paid it all.
   final bool isShared;
 
+  /// The user picked the day.
+  final bool isDaySaid;
+
   /// Null while the user said nothing: the setting says it.
   final bool? keepsPhoto;
 
   List<ReceiptItem> get items => hand.draft?.items ?? const [];
 
+  /// The day was not read, and that of today stands for it until the user says
+  /// another.
+  bool get isDayMissing =>
+      !isDaySaid &&
+      hand.pays == null &&
+      hand.draft != null &&
+      hand.draft!.day == null;
+
   ReceiptReview copyWith({
-    Map<String, String>? accounts,
+    Map<int, String>? accounts,
     Set<int>? ticked,
     Map<int, String>? moved,
     bool? isShared,
+    bool? isDaySaid,
     bool? keepsPhoto,
   }) => ReceiptReview(
     hand,
@@ -57,6 +74,7 @@ final class ReceiptReview {
     ticked: ticked ?? this.ticked,
     moved: moved ?? this.moved,
     isShared: isShared ?? this.isShared,
+    isDaySaid: isDaySaid ?? this.isDaySaid,
     keepsPhoto: keepsPhoto ?? this.keepsPhoto,
   );
 
@@ -77,15 +95,16 @@ final class ReceiptReview {
         form.amount.money(currency) != hand.draft!.total!.abs()) {
       return null;
     }
-    PaidWay said(ReceiptPayment way) {
-      final given = all[accounts[way.label]];
+    PaidWay said(int order, ReceiptPayment way) {
+      final given = all[accounts[order]];
       return (
+        order: order,
         way: way,
         account: given?.currency.code == currency.code ? given : null,
       );
     }
 
-    final (first, second) = (said(one), said(other));
+    final (first, second) = (said(0, one), said(1, other));
     // The one that was there before the receipt keeps its entry.
     final isOfSecond = switch (hand.pays) {
       final entry? => second.account?.id == entry.accountId,
@@ -101,8 +120,8 @@ final class ReceiptReview {
   /// Who pays, when two ways did and their accounts are known.
   static Shares? sharesOf((PaidWay, PaidWay)? ways) => switch (ways) {
     (
-      (way: final own, account: final account?),
-      (way: final rest, account: final other?),
+      (order: _, way: final own, account: final account?),
+      (order: _, way: final rest, account: final other?),
     )
         when other.covers(account) =>
       Shares(
@@ -115,9 +134,18 @@ final class ReceiptReview {
     _ => null,
   };
 
-  /// Whether the lines are in the currency that is typed.
-  bool hasLines(Currency typedIn) =>
-      items.isNotEmpty && hand.draft!.currency.code == typedIn.code;
+  /// Whether a printed name says which of [ways] it is. When both print the
+  /// same, it is of no use the next time.
+  static bool areNamed((PaidWay, PaidWay) ways) =>
+      paymentNameKey(ways.$1.way.label) != paymentNameKey(ways.$2.way.label);
+
+  /// Whether lines can go to another category: those of an expense, in the
+  /// currency that is typed. What was divided by hand is not divided again.
+  bool hasLines(EntryForm form, Currency typedIn) =>
+      form.kind == EntryKind.expense &&
+      form.parts.isEmpty &&
+      items.isNotEmpty &&
+      hand.draft!.currency.code == typedIn.code;
 
   /// What is written of [form] in [currency]: on the account that paid, with
   /// the lines that were moved. Null when those are worth more than the total.
@@ -125,9 +153,7 @@ final class ReceiptReview {
     final on = shares == null
         ? form
         : form.copyWith(accountId: shares.account.id);
-    if (moved.isEmpty || form.parts.isNotEmpty || !hasLines(currency)) {
-      return on;
-    }
+    if (moved.isEmpty || !hasLines(form, currency)) return on;
     return withMoved(
       on,
       movedSums(items, moved, currency: currency),
@@ -139,10 +165,10 @@ final class ReceiptReview {
   /// it the next time.
   Map<String, String> namesFor(Payment entry, (PaidWay, PaidWay)? ways) {
     if (ways case (
-      (way: final a, account: final one?),
-      (way: final b, account: final two?),
+      (order: _, way: final a, account: final one?),
+      (order: _, way: final b, account: final two?),
     )) {
-      return {a.label: one.id!, b.label: two.id!};
+      return areNamed(ways) ? {a.label: one.id!, b.label: two.id!} : const {};
     }
     return switch (hand.draft?.paidWith) {
       [final only]

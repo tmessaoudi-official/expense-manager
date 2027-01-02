@@ -9910,11 +9910,11 @@ abstract class AppLocalizations {
   /// **'Répartir entre deux comptes'**
   String get receiptSplitWays;
 
-  /// In place of the save button
+  /// In place of the save button. Two cards can print the same label
   ///
   /// In fr, this message translates to:
-  /// **'Quel compte pour « {label} » ?'**
-  String receiptGapWay(String label);
+  /// **'Quel compte pour « {label} » ({amount}) ?'**
+  String receiptGapWay(String label, String amount);
 
   /// Title of the lines
   ///
@@ -10083,6 +10083,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.'**
   String get photosStay;
+
+  /// The state of the limit in one currency, when a category has limits in several. {pace} is 'Limit exceeded', or when it runs out
+  ///
+  /// In fr, this message translates to:
+  /// **'En {currency} : {pace}'**
+  String budgetIn(String currency, String pace);
+
+  /// Under a rate that the user types, when it is more than half as high again, or lower by as much. {rate} is '1 € = 3.3353 DT'
+  ///
+  /// In fr, this message translates to:
+  /// **'Loin du taux connu : {rate}. Vérifiez-le.'**
+  String rateFar(String rate);
+
+  /// On the form of a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'La date n’a pas été trouvée. Vérifiez celle qui est proposée.'**
+  String get receiptNoDay;
+
+  /// Two cards paid one receipt, and both payments are there
+  ///
+  /// In fr, this message translates to:
+  /// **'{payee}, {amount}, le {day} : est-ce l’autre partie de ce ticket ?'**
+  String receiptBothAsk(String payee, String amount, String day);
+
+  /// Answer to receiptBothAsk
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, les deux'**
+  String get receiptBothYes;
+
+  /// Answer to receiptBothAsk
+  ///
+  /// In fr, this message translates to:
+  /// **'Non'**
+  String get receiptBothNo;
+
+  /// After receiptBothYes
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket joint. Les deux paiements restent tels quels.'**
+  String get receiptAttachedBoth;
 }
 
 class _AppLocalizationsDelegate

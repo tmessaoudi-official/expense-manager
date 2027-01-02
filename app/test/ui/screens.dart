@@ -1292,6 +1292,18 @@ final List<ScreenUnderTest> _receiptScreens = [
     lines: someReceiptOfTwo,
     ledger: fillMealCard,
   ),
+  _photographed(
+    'two cards of one name, and no day',
+    find.byType(ReceiptTop),
+    lines: [
+      for (final (at, line) in someReceiptOfTwo.indexed)
+        if (at == 6) 'CB 8,00' else if (at != 1) line,
+    ],
+    ledger: fillMealCard,
+    then: [
+      (named: ['Courses', 'Groceries']),
+    ],
+  ),
   _photographed('not read', find.byType(ReceiptTop), lines: null),
   _photographed(
     'there already',

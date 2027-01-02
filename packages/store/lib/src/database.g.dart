@@ -30431,6 +30431,20 @@ class $ReceiptTableTable extends ReceiptTable
       'REFERENCES attachment (id)',
     ),
   );
+  static const VerificationMeta _isPhotoKeptMeta = const VerificationMeta(
+    'isPhotoKept',
+  );
+  @override
+  late final GeneratedColumn<bool> isPhotoKept = GeneratedColumn<bool>(
+    'is_photo_kept',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_photo_kept" IN (0, 1))',
+    ),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<ReceiptState, String> state =
       GeneratedColumn<String>(
@@ -30583,6 +30597,7 @@ class $ReceiptTableTable extends ReceiptTable
     deletedAt,
     transactionId,
     attachmentId,
+    isPhotoKept,
     state,
     reader,
     readerLanguages,
@@ -30642,6 +30657,17 @@ class $ReceiptTableTable extends ReceiptTable
           _attachmentIdMeta,
         ),
       );
+    }
+    if (data.containsKey('is_photo_kept')) {
+      context.handle(
+        _isPhotoKeptMeta,
+        isPhotoKept.isAcceptableOrUnknown(
+          data['is_photo_kept']!,
+          _isPhotoKeptMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isPhotoKeptMeta);
     }
     if (data.containsKey('reader_languages')) {
       context.handle(
@@ -30762,6 +30788,10 @@ class $ReceiptTableTable extends ReceiptTable
         DriftSqlType.string,
         data['${effectivePrefix}attachment_id'],
       ),
+      isPhotoKept: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_photo_kept'],
+      )!,
       state: $ReceiptTableTable.$converterstate.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -30856,6 +30886,9 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
   final DateTime? deletedAt;
   final String? transactionId;
   final String? attachmentId;
+
+  /// The user kept its photo when it went with an entry, be it off it since.
+  final bool isPhotoKept;
   final ReceiptState state;
   final ReceiptSource reader;
   final String? readerLanguages;
@@ -30877,6 +30910,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
     this.deletedAt,
     this.transactionId,
     this.attachmentId,
+    required this.isPhotoKept,
     required this.state,
     required this.reader,
     this.readerLanguages,
@@ -30917,6 +30951,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
     if (!nullToAbsent || attachmentId != null) {
       map['attachment_id'] = Variable<String>(attachmentId);
     }
+    map['is_photo_kept'] = Variable<bool>(isPhotoKept);
     {
       map['state'] = Variable<String>(
         $ReceiptTableTable.$converterstate.toSql(state),
@@ -30976,6 +31011,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
       attachmentId: attachmentId == null && nullToAbsent
           ? const Value.absent()
           : Value(attachmentId),
+      isPhotoKept: Value(isPhotoKept),
       state: Value(state),
       reader: Value(reader),
       readerLanguages: readerLanguages == null && nullToAbsent
@@ -31023,6 +31059,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       transactionId: serializer.fromJson<String?>(json['transactionId']),
       attachmentId: serializer.fromJson<String?>(json['attachmentId']),
+      isPhotoKept: serializer.fromJson<bool>(json['isPhotoKept']),
       state: serializer.fromJson<ReceiptState>(json['state']),
       reader: serializer.fromJson<ReceiptSource>(json['reader']),
       readerLanguages: serializer.fromJson<String?>(json['readerLanguages']),
@@ -31049,6 +31086,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'transactionId': serializer.toJson<String?>(transactionId),
       'attachmentId': serializer.toJson<String?>(attachmentId),
+      'isPhotoKept': serializer.toJson<bool>(isPhotoKept),
       'state': serializer.toJson<ReceiptState>(state),
       'reader': serializer.toJson<ReceiptSource>(reader),
       'readerLanguages': serializer.toJson<String?>(readerLanguages),
@@ -31073,6 +31111,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
     Value<DateTime?> deletedAt = const Value.absent(),
     Value<String?> transactionId = const Value.absent(),
     Value<String?> attachmentId = const Value.absent(),
+    bool? isPhotoKept,
     ReceiptState? state,
     ReceiptSource? reader,
     Value<String?> readerLanguages = const Value.absent(),
@@ -31096,6 +31135,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
         ? transactionId.value
         : this.transactionId,
     attachmentId: attachmentId.present ? attachmentId.value : this.attachmentId,
+    isPhotoKept: isPhotoKept ?? this.isPhotoKept,
     state: state ?? this.state,
     reader: reader ?? this.reader,
     readerLanguages: readerLanguages.present
@@ -31129,6 +31169,9 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
       attachmentId: data.attachmentId.present
           ? data.attachmentId.value
           : this.attachmentId,
+      isPhotoKept: data.isPhotoKept.present
+          ? data.isPhotoKept.value
+          : this.isPhotoKept,
       state: data.state.present ? data.state.value : this.state,
       reader: data.reader.present ? data.reader.value : this.reader,
       readerLanguages: data.readerLanguages.present
@@ -31167,6 +31210,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
           ..write('deletedAt: $deletedAt, ')
           ..write('transactionId: $transactionId, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('isPhotoKept: $isPhotoKept, ')
           ..write('state: $state, ')
           ..write('reader: $reader, ')
           ..write('readerLanguages: $readerLanguages, ')
@@ -31185,7 +31229,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     householdId,
     id,
     createdAt,
@@ -31193,6 +31237,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
     deletedAt,
     transactionId,
     attachmentId,
+    isPhotoKept,
     state,
     reader,
     readerLanguages,
@@ -31206,7 +31251,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
     payments,
     totalConfidenceBp,
     unreadLineCount,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -31218,6 +31263,7 @@ class ReceiptRow extends DataClass implements Insertable<ReceiptRow> {
           other.deletedAt == this.deletedAt &&
           other.transactionId == this.transactionId &&
           other.attachmentId == this.attachmentId &&
+          other.isPhotoKept == this.isPhotoKept &&
           other.state == this.state &&
           other.reader == this.reader &&
           other.readerLanguages == this.readerLanguages &&
@@ -31241,6 +31287,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
   final Value<DateTime?> deletedAt;
   final Value<String?> transactionId;
   final Value<String?> attachmentId;
+  final Value<bool> isPhotoKept;
   final Value<ReceiptState> state;
   final Value<ReceiptSource> reader;
   final Value<String?> readerLanguages;
@@ -31263,6 +31310,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
     this.deletedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
     this.attachmentId = const Value.absent(),
+    this.isPhotoKept = const Value.absent(),
     this.state = const Value.absent(),
     this.reader = const Value.absent(),
     this.readerLanguages = const Value.absent(),
@@ -31286,6 +31334,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
     this.deletedAt = const Value.absent(),
     this.transactionId = const Value.absent(),
     this.attachmentId = const Value.absent(),
+    required bool isPhotoKept,
     required ReceiptState state,
     required ReceiptSource reader,
     this.readerLanguages = const Value.absent(),
@@ -31304,6 +31353,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
        id = Value(id),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt),
+       isPhotoKept = Value(isPhotoKept),
        state = Value(state),
        reader = Value(reader),
        totalConfidenceBp = Value(totalConfidenceBp),
@@ -31316,6 +31366,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
     Expression<int>? deletedAt,
     Expression<String>? transactionId,
     Expression<String>? attachmentId,
+    Expression<bool>? isPhotoKept,
     Expression<String>? state,
     Expression<String>? reader,
     Expression<String>? readerLanguages,
@@ -31339,6 +31390,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (transactionId != null) 'transaction_id': transactionId,
       if (attachmentId != null) 'attachment_id': attachmentId,
+      if (isPhotoKept != null) 'is_photo_kept': isPhotoKept,
       if (state != null) 'state': state,
       if (reader != null) 'reader': reader,
       if (readerLanguages != null) 'reader_languages': readerLanguages,
@@ -31364,6 +31416,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
     Value<DateTime?>? deletedAt,
     Value<String?>? transactionId,
     Value<String?>? attachmentId,
+    Value<bool>? isPhotoKept,
     Value<ReceiptState>? state,
     Value<ReceiptSource>? reader,
     Value<String?>? readerLanguages,
@@ -31387,6 +31440,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
       deletedAt: deletedAt ?? this.deletedAt,
       transactionId: transactionId ?? this.transactionId,
       attachmentId: attachmentId ?? this.attachmentId,
+      isPhotoKept: isPhotoKept ?? this.isPhotoKept,
       state: state ?? this.state,
       reader: reader ?? this.reader,
       readerLanguages: readerLanguages ?? this.readerLanguages,
@@ -31433,6 +31487,9 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
     }
     if (attachmentId.present) {
       map['attachment_id'] = Variable<String>(attachmentId.value);
+    }
+    if (isPhotoKept.present) {
+      map['is_photo_kept'] = Variable<bool>(isPhotoKept.value);
     }
     if (state.present) {
       map['state'] = Variable<String>(
@@ -31495,6 +31552,7 @@ class ReceiptTableCompanion extends UpdateCompanion<ReceiptRow> {
           ..write('deletedAt: $deletedAt, ')
           ..write('transactionId: $transactionId, ')
           ..write('attachmentId: $attachmentId, ')
+          ..write('isPhotoKept: $isPhotoKept, ')
           ..write('state: $state, ')
           ..write('reader: $reader, ')
           ..write('readerLanguages: $readerLanguages, ')

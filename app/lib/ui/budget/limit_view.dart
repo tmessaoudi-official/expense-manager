@@ -91,26 +91,53 @@ class LimitView extends ConsumerWidget {
 
 /// A category over the currencies it has a limit in, seen in one (`BUD-005`).
 class JointView extends ConsumerWidget {
-  const new(this.line, {super.key});
+  const new(this.line, {required this.limits, super.key});
 
   final JointLine line;
 
+  /// The limits it is made of, each in its own currency. What is said of them
+  /// is said of each: a rate that moves changes the state of no limit
+  /// (`BUD-003` acceptance 2).
+  final List<BudgetLine> limits;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _Figures(
-    category: categoryOf(ref, line.categoryId),
-    limit: line.limit,
-    spent: line.spent,
-    available: line.available,
-    colour: Theme.of(context).colorScheme.primary,
-    notes: _behindIt(
-      context,
-      carried: line.carried,
-      leftOut: line.leftOut,
-      leftOutBefore: line.leftOutBefore,
-      isEstimated: line.isEstimated,
-      withoutRate: line.withoutRate,
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final worst = [
+      for (final state in [PaceState.over, PaceState.runsOut])
+        for (final one in limits)
+          if (one.state.pace.state == state) one,
+    ];
+    final look = paceLook(context, worst.firstOrNull?.state.pace.state);
+    final only = limits.length == 1 ? limits.single : null;
+    return _Figures(
+      category: categoryOf(ref, line.categoryId),
+      limit: line.limit,
+      spent: line.spent,
+      available: line.available,
+      colour: look.colour,
+      icon: look.icon,
+      pace: only != null
+          ? context.paceOf(only, today: today)
+          : worst.isEmpty
+          ? null
+          : [
+              for (final one in worst)
+                context.texts.budgetIn(
+                  context.currencyInside(one.key.currency),
+                  context.paceOf(one, today: today)!,
+                ),
+            ].join('\n'),
+      notes: _behindIt(
+        context,
+        carried: line.carried,
+        leftOut: line.leftOut,
+        leftOutBefore: line.leftOutBefore,
+        isEstimated: line.isEstimated,
+        withoutRate: line.withoutRate,
+      ),
+    );
+  }
 }
 
 /// What the figures rest on, and what is in none of them. What the periods
