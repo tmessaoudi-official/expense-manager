@@ -38,6 +38,11 @@ abstract final class ReplacedLedgers {
     return await copy.rename(kept);
   }
 
+  /// Whether one is kept in [folder].
+  static bool isAny(Directory folder) => folder.listSync().any(
+    (file) => file.uri.pathSegments.last.startsWith(_begin),
+  );
+
   /// Deletes those of an earlier start, and what a kill left of a copy.
   static Future<void> forgetFormer(Directory folder) async {
     for (final file in _real(folder).listSync().whereType<File>().toList()) {

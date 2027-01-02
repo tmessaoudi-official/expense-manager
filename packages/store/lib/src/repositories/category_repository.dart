@@ -254,6 +254,14 @@ final class CategoryRepository {
         updatedAt: Value(change.at),
       ),
     );
+    await (_db.update(
+      _db.receiptLineTable,
+    )..where((row) => row.categoryId.equals(from))).write(
+      ReceiptLineTableCompanion(
+        categoryId: Value(into),
+        updatedAt: Value(change.at),
+      ),
+    );
     final payees = _db.payeeTable;
     await (_db.update(
       payees,

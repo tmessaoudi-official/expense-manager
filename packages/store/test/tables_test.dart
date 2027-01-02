@@ -24,7 +24,7 @@ void main() {
   test('a link to a table that grows is followed through an index', () async {
     // For each row that goes, SQLite looks for those that name it. Without an
     // index it reads them all: a restore would take minutes.
-    const growing = {'transaction', 'import_merge'};
+    const growing = {'transaction', 'import_merge', 'attachment', 'receipt'};
     // A few counts of cash, however long the ledger.
     const few = {
       'cash_count.adjustment_transaction_id',
@@ -55,7 +55,7 @@ void main() {
         ];
       }
     }
-    expect(followed, hasLength(10));
+    expect(followed, hasLength(14));
     expect(
       followed.values,
       everyElement(everyElement(startsWith('SEARCH'))),

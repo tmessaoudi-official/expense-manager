@@ -9,6 +9,7 @@ import 'package:store/src/tables/identity.dart';
 import 'package:store/src/tables/imports.dart';
 import 'package:store/src/tables/ledger.dart';
 import 'package:store/src/tables/rates.dart';
+import 'package:store/src/tables/receipts.dart';
 import 'package:store/src/tables/reference.dart';
 import 'package:store/src/tables/reminders.dart';
 import 'package:store/src/tables/series.dart';
@@ -56,17 +57,21 @@ part 'database.g.dart';
     ZakatThresholdTable,
     ZakatItemTable,
     ZakatRecordTable,
+    AttachmentTable,
+    ReceiptTable,
+    ReceiptLineTable,
+    PaymentNameTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 21;
+  static const newestVersion = 22;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -711,6 +716,74 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
       await customStatement(
         'ALTER TABLE "scheduled_notification_of_21" '
         'RENAME TO "scheduled_notification"',
+      );
+    },
+    21: (_) async {
+      await customStatement(
+        'CREATE TABLE "attachment" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id")'
+        ' = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, '
+        '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, '
+        '"transaction_id" TEXT NULL REFERENCES "transaction" (id), '
+        '"file_path" TEXT NOT NULL, "mime" TEXT NOT NULL, "sha256" TEXT '
+        'NOT NULL, "byte_size" INTEGER NOT NULL CHECK("byte_size" > 0), '
+        '"kind" TEXT NOT NULL CHECK("kind" IN (\'receipt\', \'invoice\', '
+        '\'exchange_slip\', \'statement\', \'other\')), PRIMARY KEY ("id")) '
+        'STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "receipt" ("household_id" TEXT NOT NULL REFERENCES '
+        'household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND '
+        '"id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at"'
+        ' INTEGER NOT NULL, "deleted_at" INTEGER NULL, "transaction_id" '
+        'TEXT NULL REFERENCES "transaction" (id), "attachment_id" TEXT '
+        'NULL REFERENCES attachment (id), "state" TEXT NOT NULL '
+        'CHECK("state" IN (\'draft\', \'saved\', \'discarded\')), "reader" TEXT'
+        ' NOT NULL CHECK("reader" IN (\'tesseract\', \'system\', \'pdf\', '
+        '\'none\')), "reader_languages" TEXT NULL, "text_raw" TEXT NULL, '
+        '"payee_text" TEXT NULL, "receipt_date" TEXT NULL '
+        'CHECK("receipt_date" LIKE \'____-__-__\'), "total_minor" INTEGER '
+        'NULL, "currency" TEXT NULL REFERENCES currency (code), '
+        '"stamp_duty_minor" INTEGER NULL, "vat_lines" TEXT NULL, '
+        '"payments" TEXT NULL, "total_confidence_bp" INTEGER NOT NULL, '
+        '"unread_line_count" INTEGER NOT NULL, PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "receipt_line" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id")'
+        ' = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, '
+        '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, '
+        '"receipt_id" TEXT NOT NULL REFERENCES receipt (id), "sort_order"'
+        ' INTEGER NOT NULL, "label_raw" TEXT NOT NULL, "quantity_milli" '
+        'INTEGER NULL, "amount_minor" INTEGER NOT NULL, "kind" TEXT NOT '
+        'NULL CHECK("kind" IN (\'item\', \'discount\')), "category_id" TEXT '
+        'NULL REFERENCES category (id), PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE TABLE "payment_name" ("household_id" TEXT NOT NULL '
+        'REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id")'
+        ' = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, '
+        '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, '
+        '"name_key" TEXT NOT NULL, "account_id" TEXT NOT NULL REFERENCES '
+        'account (id), PRIMARY KEY ("id")) STRICT',
+      );
+      await customStatement(
+        'CREATE INDEX attachment_transaction ON attachment '
+        '(transaction_id)',
+      );
+      await customStatement(
+        'CREATE INDEX receipt_transaction ON receipt (transaction_id)',
+      );
+      await customStatement(
+        'CREATE INDEX receipt_attachment ON receipt (attachment_id)',
+      );
+      await customStatement(
+        'CREATE INDEX receipt_line_order ON receipt_line (receipt_id, '
+        'sort_order)',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX payment_name_key ON payment_name '
+        '(household_id, name_key) WHERE deleted_at IS NULL',
       );
     },
   };
