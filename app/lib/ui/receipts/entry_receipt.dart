@@ -151,7 +151,9 @@ class KeptReceiptScreen extends ConsumerWidget {
     }
     return switch (held.value) {
       final bytes? => ReceiptStrip(bytes),
-      null => ReceiptNote(texts.receiptPhotoAway),
+      null => ReceiptNote(
+        photo.mime == pdfType ? texts.receiptPdfAway : texts.receiptPhotoAway,
+      ),
     };
   }
 }

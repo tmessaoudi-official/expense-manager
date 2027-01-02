@@ -53,7 +53,7 @@ final class _Again extends _Way {
   final String id;
 }
 
-enum _From { camera, pictures }
+enum _From { camera, pictures, files }
 
 class _Ways extends ConsumerStatefulWidget {
   const new({required this.offersDrafts});
@@ -71,6 +71,7 @@ class _WaysState extends ConsumerState<_Ways> {
 
   /// The way that gave a photo that could not be read.
   _From? _unread;
+  bool _isTooLarge = false;
 
   Future<void> _ask(_From way, Future<Uint8List?> Function() from) async {
     if (_isAsking) return;
@@ -78,6 +79,7 @@ class _WaysState extends ConsumerState<_Ways> {
     setState(() {
       _isAsking = true;
       _hasNoCamera = false;
+      _isTooLarge = false;
       _unread = null;
     });
     try {
@@ -86,6 +88,8 @@ class _WaysState extends ConsumerState<_Ways> {
       if (photo != null) return navigator.pop(_Photo(photo));
     } on NoCamera {
       if (mounted) setState(() => _hasNoCamera = true);
+    } on FileTooLarge {
+      if (mounted) setState(() => _isTooLarge = true);
     } on PhotoNotRead {
       if (mounted) setState(() => _unread = way);
     } finally {
@@ -123,6 +127,16 @@ class _WaysState extends ConsumerState<_Ways> {
               ? texts.receiptNotOpened
               : texts.receiptPickHint,
           onTap: () => _ask(.pictures, pictures.pick),
+        ),
+        LedgerTile(
+          leading: const Icon(Icons.picture_as_pdf_outlined),
+          title: texts.receiptFile,
+          subtitle: _isTooLarge
+              ? texts.receiptFileTooLarge
+              : _unread == _From.files
+              ? texts.receiptFileNotOpened
+              : texts.receiptFileHint,
+          onTap: () => _ask(.files, pictures.file),
         ),
         _padded(Text(texts.receiptPrivate)),
         if (drafts.isNotEmpty) _padded(FormTitle(texts.receiptWaiting)),

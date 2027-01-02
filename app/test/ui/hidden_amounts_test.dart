@@ -126,6 +126,7 @@ const _typed = {
   'receipt: two cards of one name, and no day':
       '18 € | « CB » : 8,00 € | « CB » : 10,00 € '
       '| Quel compte pour « CB » (8,00 €) ?',
+  'receipt: of a PDF': '18 €',
   'receipt: not read': '0 €',
   'receipt: there already':
       'Ce ticket de 18,00 € ressemble à un paiement déjà noté. Touchez-le pour '

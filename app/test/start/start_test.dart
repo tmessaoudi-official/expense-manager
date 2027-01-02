@@ -68,6 +68,9 @@ final class _Pictures implements ReceiptPictures {
   @override
   Future<bool> isAsking() async => isOpen;
 
+  @override
+  Future<Uint8List?> file() async => null;
+
   /// It comes once this ends.
   final Future<void>? waits;
   int? tidiedBefore;

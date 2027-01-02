@@ -9667,7 +9667,7 @@ abstract class AppLocalizations {
   /// A receipt that waits
   ///
   /// In fr, this message translates to:
-  /// **'Photographié : {day}'**
+  /// **'Ajouté : {day}'**
   String receiptOf(String day);
 
   /// Title of the page that shows where the paper is
@@ -9775,7 +9775,7 @@ abstract class AppLocalizations {
   /// Failure
   ///
   /// In fr, this message translates to:
-  /// **'Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.'**
+  /// **'Le téléphone n’a pas donné la clé qui protège vos tickets. Réessayez.'**
   String get receiptLocked;
 
   /// Failure
@@ -9805,7 +9805,7 @@ abstract class AppLocalizations {
   /// Above the form
   ///
   /// In fr, this message translates to:
-  /// **'La photo n’a pas pu être ouverte. Ce qui a été lu est là.'**
+  /// **'Le ticket n’a pas pu être ouvert. Ce qui a été lu est là.'**
   String get receiptNoPhoto;
 
   /// Above the form
@@ -10009,7 +10009,7 @@ abstract class AppLocalizations {
   /// Body of the question
   ///
   /// In fr, this message translates to:
-  /// **'Sa photo et ce qui a été lu seront supprimés.'**
+  /// **'Le ticket et ce qui a été lu seront supprimés.'**
   String get receiptDiscardBody;
 
   /// Beside an entry of the list that has a receipt
@@ -10021,13 +10021,13 @@ abstract class AppLocalizations {
   /// Switch of the settings
   ///
   /// In fr, this message translates to:
-  /// **'Garder les photos des tickets'**
+  /// **'Garder les photos et les PDF des tickets'**
   String get settingsPhotos;
 
   /// Under the switch
   ///
   /// In fr, this message translates to:
-  /// **'Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.'**
+  /// **'Chiffrés, sur ce téléphone. Sinon, chacun est supprimé une fois la dépense enregistrée.'**
   String get settingsPhotosNote;
 
   /// The receipt of an entry
@@ -10039,13 +10039,13 @@ abstract class AppLocalizations {
   /// Under it
   ///
   /// In fr, this message translates to:
-  /// **'Voir la photo et les lignes'**
+  /// **'Voir le ticket et ses lignes'**
   String get receiptSee;
 
   /// In place of the photo
   ///
   /// In fr, this message translates to:
-  /// **'La photo n’a pas été gardée.'**
+  /// **'La photo ou le PDF n’a pas été gardé.'**
   String get receiptPhotoGone;
 
   /// In place of the lines
@@ -10081,7 +10081,7 @@ abstract class AppLocalizations {
   /// On the pages of the backup and of the export, once a photo is kept
   ///
   /// In fr, this message translates to:
-  /// **'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.'**
+  /// **'Les photos et les PDF des tickets ne sont pas dans le fichier : ils restent sur ce téléphone.'**
   String get photosStay;
 
   /// The state of the limit in one currency, when a category has limits in several. {pace} is 'Limit exceeded', or when it runs out
@@ -10257,6 +10257,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Reste dans la catégorie principale : son article n’est pas certain.'**
   String get receiptDiscountWhole;
+
+  /// Third way to add a receipt: the files of the phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Un fichier PDF ou une image'**
+  String get receiptFile;
+
+  /// Under the way to the files of the phone
+  ///
+  /// In fr, this message translates to:
+  /// **'Le ticket de l’application du magasin'**
+  String get receiptFileHint;
+
+  /// A PDF or another file that is no receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n’a pas pu être ouvert.'**
+  String get receiptFileNotOpened;
+
+  /// A file that is not read
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est trop lourd : 10 Mo au plus pour un PDF, 40 Mo pour une image.'**
+  String get receiptFileTooLarge;
+
+  /// A PDF that cannot be opened without a password
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce PDF demande un mot de passe. Faites-en une capture d’écran, puis choisissez-la ici.'**
+  String get receiptPdfLocked;
+
+  /// In the place of a PDF or a file that was picked
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un autre ticket'**
+  String get receiptAnother;
+
+  /// Title of the page that shows it
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF du ticket'**
+  String get receiptPdf;
+
+  /// A switch, on the form of a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder le PDF'**
+  String get receiptKeepPdf;
+
+  /// Under the switch, when it is off
+  ///
+  /// In fr, this message translates to:
+  /// **'Le PDF sera supprimé une fois la dépense enregistrée.'**
+  String get receiptNotKeptPdf;
+
+  /// A receipt that came back from a backup without its file
+  ///
+  /// In fr, this message translates to:
+  /// **'Le PDF n’est pas sur ce téléphone.'**
+  String get receiptPdfAway;
+
+  /// Under the switch to keep a PDF, when it is on
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffré, sur ce téléphone.'**
+  String get receiptKeptPdf;
 }
 
 class _AppLocalizationsDelegate

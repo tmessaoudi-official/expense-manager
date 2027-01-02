@@ -2,6 +2,7 @@ import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_form.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/receipts/receipt_review.dart';
 import 'package:expense_manager/ui/entry/pickers.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -421,10 +422,15 @@ class ReceiptFoot extends StatelessWidget {
         if (photo != null)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(texts.receiptKeep),
-            subtitle: Text(
-              keepsPhoto ? texts.receiptKept : texts.receiptNotKept,
+            title: Text(
+              isPdf(photo) ? texts.receiptKeepPdf : texts.receiptKeep,
             ),
+            subtitle: Text(switch ((isPdf(photo), keepsPhoto)) {
+              (true, true) => texts.receiptKeptPdf,
+              (true, false) => texts.receiptNotKeptPdf,
+              (false, true) => texts.receiptKept,
+              (false, false) => texts.receiptNotKept,
+            }),
             value: keepsPhoto,
             onChanged: onKept,
           ),

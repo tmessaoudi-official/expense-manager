@@ -133,7 +133,7 @@ void main() {
       receipts.photo = null;
       await add(tester);
       await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
-      await tester.tap(find.textContaining('Photographié'));
+      await tester.tap(find.textContaining('Ajouté'));
       await tester.pump();
       await waitFor(tester, form);
       expect(says('18 €'), findsWidgets);
@@ -183,7 +183,10 @@ void main() {
     testWidgets('leaves none either when the settings say so', (tester) async {
       final store = await show(tester);
       await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
-      await findAndTap(tester, find.text('Garder les photos des tickets'));
+      await findAndTap(
+        tester,
+        find.text('Garder les photos et les PDF des tickets'),
+      );
       await letLedgerWork(tester);
       await tapAndSettle(tester, find.byType(BackButton));
       await photograph(tester, form);
@@ -289,7 +292,7 @@ void main() {
       );
       await add(tester);
       await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
-      await tester.tap(find.textContaining('Photographié'));
+      await tester.tap(find.textContaining('Ajouté'));
       await tester.pump();
       await waitFor(tester, form);
       await tester.pumpAndSettle();
@@ -1210,7 +1213,7 @@ void main() {
       await tester.tap(find.text('Une photo déjà faite'));
       await tester.pump();
       await waitFor(tester, says('Ticket joint'));
-      expect(find.text('Voir la photo et les lignes'), findsOneWidget);
+      expect(find.text('Voir le ticket et ses lignes'), findsOneWidget);
       expect(says('Il dit 17,50 €, l’opération 18,00 €.'), findsOneWidget);
       expect(await drafts(tester, store), isEmpty);
     });
@@ -1225,7 +1228,7 @@ void main() {
       receipts.isLocked = isLocked;
       await tapAndSettle(tester, find.text('Opérations'));
       await tapAndSettle(tester, find.text('Chez Lea').first);
-      await tapAndSettle(tester, find.text('Voir la photo et les lignes'));
+      await tapAndSettle(tester, find.text('Voir le ticket et ses lignes'));
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       expect(find.text('VIN ROUGE'), findsOneWidget);
@@ -1237,7 +1240,9 @@ void main() {
     });
 
     testWidgets('keeps its photo out of a backup, and says so', (tester) async {
-      final stay = says('Les photos des tickets ne sont pas dans le fichier');
+      final stay = says(
+        'Les photos et les PDF des tickets ne sont pas dans le fichier',
+      );
       Future<void> openBackups(Future<void> Function(Store) ledger) async {
         await show(tester, ledger: ledger);
         await tapAndSettle(tester, find.byIcon(Icons.account_circle_outlined));
@@ -1265,7 +1270,10 @@ void main() {
       await findAndTap(tester, find.text('Sauvegarde'));
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
-      expect(says('Les photos des tickets ne sont pas'), findsNothing);
+      expect(
+        says('Les photos et les PDF des tickets ne sont pas'),
+        findsNothing,
+      );
     });
 
     testWidgets('keeps the photo that was kept, on another entry', (
@@ -1278,7 +1286,7 @@ void main() {
       );
       await tapAndSettle(tester, find.text('Opérations'));
       await tapAndSettle(tester, find.text('Chez Lea').first);
-      await tapAndSettle(tester, find.text('Voir la photo et les lignes'));
+      await tapAndSettle(tester, find.text('Voir le ticket et ses lignes'));
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       await tapAndSettle(tester, find.byTooltip('Détacher ce ticket'));
@@ -1287,7 +1295,7 @@ void main() {
       await tester.pumpAndSettle();
       await findAndTap(tester, find.text('Ajouter un ticket'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Photographié'));
+      await tester.tap(find.textContaining('Ajouté'));
       await waitFor(tester, says('Ticket joint'));
       expect(receipts.files, hasLength(1));
     });
@@ -1332,6 +1340,155 @@ void main() {
       expect(find.byType(ReceiptStrip), findsNothing);
       expect(says('n’a pas donné la clé'), findsOneWidget);
     });
+  });
+
+  group('a PDF', () {
+    /// Picks it among the files of the phone, until [page] is there.
+    Future<void> pick(WidgetTester tester, Finder page) async {
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tester.tap(find.text('Un fichier PDF ou une image'));
+      await tester.pump();
+      await waitFor(tester, page);
+      await tester.pumpAndSettle();
+    }
+
+    setUp(() => receipts.photo = somePdfFile);
+
+    /// What is kept of the only draft.
+    Future<KeptReceipt> draft(WidgetTester tester, Store store) async =>
+        (await drafts(tester, store)).single;
+
+    testWidgets('gives its words, and is kept as it is', (tester) async {
+      final store = await show(tester);
+      await pick(tester, form);
+      expect(says('18 €'), findsWidgets);
+      expect(find.text('Chez Lea'), findsOneWidget);
+      // No paper to find, nothing to guess.
+      expect(receipts.cuts, isEmpty);
+      expect(receipts.timesRead, 0);
+      expect(find.byTooltip('Recadrer le papier'), findsNothing);
+      expect(find.byTooltip('Choisir un autre ticket'), findsOneWidget);
+      final kept = await draft(tester, store);
+      expect(kept.source, ReceiptSource.pdf);
+      expect(kept.photo!.mime, 'application/pdf');
+      expect(find.text('Garder le PDF'), findsOneWidget);
+      await tapAndSettle(tester, find.byType(ReceiptStrip));
+      expect(find.text('PDF du ticket'), findsOneWidget);
+      expect(find.bySemanticsLabel('PDF du ticket'), findsWidgets);
+    });
+
+    testWidgets('that holds a picture is read as a photo', (tester) async {
+      receipts.words = const [];
+      final store = await show(tester);
+      await pick(tester, form);
+      expect(says('18 €'), findsWidgets);
+      expect(receipts.timesRead, 1);
+      expect((await draft(tester, store)).source, ReceiptSource.tesseract);
+    });
+
+    testWidgets('keeps its own words when its picture says no more', (
+      tester,
+    ) async {
+      receipts
+        ..words = const ['CHEZ LEA', '21/12/2026']
+        ..lines = const ['CHFZ IEA'];
+      final store = await show(tester);
+      await pick(tester, form);
+      expect(find.text('Chez Lea'), findsOneWidget);
+      final kept = await draft(tester, store);
+      expect(kept.source, ReceiptSource.pdf);
+      expect(kept.lines, receipts.words);
+    });
+
+    testWidgets('that nothing could be read of is read at the next opening', (
+      tester,
+    ) async {
+      receipts
+        ..words = const []
+        ..lines = null;
+      final store = await show(tester);
+      await pick(tester, form);
+      expect(says('n’a pas pu être lu'), findsOneWidget);
+      expect((await draft(tester, store)).source, ReceiptSource.none);
+      receipts.lines = someReceipt;
+      final desk = ProviderScope.containerOf(
+        tester.element(find.byType(ExpenseManagerApp)),
+      ).read(receiptDeskProvider);
+      final hand = await readLedger(
+        tester,
+        desk.open((await draft(tester, store)).id),
+      );
+      expect(hand!.draft!.total!.minor, 1800);
+      expect(hand.isOfPdf, isTrue);
+      expect(hand.opened, isNull);
+    });
+
+    testWidgets('that asks for a password says what to do', (tester) async {
+      receipts.isPdfLocked = true;
+      final store = await show(tester);
+      await pick(tester, find.text('Choisir un autre ticket'));
+      expect(says('Ce PDF demande un mot de passe'), findsOneWidget);
+      expect(find.text('Réessayer'), findsNothing);
+      expect(await drafts(tester, store), isEmpty);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('that is broken is refused, and nothing is kept', (
+      tester,
+    ) async {
+      receipts.words = null;
+      final store = await show(tester);
+      await pick(tester, find.text('Choisir un autre ticket'));
+      expect(says('Ce fichier n’a pas pu être ouvert.'), findsOneWidget);
+      expect(await drafts(tester, store), isEmpty);
+      // Another one is chosen from there.
+      receipts.words = someReceipt;
+      await tapAndSettle(tester, find.text('Choisir un autre ticket'));
+      await tester.tap(find.text('Un fichier PDF ou une image'));
+      await waitFor(tester, form);
+      expect(await drafts(tester, store), hasLength(1));
+    });
+
+    testWidgets('that is too large is told where it was picked', (
+      tester,
+    ) async {
+      receipts.isTooLarge = true;
+      await show(tester);
+      await pick(tester, says('Ce fichier est trop lourd'));
+      receipts
+        ..isTooLarge = false
+        ..isAway = true;
+      await tapAndSettle(tester, find.text('Un fichier PDF ou une image'));
+      expect(says('Ce fichier n’a pas pu être ouvert.'), findsOneWidget);
+    });
+
+    testWidgets('is deleted with its expense saved, when the user wants so', (
+      tester,
+    ) async {
+      final store = await show(tester);
+      await pick(tester, form);
+      await tapAndSettle(tester, find.text('Garder le PDF'));
+      expect(
+        find.text('Le PDF sera supprimé une fois la dépense enregistrée.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      expect(receipts.files, isEmpty);
+      expect(await drafts(tester, store), isEmpty);
+    });
+  });
+
+  testWidgets('a picture among the files is read as a photo', (tester) async {
+    await show(tester);
+    await add(tester);
+    await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+    await tester.tap(find.text('Un fichier PDF ou une image'));
+    await tester.pump();
+    await waitFor(tester, form);
+    expect(receipts.cuts, hasLength(1));
+    expect(says('18 €'), findsWidgets);
   });
 }
 

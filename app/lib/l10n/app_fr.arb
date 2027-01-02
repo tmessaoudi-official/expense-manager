@@ -9366,7 +9366,7 @@
   "@receiptWaiting": {
     "description": "Title over the receipts that were photographed and not saved"
   },
-  "receiptOf": "Photographié\u00a0: {day}",
+  "receiptOf": "Ajouté : {day}",
   "@receiptOf": {
     "description": "A receipt that waits",
     "placeholders": {
@@ -9444,7 +9444,7 @@
   "@receiptNotOpened": {
     "description": "Failure"
   },
-  "receiptLocked": "Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.",
+  "receiptLocked": "Le téléphone n’a pas donné la clé qui protège vos tickets. Réessayez.",
   "@receiptLocked": {
     "description": "Failure"
   },
@@ -9464,7 +9464,7 @@
   "@receiptEnlarge": {
     "description": "Button on the photo"
   },
-  "receiptNoPhoto": "La photo n’a pas pu être ouverte. Ce qui a été lu est là.",
+  "receiptNoPhoto": "Le ticket n’a pas pu être ouvert. Ce qui a été lu est là.",
   "@receiptNoPhoto": {
     "description": "Above the form"
   },
@@ -9696,7 +9696,7 @@
   "@receiptDiscardTitle": {
     "description": "Title of the question"
   },
-  "receiptDiscardBody": "Sa photo et ce qui a été lu seront supprimés.",
+  "receiptDiscardBody": "Le ticket et ce qui a été lu seront supprimés.",
   "@receiptDiscardBody": {
     "description": "Body of the question"
   },
@@ -9704,11 +9704,11 @@
   "@hasReceipt": {
     "description": "Beside an entry of the list that has a receipt"
   },
-  "settingsPhotos": "Garder les photos des tickets",
+  "settingsPhotos": "Garder les photos et les PDF des tickets",
   "@settingsPhotos": {
     "description": "Switch of the settings"
   },
-  "settingsPhotosNote": "Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.",
+  "settingsPhotosNote": "Chiffrés, sur ce téléphone. Sinon, chacun est supprimé une fois la dépense enregistrée.",
   "@settingsPhotosNote": {
     "description": "Under the switch"
   },
@@ -9716,11 +9716,11 @@
   "@receiptOne": {
     "description": "The receipt of an entry"
   },
-  "receiptSee": "Voir la photo et les lignes",
+  "receiptSee": "Voir le ticket et ses lignes",
   "@receiptSee": {
     "description": "Under it"
   },
-  "receiptPhotoGone": "La photo n’a pas été gardée.",
+  "receiptPhotoGone": "La photo ou le PDF n’a pas été gardé.",
   "@receiptPhotoGone": {
     "description": "In place of the photo"
   },
@@ -9744,7 +9744,7 @@
   "@receiptPhotoAway": {
     "description": "In place of the photo, after a backup was restored on another phone"
   },
-  "photosStay": "Les photos des tickets ne sont pas dans le fichier\u00a0: elles restent sur ce téléphone.",
+  "photosStay": "Les photos et les PDF des tickets ne sont pas dans le fichier : ils restent sur ce téléphone.",
   "@photosStay": {
     "description": "On the pages of the backup and of the export, once a photo is kept"
   },
@@ -9927,5 +9927,49 @@
   "receiptDiscountWhole": "Reste dans la catégorie principale\u00a0: son article n’est pas certain.",
   "@receiptDiscountWhole": {
     "description": "Under a discount that may be of the whole receipt"
+  },
+  "receiptFile": "Un fichier PDF ou une image",
+  "@receiptFile": {
+    "description": "Third way to add a receipt: the files of the phone"
+  },
+  "receiptFileHint": "Le ticket de l’application du magasin",
+  "@receiptFileHint": {
+    "description": "Under the way to the files of the phone"
+  },
+  "receiptFileNotOpened": "Ce fichier n’a pas pu être ouvert.",
+  "@receiptFileNotOpened": {
+    "description": "A PDF or another file that is no receipt"
+  },
+  "receiptFileTooLarge": "Ce fichier est trop lourd\u00a0: 10\u00a0Mo au plus pour un PDF, 40\u00a0Mo pour une image.",
+  "@receiptFileTooLarge": {
+    "description": "A file that is not read"
+  },
+  "receiptPdfLocked": "Ce PDF demande un mot de passe. Faites-en une capture d’écran, puis choisissez-la ici.",
+  "@receiptPdfLocked": {
+    "description": "A PDF that cannot be opened without a password"
+  },
+  "receiptAnother": "Choisir un autre ticket",
+  "@receiptAnother": {
+    "description": "In the place of a PDF or a file that was picked"
+  },
+  "receiptPdf": "PDF du ticket",
+  "@receiptPdf": {
+    "description": "Title of the page that shows it"
+  },
+  "receiptKeepPdf": "Garder le PDF",
+  "@receiptKeepPdf": {
+    "description": "A switch, on the form of a receipt"
+  },
+  "receiptNotKeptPdf": "Le PDF sera supprimé une fois la dépense enregistrée.",
+  "@receiptNotKeptPdf": {
+    "description": "Under the switch, when it is off"
+  },
+  "receiptPdfAway": "Le PDF n’est pas sur ce téléphone.",
+  "@receiptPdfAway": {
+    "description": "A receipt that came back from a backup without its file"
+  },
+  "receiptKeptPdf": "Chiffré, sur ce téléphone.",
+  "@receiptKeptPdf": {
+    "description": "Under the switch to keep a PDF, when it is on"
   }
 }

@@ -1,0 +1,293 @@
+import 'dart:ffi';
+import 'dart:isolate';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:expense_manager/receipts/pdf_lines.dart';
+import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:ffi/ffi.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as image;
+import 'package:pdfium_flutter/pdfium_flutter.dart';
+
+/// It asks for a password, and the app asks for none: a picture of the screen
+/// does as well.
+final class PdfLocked implements Exception {
+  const new();
+
+  @override
+  String toString() => 'PdfLocked';
+}
+
+/// Whether [file] begins as a PDF does. Some have a few bytes before that.
+bool isPdf(Uint8List file) {
+  const word = [0x25, 0x50, 0x44, 0x46, 0x2D];
+  for (var at = 0; at + word.length <= min(file.length, 1024); at++) {
+    if (word.indexed.every((it) => file[at + it.$1] == it.$2)) return true;
+  }
+  return false;
+}
+
+/// What is done with the PDF of a receipt (`CAP-007` acceptance 12), away from
+/// the thread that draws and with no network.
+abstract interface class ReceiptPdfs {
+  /// The words it holds, line by line. Null when it cannot be opened. Throws
+  /// [PdfLocked].
+  Future<List<String>?> text(Uint8List file);
+
+  /// Its pages as the reader of photos wants them, for one that holds pictures
+  /// only. None when it cannot be opened.
+  Future<List<GreyPaper>> forReader(Uint8List file);
+
+  /// Its pages as pictures that are put one under the other. None when it
+  /// cannot be opened.
+  Future<List<Uint8List>> pictures(Uint8List file);
+}
+
+final receiptPdfsProvider = Provider<ReceiptPdfs>((ref) => const PhonePdfs());
+
+final class PhonePdfs implements ReceiptPdfs {
+  const new();
+
+  /// A receipt has one or two. More is a catalogue.
+  static const mostPages = 10;
+
+  /// The most pages that are read as photos: each takes seconds.
+  static const mostRead = 3;
+
+  /// The width of a page that is looked at: two fingers make it larger.
+  static const _drawn = 1300;
+
+  /// A sheet of paper holds smaller letters than a receipt.
+  static const _read = 1400;
+
+  /// Of one picture: a phone draws none that is much taller.
+  static const tallest = 1600;
+
+  /// Of one page, with all its pictures.
+  static const int _longest = 12 * tallest;
+
+  /// The library can do one thing at a time.
+  static Future<void> _last = Future.value();
+
+  static Future<T> _inTurn<T>(Future<T> Function() work) {
+    final mine = _last.then((_) => work());
+    _last = mine.then((_) {}, onError: (_) {});
+    return mine;
+  }
+
+  @override
+  Future<List<String>?> text(Uint8List file) =>
+      _inTurn(() => _away(file, _lines));
+
+  @override
+  Future<List<GreyPaper>> forReader(Uint8List file) =>
+      _inTurn(() async => await _away(file, _greys) ?? const []);
+
+  @override
+  Future<List<Uint8List>> pictures(Uint8List file) =>
+      _inTurn(() async => await _away(file, _pictures) ?? const []);
+
+  static Future<T?> _away<T>(Uint8List file, T Function(_Pdf) work) =>
+      Isolate.run(() => _Pdf.opened(file, work));
+
+  static List<String> _lines(_Pdf pdf) => [
+    for (var page = 0; page < min(pdf.pages, mostPages); page++)
+      ...linesOf(pdf.glyphs(page)),
+  ];
+
+  static List<GreyPaper> _greys(_Pdf pdf) => [
+    for (var page = 0; page < min(pdf.pages, mostRead); page++)
+      pdf.drawn(page, width: _read, longest: _longest, (width, height, draw) {
+        final points = draw(0, height);
+        return (
+          grey: Uint8List.fromList([
+            // Blue, green, red, and one that is not used.
+            for (var at = 0; at < points.length; at += 4)
+              (points[at] * 29 + points[at + 1] * 150 + points[at + 2] * 77) >>
+                  8,
+          ]),
+          width: width,
+          height: height,
+        );
+      }),
+  ];
+
+  static List<Uint8List> _pictures(_Pdf pdf) => [
+    for (var page = 0; page < min(pdf.pages, mostPages); page++)
+      ...pdf.drawn(
+        page,
+        width: _drawn,
+        longest: _longest,
+        (width, height, draw) => [
+          for (var top = 0; top < height; top += tallest)
+            image.encodeJpg(
+              image.Image.fromBytes(
+                width: width,
+                height: min(tallest, height - top),
+                bytes: draw(top, min(tallest, height - top)).buffer,
+                numChannels: 4,
+                order: image.ChannelOrder.bgra,
+              ),
+              quality: 85,
+            ),
+        ],
+      ),
+  ];
+}
+
+/// The points of [tall] lines of a page, from the line [top].
+typedef _Draw = Uint8List Function(int top, int tall);
+
+/// A PDF while it is open, in an isolate of its own.
+final class _Pdf {
+  const new _(this._library, this._document);
+
+  final PDFium _library;
+  final FPDF_DOCUMENT _document;
+
+  /// What it says of a file that asks for a password.
+  static const _password = 4;
+
+  /// Null when [file] cannot be opened. Throws [PdfLocked].
+  static T? opened<T>(Uint8List file, T Function(_Pdf) work) => using((arena) {
+    final library = getPdfium()..FPDF_InitLibrary();
+    try {
+      // The library reads from it until the file is closed.
+      final bytes = arena<Uint8>(max(1, file.length))
+        ..asTypedList(max(1, file.length)).setAll(0, file);
+      final document = library.FPDF_LoadMemDocument(
+        bytes.cast(),
+        file.length,
+        nullptr,
+      );
+      if (document == nullptr) {
+        if (library.FPDF_GetLastError() == _password) throw const PdfLocked();
+        return null;
+      }
+      try {
+        return work(_Pdf._(library, document));
+      } finally {
+        library.FPDF_CloseDocument(document);
+      }
+    } finally {
+      library.FPDF_DestroyLibrary();
+    }
+  });
+
+  int get pages => _library.FPDF_GetPageCount(_document);
+
+  T? _page<T>(int number, T Function(FPDF_PAGE) work) {
+    final page = _library.FPDF_LoadPage(_document, number);
+    if (page == nullptr) return null;
+    try {
+      return work(page);
+    } finally {
+      _library.FPDF_ClosePage(page);
+    }
+  }
+
+  List<Glyph> glyphs(int number) =>
+      _page(number, (page) {
+        final text = _library.FPDFText_LoadPage(page);
+        if (text == nullptr) return const <Glyph>[];
+        try {
+          return _glyphs(page, text);
+        } finally {
+          _library.FPDFText_ClosePage(text);
+        }
+      }) ??
+      const [];
+
+  List<Glyph> _glyphs(FPDF_PAGE page, FPDF_TEXTPAGE text) => using((arena) {
+    // With the white that belongs to a letter: a comma is as wide as another.
+    final box = arena<FS_RECTF>();
+    final (x, y) = (arena<Double>(), arena<Double>());
+    final turned = _library.FPDFPage_GetRotation(page);
+    // Of the page as it is looked at.
+    final (width, height) = (
+      _library.FPDF_GetPageWidthF(page),
+      _library.FPDF_GetPageHeightF(page),
+    );
+    (double, double) place(double x, double y) => switch (turned) {
+      1 => (y, x),
+      2 => (width - x, y),
+      3 => (width - y, height - x),
+      _ => (x, height - y),
+    };
+    return [
+      for (var at = 0; at < _library.FPDFText_CountChars(text); at++)
+        // A space and an end of line that nobody wrote: [linesOf] finds them.
+        if (_library.FPDFText_IsGenerated(text, at) != 1 &&
+            _library.FPDFText_GetLooseCharBox(text, at, box) != 0 &&
+            _library.FPDFText_GetCharOrigin(text, at, x, y) != 0)
+          if ((
+                place(box.ref.left, box.ref.bottom),
+                place(box.ref.right, box.ref.top),
+              )
+              case ((final from, _), (final to, _)))
+            (
+              code: _library.FPDFText_GetUnicode(text, at),
+              left: min(from, to),
+              right: max(from, to),
+              base: place(x.value, y.value).$2,
+              size: _library.FPDFText_GetFontSize(text, at),
+            ),
+    ];
+  });
+
+  /// The page [number], [width] points wide unless it would be too long.
+  T drawn<T>(
+    int number,
+    T Function(int width, int height, _Draw draw) work, {
+    required int width,
+    required int longest,
+  }) => _page(number, (page) {
+    final long =
+        _library.FPDF_GetPageHeightF(page) / _library.FPDF_GetPageWidthF(page);
+    final wide = max(1, min(width, longest ~/ long));
+    final tall = max(1, (wide * long).round());
+    return work(
+      wide,
+      tall,
+      (top, height) => _draw(page, wide, tall, top, height),
+    );
+  })!;
+
+  /// Blue, green, red, and one byte that is not used.
+  static const _points = 3;
+  static const _white = 0xFFFFFFFF;
+
+  /// With what was written over the page.
+  static const _all = 1;
+
+  Uint8List _draw(FPDF_PAGE page, int width, int height, int top, int tall) =>
+      using((arena) {
+        final size = width * tall * 4;
+        final points = arena<Uint8>(size);
+        final bitmap = _library.FPDFBitmap_CreateEx(
+          width,
+          tall,
+          _points,
+          points.cast(),
+          width * 4,
+        );
+        try {
+          _library
+            ..FPDFBitmap_FillRect(bitmap, 0, 0, width, tall, _white)
+            ..FPDF_RenderPageBitmap(
+              bitmap,
+              page,
+              0,
+              -top,
+              width,
+              height,
+              0,
+              _all,
+            );
+        } finally {
+          _library.FPDFBitmap_Destroy(bitmap);
+        }
+        return Uint8List.fromList(points.asTypedList(size));
+      });
+}

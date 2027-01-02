@@ -33,6 +33,7 @@ not that they work together on a phone: that is `VER-001`.
 | Reminders | flutter_local_notifications 23.2.0, timezone 0.11.2 | `ENG-012` | ✓ |
 | Background | workmanager 0.10.10 | One daily task, and one short job on demand (§8) | ✓ |
 | Receipts | image_picker 1.2.4, image 4.13.1 | `CAP-007`; see §6.2 | ✓ |
+| PDF receipts | pdfium_flutter 0.4.4, pdfium_dart 0.4.5, ffi 2.2.0 | The text and the picture of a PDF; see §6.2 | ✓ |
 | Files | file_picker 13.6.3, android_file_picker 2.4.1, share_plus 13.3.1, receive_sharing_intent 1.9.0, path_provider 2.1.7 | Import, export, backup, sharing. The second is the part of the first on Android, named because only it forgets the last file that was picked | ✓ |
 | Formats | csv 8.1.0, archive 4.7.1, xml 7.2.0 | CSV and Excel. The Excel packages were last published in 2024 and are not used: an Excel file is a zip of XML | ✓ |
 | Security | flutter_secure_storage 11.2.0, local_auth 3.0.4, local_auth_android 2.4.0, local_auth_darwin 2.2.0, cryptography 2.9.0, crypto 3.0.8 | Key, lock, backup file, checksums. The two of the systems are named for their words, which the first gives in English only | ✓ |
@@ -318,7 +319,16 @@ takes that one group from there, and `app/android/gradle/verification-metadata.x
 build with another file stops. `tool/check_platforms.dart` fails when either changes.
 
 The language file is copied to the code cache of the app, which the phone empties at each update, because the library
-opens it by its name. It holds nothing of the user. If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes
+opens it by its name. It holds nothing of the user.
+
+**A PDF** (`CAP-007` acceptance 12) is opened by PDFium, the PDF code of Chrome, on both systems. Each character comes with its place on
+the page, and the lines are put together from those places, so the columns of a receipt stay columns; `ENG-025` sees them as it sees a
+photo. A page without text is drawn at 1600 pixels at most and goes through the reader above. All of it runs away from the screen, one PDF at a
+time. A script in a PDF never runs: the build used holds no engine for one. The first build of each version downloads PDFium from its publisher
+and compares it with a checksum that is written in the package; it adds about 3.4 MB to the app. The licences of the native libraries are
+in `app/licences/native_libraries.txt`, which the build puts beside those of the packages.
+
+If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes
 the result: quick add opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app

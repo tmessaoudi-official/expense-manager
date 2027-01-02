@@ -1,12 +1,16 @@
 import 'dart:typed_data';
 
+import 'package:expense_manager/receipts/receipt_desk.dart';
+import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/message.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The photo of a receipt at the top of what was read of it. A tap shows all of
-/// it.
+/// The photo of a receipt, or its PDF, at the top of what was read of it. A tap
+/// shows all of it.
 class ReceiptStrip extends StatelessWidget {
   const new(this.photo, {super.key});
 
@@ -25,18 +29,7 @@ class ReceiptStrip extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.memory(
-              photo,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
-              // It is drawn at the width of the phone, not of the photo.
-              cacheWidth:
-                  (MediaQuery.widthOf(context) *
-                          MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-              excludeFromSemantics: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
+            if (isPdf(photo)) _FirstPage(photo) else _top(context, photo),
             Material(
               type: MaterialType.transparency,
               child: InkWell(excludeFromSemantics: true, onTap: open),
@@ -61,10 +54,39 @@ class ReceiptStrip extends StatelessWidget {
   }
 }
 
+/// The top of [picture], as wide as the page.
+Widget _top(BuildContext context, Uint8List picture) => Image.memory(
+  picture,
+  fit: BoxFit.cover,
+  alignment: Alignment.topCenter,
+  // It is drawn at the width of the phone, not of the photo.
+  cacheWidth:
+      (MediaQuery.widthOf(context) * MediaQuery.devicePixelRatioOf(context))
+          .round(),
+  excludeFromSemantics: true,
+  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+);
+
+class _FirstPage extends ConsumerWidget {
+  const new(this.file);
+
+  final Uint8List file;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(pdfPicturesProvider(file)).value?.firstOrNull) {
+        final picture? => _top(context, picture),
+        null => ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          child: const Icon(Icons.picture_as_pdf_outlined, size: 40),
+        ),
+      };
+}
+
 Future<void> openPhoto(BuildContext context, Uint8List photo) =>
     openPage(context, PhotoScreen(photo), isForm: true);
 
-/// The whole photo, that two fingers make larger.
+/// The whole photo, or all the pages of the PDF, that two fingers make larger.
 class PhotoScreen extends StatelessWidget {
   const new(this.photo, {super.key});
 
@@ -73,6 +95,7 @@ class PhotoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    if (isPdf(photo)) return _PdfScreen(photo);
     return Scaffold(
       appBar: AppBar(title: PageTitle(texts.receiptPhoto)),
       body: SafeArea(
@@ -86,6 +109,55 @@ class PhotoScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PdfScreen extends ConsumerWidget {
+  const new(this.file);
+
+  final Uint8List file;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final texts = context.texts;
+    final pictures = ref.watch(pdfPicturesProvider(file));
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(texts.receiptPdf)),
+      body: SafeArea(
+        child: switch (pictures.value) {
+          null when !pictures.hasError => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          final pictures? when pictures.isNotEmpty => LayoutBuilder(
+            builder: (context, space) => InteractiveViewer(
+              // It is as long as it needs to be, and is pushed up to be read.
+              constrained: false,
+              minScale: 1,
+              maxScale: 8,
+              child: Semantics(
+                image: true,
+                label: texts.receiptPdf,
+                child: SizedBox(
+                  width: space.maxWidth,
+                  child: Column(
+                    children: [
+                      for (final one in pictures)
+                        Image.memory(
+                          one,
+                          width: space.maxWidth,
+                          fit: BoxFit.fitWidth,
+                          excludeFromSemantics: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _ => Message(sentence: texts.receiptFileNotOpened),
+        },
       ),
     );
   }
