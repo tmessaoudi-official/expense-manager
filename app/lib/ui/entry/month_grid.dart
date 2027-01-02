@@ -32,11 +32,6 @@ class MonthGrid extends ConsumerWidget {
   /// told in full once it is touched.
   static const _largest = 1.3;
 
-  /// Where the number of the day is, with what is around it, and a line of its
-  /// figures.
-  static const double _number = 26;
-  static const double _line = 16;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
@@ -52,9 +47,7 @@ class MonthGrid extends ConsumerWidget {
       (final days?, final currency?) => days.on(day, currency),
       _ => null,
     };
-    // A day of many figures makes its week higher, rather than their letters
-    // smaller.
-    double heightOf(Day week) {
+    double heightOf(BuildContext context, Day week) {
       var most = 2;
       for (var index = 0; index < 7; index++) {
         final day = week.addDays(index);
@@ -62,7 +55,7 @@ class MonthGrid extends ConsumerWidget {
         final count = _figuresOf(of(day)).length;
         if (count > most) most = count;
       }
-      return _number + _line * most;
+      return heightOfDay(most, MediaQuery.textScalerOf(context));
     }
 
     final shown = [
@@ -76,45 +69,47 @@ class MonthGrid extends ConsumerWidget {
         children: [
           MediaQuery.withClampedTextScaling(
             maxScaleFactor: _largest,
-            child: Column(
-              children: [
-                ExcludeSemantics(
-                  child: Row(
-                    children: [
-                      for (var index = 0; index < 7; index++)
-                        Expanded(
-                          child: Text(
-                            names[(first + index) % 7],
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+            child: Builder(
+              builder: (context) => Column(
+                children: [
+                  ExcludeSemantics(
+                    child: Row(
+                      children: [
+                        for (var index = 0; index < 7; index++)
+                          Expanded(
+                            child: Text(
+                              names[(first + index) % 7],
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                for (final week in weeks)
-                  Row(
-                    children: [
-                      for (var index = 0; index < 7; index++)
-                        Expanded(
-                          child: switch (week.addDays(index)) {
-                            final day when Month.of(day) == month => _Cell(
-                              day,
-                              of: of(day),
-                              today: today,
-                              isChosen: day == chosen,
-                              height: heightOf(week),
-                              onTap: () => onDay(day),
-                            ),
-                            _ => const SizedBox.shrink(),
-                          },
-                        ),
-                    ],
-                  ),
-              ],
+                  const SizedBox(height: 4),
+                  for (final week in weeks)
+                    Row(
+                      children: [
+                        for (var index = 0; index < 7; index++)
+                          Expanded(
+                            child: switch (week.addDays(index)) {
+                              final day when Month.of(day) == month => _Cell(
+                                day,
+                                of: of(day),
+                                today: today,
+                                isChosen: day == chosen,
+                                height: heightOf(context, week),
+                                onTap: () => onDay(day),
+                              ),
+                              _ => const SizedBox.shrink(),
+                            },
+                          ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -147,6 +142,15 @@ class MonthGrid extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// How high a day is that has so many [figures]: a day of many makes its week
+/// higher, rather than their letters smaller. Android enlarges large letters
+/// less than small ones, so each line grows as its own letters do.
+double heightOfDay(int figures, TextScaler scaler) {
+  double grown(double height, {required double letters}) =>
+      height * scaler.scale(letters) / letters;
+  return grown(26, letters: 14) + grown(16, letters: 11) * figures;
 }
 
 /// What was recorded, then what is planned: they are never added up.
@@ -204,7 +208,7 @@ class _Cell extends StatelessWidget {
             borderRadius: _Edge.corners,
             onTap: onTap,
             child: SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(height),
+              height: height,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -215,7 +219,7 @@ class _Cell extends StatelessWidget {
                         // Its number is told apart, and the edge is for the
                         // day that is touched: today can be both.
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: day == today
                               ? BoxDecoration(
                                   color: colors.primary,
@@ -262,7 +266,11 @@ class _Cell extends StatelessWidget {
                     ),
                   ),
                   if (of?.isMarked ?? false)
-                    const PositionedDirectional(top: 6, end: 5, child: _Dot()),
+                    PositionedDirectional(
+                      top: 2,
+                      end: 1,
+                      child: _Dot(isOnToday: day == today),
+                    ),
                 ],
               ),
             ),
@@ -286,7 +294,11 @@ class _Cell extends StatelessWidget {
           (true, true) => texts.calendarSaidToCome,
         }(context.money(money)),
       if (isMarked) texts.calendarSaidOther,
-      if (of != null && figures.isEmpty && !isMarked) texts.calendarSaidNothing,
+      if (of != null && figures.isEmpty && !isMarked)
+        if (day > MonthDays.lastPlanned(today))
+          texts.calendarSaidUnknown
+        else
+          texts.calendarSaidNothing,
     ].join(', ');
   }
 }
@@ -305,18 +317,28 @@ String wholeUnits(Money money, String language, {required bool isIn}) {
 
 /// The day holds something that is in none of its figures.
 class _Dot extends StatelessWidget {
-  const new();
+  const new({this.isOnToday = false});
+
+  /// On a small phone it can touch the filled number of today: a light ring
+  /// keeps the two apart.
+  final bool isOnToday;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 5,
-    child: DecoratedBox(
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: isOnToday ? 8 : 5,
+      height: isOnToday ? 8 : 5,
+      margin: isOnToday ? null : const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        color: colors.onSurfaceVariant,
         shape: BoxShape.circle,
+        border: isOnToday
+            ? Border.all(width: 1.5, color: colors.surface)
+            : null,
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// What a mark of the calendar stands for.

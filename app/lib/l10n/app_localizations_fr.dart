@@ -6960,4 +6960,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hijriArabic12 => 'ذو الحجة';
+
+  @override
+  String calendarNothingUntil(String day) {
+    return 'Rien de prévu jusqu’au $day';
+  }
+
+  @override
+  String get calendarNotKnown => 'Pas encore connu';
+
+  @override
+  String get calendarSaidUnknown => 'pas encore connu';
+
+  @override
+  String get hijriOnlyZakat =>
+      'Seule la page de la zakat montre alors la date hégirienne.';
 }

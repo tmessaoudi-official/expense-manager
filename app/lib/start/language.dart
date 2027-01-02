@@ -43,7 +43,7 @@ final saveLanguageProvider = Provider<Future<void> Function(Language)>(
 );
 
 /// The first language of the phone that the app speaks. A phone set to Arabic
-/// gets French until Arabic is there (`DCN-019`), any other gets English.
+/// gets French, any other that it does not speak gets English (`DCN-019`).
 Locale resolveLocale(List<Locale>? phone, Iterable<Locale> _) {
   final wanted = [
     for (final locale in phone ?? <Locale>[]) locale.languageCode,

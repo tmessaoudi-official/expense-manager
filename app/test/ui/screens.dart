@@ -384,6 +384,11 @@ final List<ScreenUnderTest> _calendarScreens = [
         ('calendar, a day to come', ['23'], fillSeries),
         ('calendar, a day with nothing', ['2'], fillLedger),
         ('calendar, the next month', [Icons.chevron_right], fillAhead),
+        (
+          'calendar, known in part',
+          [Icons.chevron_right, Icons.chevron_right],
+          fillLedger,
+        ),
         ('calendar, an empty month', [Icons.chevron_left], fillLedger),
       ])
     _filled(name, [_transactions, _calendar, ...path], ledger: ledger),

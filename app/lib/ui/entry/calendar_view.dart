@@ -161,7 +161,14 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
           ? days != null && days.isEmpty && chosen == null
                 ? _Padded(
                     child: Text(
-                      texts.calendarNothingAhead(context.monthInside(month)),
+                      // Its end may be too far to be known.
+                      month.last > lastPlanned
+                          ? texts.calendarNothingUntil(
+                              context.dayInside(lastPlanned, today: today),
+                            )
+                          : texts.calendarNothingAhead(
+                              context.monthInside(month),
+                            ),
                     ),
                   )
                 : const SizedBox.shrink()
@@ -291,8 +298,14 @@ class _Planned extends ConsumerWidget {
           texts.calendarPlanned(context.shortDayAndDate(day, today: today)),
           under: evening == null ? null : context.horizonExpected(evening),
         ),
-        if (flows.isEmpty && day <= MonthDays.lastPlanned(today))
-          _Padded(child: Text(texts.horizonNothingThen)),
+        if (flows.isEmpty)
+          _Padded(
+            child: Text(
+              day > MonthDays.lastPlanned(today)
+                  ? texts.calendarNotKnown
+                  : texts.horizonNothingThen,
+            ),
+          ),
         for (final one in flows)
           FlowTile(one, today: today, isUnderItsDay: true),
       ],

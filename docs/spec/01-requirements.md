@@ -1117,7 +1117,8 @@ later are at feature level: a title, a phase and a short description.
   4. One currency at a time, the user's own first. A day that holds something else, in another currency say, has a mark.
   5. The choice between the list and the calendar is remembered. The list is what the app starts with. Both can be reached
      before anything is noted, and when a month cannot be read.
-  6. What is missing from the figures of the month for want of a rate is told under them (`ENG-037` rule 6).
+  6. What is missing from the figures of the month for want of a rate is told under them (`ENG-037` rule 6). Of days too far
+     ahead to be worked out (`ENG-010`), it says that they are not known yet, never that nothing is planned.
   7. An expense added from a day is of that day. A draft comes back on it too, and the form says so.
 - **Source:** the user, 2026-12-31
 
@@ -1493,7 +1494,8 @@ later are at feature level: a title, a phase and a short description.
   2. The user reads both dates at first, and can keep the usual ones only or the Hijri ones only; each choice shows what it
      gives for today. (Ruled 2026-12-31.)
   3. The months can be written in Arabic instead (« رجب 1448 »), in Latin letters until the user asks. The digits stay 1, 2, 3.
-     It is a choice of its own, for these dates only: the app stays in its language. (Ruled 2027-01-01.)
+     It is a choice of its own, for these dates only: the app stays in its language. It holds for zakat too, which shows
+     the Hijri date whatever the choice of 2. (Ruled 2027-01-01.)
   4. Where both are shown, today and yesterday carry their usual date too: "Today, Thursday, December 31 · 21 Rajab 1448".
      The word alone, as elsewhere in the app, would leave the Hijri date without the one it stands beside.
   5. With the Hijri ones only, the days above a list are written in that calendar. The day picked for an entry, a bill to come
