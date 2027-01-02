@@ -1158,7 +1158,8 @@ them uses a model, a network request or a paid service.
      `RENDU`, `MONNAIE`, `ESPECES`, `CARTE`, `CB`, `CHEQUE`, `POINTS`, `ELIGIBLE`, `TR`, `PROMOTION`, `RECU`,
      `ENERGIES` or another word of the same kinds. The word lists are data. `H.T.`, `HTVA` and
      `HORS TAXES` are `HT`, `TOT.` and `T O T A L` are `TOTAL`, one letter of a word of
-     five or more may be misread, and so may the first one or two of `TOTAL`. An amount alone in the line under the
+     five or more may be misread, and so may the first one or two of `TOTAL`. One letter at the edge of the paper is no part of it
+     (`y, Total`), but for an S, which is that of a subtotal. An amount alone in the line under the
      word belongs to it. A line under a payment is the slip of a card, or what was left to pay, and never the total;
      and a total is never smaller than a slip. Three things prove a total:
      - *the things bought*: the item lines above it add up to it, with the stamp duty;
@@ -1220,14 +1221,26 @@ them uses a model, a network request or a paid service.
      cut (`31/DEC/26`, `3 mars 2026`). One figure that touches a letter is no day (`t4/12/2026`): another was misread. The letter O is a zero there too. A date after `today`, or more than two years before
      it, is dropped and the next one is tried; with none the field stays empty.
   9. Shop: the longest payee alias found in the first 6 lines. With none, the only one found in the other lines
-     that are not item lines, since the name at the top is often a drawing. The label is then, of the 6 lines, the
-     one just above the address, or else the first; it has at least 3 Latin letters and is not an address, a
-     title, an amount, a telephone number, a tax number or the town of the address, holds no sign that a name has not,
-     and has a word of four letters unless it is one word. A drawing is often read as words, at the very top. The
-     hours of the shop, a sentence, and the company that keeps it (`SAS ...`) are no names, and the number of the shop
-     after its name is left out. On the slip of a card the line under the day and the hour is the merchant, and the
-     next one its town: a line at the top that only holds that town is no name either. With
-     none, the merchant of the slip gives it, or else the only web address printed (`www.chezlea.fr`).
+     that are not item lines, since the name at the top is often a drawing. The label is told by several clues, the first
+     of these that gives one:
+     - *a well known shop* of the list of the app, above the first amount: its name begins the line (`GRAND FRAIS SETE`). A
+       name of 8 letters or more may have one misread, of 12 or more two. One that is also a word (`BUT`, `CASINO`) is alone
+       in its line. `CARREFOUR DES SAVEURS` is a shop of its own, `GALERIE AUCHAN` a place where one stands;
+     - *the same* further down, when one only is named, and in a way that only the shop itself uses: alone in its line, with its
+       number, `VOTRE MAGASIN ...`, `LE CLUB ...`, `AVEC ... PLUS`, or its web address;
+     - *the line* of the first 6 just above the address, or else the first. It has at least 3 Latin letters and is not an
+       address, a title, an amount, a telephone number, a tax number or the town of the address, holds no sign that a name has
+       not, and has a word of four letters unless it is one word. The hours of the shop and a sentence are no names, and the
+       number of the shop, its till and what the edge of the paper adds are left out;
+     - *the company* that keeps it (`SARL LE JARDIN VERT`), without its form. When the line above is the same name read worse,
+       the company gives it;
+     - *the merchant* on the slip of a card, which is the line under the day and the hour, and the next one its town: a line at the
+       top that only holds that town is no name either;
+     - *the only web address* printed (`www.chezlea.fr`).
+     What does not look like a name is none: a word of more than five letters without a vowel, capitals or figures inside a
+     word, bits of one or two letters, a country, the title of a paper. Then the field stays empty. A drawing is often read as
+     words, at the very top. [Verified: 7 real receipts, each cut in 20 ways, 2027-01-01: the right name on 134 of 140 in place of
+     46, a wrong one on 2 in place of 77.]
   10. Stamp duty: on a receipt in dinars, a line holding the word `TIMBRE` gives `stamp_duty_minor`. It is never an
       item line. Above the total it is part of it. Under it, it is added when that is what was paid, or is only told
       again when the item lines and it make the total; otherwise the total is not certain.
@@ -1268,6 +1281,19 @@ them uses a model, a network request or a paid service.
       name of its article: when those lines add up to them, each takes its place under its article, and the same part
       of it under each of those that bear the same name. A discount never takes more than the article cost. In every
       other case it is of the whole receipt.
+  16. The name of an article is given as printed, and put right beside it where it cannot be what was printed: a bracket or
+      a bar between two capitals (`HU(LE`), a zero between two capitals in a word with no other figure, a hat on an I where
+      French has none, a hook in place of an l, the signs at both ends. What could be printed so stays (`YAOURT (X2)`, `CO2`,
+      `7 UP`): only the user knows better. When four names or more, and half of them, begin with a number or with a bit that is no
+      word, that column is not of the names, and every one loses it. A fuel has the name of one that exists (`SF98`, `SP9B`,
+      `spBSE10`).
+  17. The price of one is given with its unit, a piece, a kilogram or a litre, when it is printed and the quantity times it makes
+      the amount, to half the smallest unit. Otherwise a figure was misread and there is none. One piece has none.
+  18. A shop is known again by what all of its receipts print: the number of its company and of this shop of it (a SIRET whose
+      last figure is right), then its telephone. Lines that name a client, a fax or a service of the chain give none.
+      The payee that the user gave in place of the name that was read, on the last such receipt that holds one of them, is proposed, before
+      every clue of rule 9. A telephone counts when all of them have one payee. A name that was read and that nobody put right
+      proves nothing: it serves only when the new receipt gives none.
 - **Test vectors:** (a `/` separates two lines of the receipt)
   1. `CARREFOUR CITY / 12/03/2026 14:02 / PAIN 1,20 / LAIT 0,95 / TOTAL TTC 2,15 / CB 2,15`, alias `CARREFOUR`,
      EUR account → shop Carrefour, date 2026-03-12, total 215, confidence 9500, 2 item lines.
@@ -1340,6 +1366,15 @@ them uses a model, a network request or a paid service.
       A FETA COUPE 2.00€ / A 1X HUILE OLIVE 6.30€ / SOUS-TOTAL 14.00€ / TOTAL 14.00€ / CARTE 14.00€ /
       A 5.50% 13.27 0.73 14.00 / TillSoft version Store-Pos :8.27Z` → total 1400, confidence 9500, 4 item lines named
       without the `A` and the `1X`, quantities 1000, 2000, 250 and 1000, one VAT entry of rate 550 with 73.
+  39. `VE: Oissapinte / SARL LE JARDIN VERT / 3 RUE DES ARTS / 34000 SETE / ...` → the shop is `LE JARDIN VERT`. So with
+      `FRANCE`, `LF JARDIN VFRT` or `LE JARDIN VERT /` in place of the first line.
+  40. `se ’A Bois / ... / Avec Lid] Plus, |` → the shop is `Lidl`. So with `LIDL 2875`, or `Modalités sur lidl.fr`. With
+      `GALERIE AUCHAN` in the last line, and `CHEZ LEA` at the top → `CHEZ LEA`.
+  41. `HU(LE TOURNESOL` → `HUILE TOURNESOL`; `OLÎVES` → `OLIVES`; `(hocolat noir` → `Chocolat noir`. `DÎNER`, `CAROTTES (KG`,
+      `H2O` and `1664 BLONDE` stay.
+  42. `OLIVES 1,22€ / 0,175kg X 6,99Eur/kg` → 6.99 a kilogram. `3 x 0,99 / YAOURT 2,97` → 0.99 a piece; with `3 x 0,89` → none.
+  43. A receipt with a SIRET was read `W LE JARD` and saved as `Le Jardin vert` → the next one with that SIRET is of `Le Jardin vert`,
+      whatever is read at its top. Had it been saved as it was read → only when the next one gives no name.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 03 §4.3, 07b §5. The word lists and the confidence figures are
   defaults, listed in [07-delivery.md](07-delivery.md), and are checked on real receipts [VERIFY: VER-013]
 

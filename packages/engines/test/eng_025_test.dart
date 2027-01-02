@@ -773,7 +773,7 @@ DE 9H A 20H''';
       expect(read('$drawing / $text / chezlea.fr').shop, 'chezlea');
     }
     // A short name is one.
-    for (final name in ['BUT', 'H&M PARIS', "L'EPICERIE D'OR"]) {
+    for (final name in ['ZED', 'H&M PARIS', "L'EPICERIE D'OR"]) {
       expect(read('$name / $text').shop, name);
     }
   });

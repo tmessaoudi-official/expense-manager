@@ -86,7 +86,11 @@ export 'src/moving/moving_matches.dart';
 export 'src/moving/moving_plan.dart';
 export 'src/moving/moving_proposals.dart';
 export 'src/receipts/receipt.dart';
+export 'src/receipts/receipt_before.dart';
 export 'src/receipts/receipt_match.dart';
+export 'src/receipts/receipt_names.dart' show repairedName;
+export 'src/receipts/receipt_shop.dart'
+    show ShopKey, ShopKeyKind, looksLikeName, shopKeysOf;
 export 'src/reminders/reminder_plan.dart';
 export 'src/reminders/reminders.dart';
 export 'src/series/bill_prices.dart';
