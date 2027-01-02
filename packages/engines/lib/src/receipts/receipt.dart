@@ -153,13 +153,7 @@ ReceiptDraft readReceipt(
 }) {
   final clean = [
     for (final line in lines)
-      if (_cut(line)
-              .replaceAll(_longDash, '-')
-              .replaceFirst(_noise, '')
-              .replaceAll(_spaces, ' ')
-              .trim()
-          case final text when text.isNotEmpty)
-        text,
+      if (_clean(line) case final text when text.isNotEmpty) text,
   ];
   final printed = _printedIn(clean);
   return _Reading(
@@ -170,6 +164,20 @@ ReceiptDraft readReceipt(
   ).draft(payees: payees, today: today);
 }
 
+/// Without what the edge of the paper was read as. A bar that touches the one
+/// figure of a day is kept: it may be another figure of it.
+String _clean(String line) {
+  final whole = _cut(line)
+      .replaceAll(_longDash, '-')
+      .replaceAll(_spaces, ' ')
+      .trim();
+  final text = whole.replaceFirst(_noise, '');
+  final noise = whole.substring(0, whole.length - text.length);
+  return noise.endsWith('|') && _Reading.beginsWithOneFigure(text)
+      ? '|$text'
+      : text;
+}
+
 /// No receipt is that wide: a longer line is noise, and would take its time.
 String _cut(String line) =>
     line.length <= _widest ? line : line.substring(0, _widest);
@@ -177,12 +185,7 @@ String _cut(String line) =>
 const _widest = 200;
 
 /// ">> EPICERIE" is the title of a shelf, and keeps its mark.
-/// A bar that touches the one figure of a day may be another figure of it.
-final _noise = RegExp(
-  r'^(?!\W*>>)(?:(?!\|\d(?:([./-])\d{1,2}\1|[ ./-]?\p{L}{3,9}[ ./-]?)\d{2})'
-  r'[^\p{L}\p{N}€.,-])+',
-  unicode: true,
-);
+final _noise = RegExp(r'^(?!\W*>>)[^\p{L}\p{N}€.,-]+', unicode: true);
 final _spaces = RegExp(r'\s+');
 
 /// A minus that was drawn, or read, as another dash.
@@ -560,7 +563,7 @@ final class _Reading {
   static final _codeBeforeCount = RegExp(
     r'^([A-Z])\s(?:\d{1,2}\s?[X×]|[1IL|]\s?[%Y]|[ILT|]\s?X)\s+[A-Z]{2}',
   );
-  static final _codeAfter = RegExp(r'\d\s?(?:€|EUR)?\s?([A-Z])\W*$');
+  static final _codeAfter = RegExp(r'\d\s?(?:€|EUR|DT|TND)?\s?([A-Z])\W*$');
   static final _letterFirst = RegExp(r'^\p{L}\s+', unicode: true);
 
   /// "1X" before a name, when it was misread: "IX", "1%", "TX".
@@ -1878,7 +1881,8 @@ final class _Reading {
         final isYearFirst = first.length == 4;
         if (isYearFirst ? last.length != 2 : last.length == 3) continue;
         // "t4/12/2026": a figure was read as a letter, and the day is another.
-        // "O4" is 04, and "Le4" the 4th, but "Lel4" may be the 14th.
+        // "O4" is 04, and "Le4" the 4th, but "Lel4" may be the 14th. "Lundi"
+        // ends with a letter of its own.
         if (first.length == 1 &&
             _letterBefore.hasMatch(match.input.substring(0, match.start))) {
           continue;
@@ -1897,7 +1901,16 @@ final class _Reading {
     return null;
   }
 
-  static final _letterBefore = RegExp(r'(?:(?<![A-Z])[A-NP-Z]|[A-Z]O|[IL|])$');
+  static final _letterBefore = RegExp(
+    r'(?:(?<![A-Z])[A-NP-Z]|[A-Z]O|(?<!D)I|[L|])$',
+  );
+
+  /// Whether [text] begins with a day of one figure: "4/12/2026".
+  static bool beginsWithOneFigure(String text) =>
+      _date
+          .matchAsPrefix(_inFigures(foldName(text).toUpperCase()))?[1]
+          ?.length ==
+      1;
 
   /// "31/DEC/26", "31 DECEMBRE 2026".
   static String _inFigures(String words) => words.replaceAllMapped(
