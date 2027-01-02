@@ -59,6 +59,8 @@ void main() {
         'app/lib/ledger/zakat.dart',
         'app/lib/ui/zakat/zakat_forms.dart',
         'app/lib/ui/zakat/zakat_screen.dart',
+        // Names what an import would cut from a year of zakat: no figure.
+        'app/lib/ui/moving/moving_words.dart',
       },
     );
   });

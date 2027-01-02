@@ -92,12 +92,13 @@ FormerPeople proposePeople(
         ),
     ],
     alike: [
-      for (final (at, one) in keys.indexed)
-        for (final other in keys.skip(at + 1))
-          if (one.length >= _shortestAlike &&
-              other.length >= _shortestAlike &&
-              _isOneLetterApart(one, other))
-            (names[one]!, names[other]!),
+      if (keys.length <= _mostAlike)
+        for (final (at, one) in keys.indexed)
+          for (final other in keys.skip(at + 1))
+            if (one.length >= _shortestAlike &&
+                other.length >= _shortestAlike &&
+                _isOneLetterApart(one, other))
+              (names[one]!, names[other]!),
     ],
     unnamed: unnamed,
   );
@@ -132,6 +133,9 @@ bool _isOneLetterApart(String one, String other) {
 /// maybe, by how many gave at the same time.
 typedef GiftProposal = ({FormerPayment payment, bool isSure});
 
+/// More names than this is no phone: looking at each pair would never end.
+const _mostAlike = 2000;
+
 const _giftDays = 60;
 const _giftPeople = 5;
 const _giftQuietDays = 365;
@@ -143,40 +147,70 @@ List<GiftProposal> proposeGifts(
 }) {
   bool says(FormerPayment one) =>
       formerHolds('${one.row.text} ${one.row.memo}', formerGiftWords);
-  final quiet = [
-    for (final one in loans)
-      if (!one.amount.isNegative &&
-          one.row.text.trim().isEmpty &&
-          one.row.memo.trim().isEmpty)
-        if (nameOf(one) case final name?)
-          if (!loans.any(
-            (other) =>
-                other.amount.isNegative &&
-                nameOf(other) == name &&
-                other.day <= one.day &&
-                one.day.daysSince(other.day) <= _giftQuietDays,
-          ))
-            (payment: one, name: name),
-  ];
-  final given = [
-    for (final one in loans)
-      if (!one.amount.isNegative &&
-          (says(one) || quiet.any((q) => q.payment == one)))
-        one,
-  ];
+  final byDay = [...loans]..sort((a, b) => a.day.compareTo(b.day));
+  // Whoever was lent to gives back: what came after it is no gift.
+  final lastLent = <String, Day>{};
+  final quiet = <FormerPayment>{};
+  final given = <({Day day, String name})>[];
+  for (final day in _byDay(byDay)) {
+    for (final one in day) {
+      if (!one.amount.isNegative) continue;
+      if (nameOf(one) case final name?) lastLent[name] = one.day;
+    }
+    for (final one in day) {
+      if (one.amount.isNegative) continue;
+      final name = nameOf(one);
+      if (name == null) continue;
+      final isQuiet =
+          one.row.text.trim().isEmpty && one.row.memo.trim().isEmpty;
+      final lent = lastLent[name];
+      if (isQuiet &&
+          (lent == null || one.day.daysSince(lent) > _giftQuietDays)) {
+        quiet.add(one);
+      } else if (!says(one)) {
+        continue;
+      }
+      given.add((day: one.day, name: name));
+    }
+  }
+  final many = _daysOfMany(given, {for (final one in quiet) one.day});
   return [
     for (final one in loans)
       if (says(one))
         (payment: one, isSure: true)
-      else if (quiet.any((q) => q.payment == one) &&
-          {
-                for (final other in given)
-                  if (other.day.daysSince(one.day).abs() <= _giftDays)
-                    ?nameOf(other),
-              }.length >=
-              _giftPeople)
+      else if (quiet.contains(one) && many.contains(one.day))
         (payment: one, isSure: false),
   ];
+}
+
+/// The rows of each day together, in the order of [rows].
+Iterable<List<FormerPayment>> _byDay(List<FormerPayment> rows) sync* {
+  var from = 0;
+  for (var at = 1; at <= rows.length; at++) {
+    if (at < rows.length && rows[at].day == rows[from].day) continue;
+    yield rows.sublist(from, at);
+    from = at;
+  }
+}
+
+/// The [days] around which enough people gave. Both are in order.
+Set<Day> _daysOfMany(List<({Day day, String name})> given, Set<Day> days) {
+  final found = <Day>{};
+  final around = <String, int>{};
+  var (from, to) = (0, 0);
+  for (final day in days) {
+    while (to < given.length && given[to].day.daysSince(day) <= _giftDays) {
+      final name = given[to++].name;
+      around[name] = (around[name] ?? 0) + 1;
+    }
+    while (day.daysSince(given[from].day) > _giftDays) {
+      final name = given[from++].name;
+      final left = around[name]! - 1;
+      left == 0 ? around.remove(name) : around[name] = left;
+    }
+    if (around.length >= _giftPeople) found.add(day);
+  }
+  return found;
 }
 
 /// An event that a category of the other app stood for.

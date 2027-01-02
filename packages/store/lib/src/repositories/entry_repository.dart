@@ -360,7 +360,16 @@ final class EntryRepository {
       ))
         row.id: row,
     };
-    return await _entries([for (final id in ids) ?rows[id]]);
+    // What went with each went at the same instant.
+    final found = {
+      for (final at in {for (final row in rows.values) row.deletedAt})
+        for (final one in await _entries([
+          for (final row in rows.values)
+            if (row.deletedAt == at) row,
+        ], goneAt: at))
+          one.id: one,
+    };
+    return [for (final id in ids) ?found[id]];
   });
 
   /// The one way in: typed, imported, scanned or captured, every entry is
@@ -538,22 +547,28 @@ final class EntryRepository {
       row.restOfId.isNull() | row.amountMinor.isSmallerThanValue(0);
 
   /// The entry of each of [found]: the purchase for what covers it, unless they
-  /// are told apart, [isAsBanks] do.
+  /// are told apart, [isAsBanks] do. Those that were deleted have what was
+  /// deleted with them, [goneAt] the same instant.
   Future<List<Entry>> _entries(
     List<TransactionRow> found, {
     bool isAsBanks = false,
+    DateTime? goneAt,
   }) async {
-    final rows = isAsBanks ? found : await _whole(found);
+    final gone = goneAt?.millisecondsSinceEpoch;
+    final rows = isAsBanks || goneAt != null ? found : await _whole(found);
     final covers = isAsBanks
         ? const <String, (TransactionRow, TransactionRow)>{}
-        : await _db.coversOf([for (final row in rows) row.id]);
+        : await _db.coversOf([for (final row in rows) row.id], goneAt: goneAt);
     final ids = [for (final row in rows) row.id];
     final peers = {
       for (final row in await _in(
         [for (final row in rows) ?row.transferPeerId],
-        (some) => (_db.select(
-          _rows,
-        )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
+        (some) =>
+            (_db.select(_rows)..where(
+                  (row) =>
+                      row.id.isIn(some) & row.deletedAt.equalsNullable(gone),
+                ))
+                .get(),
       ))
         row.id: row,
     };
@@ -604,13 +619,15 @@ final class EntryRepository {
         row.id: (id: row.id, name: row.name, isOutOfUsual: row.isOutOfUsual),
     };
     final tags = await _tagsOf(ids);
-    final fees = await _feesOf([...ids, ...peers.keys]);
+    final fees = await _feesOf([...ids, ...peers.keys], goneAt: goneAt);
     final conversions = {
       for (final row in await _in(
         [...ids, ...peers.keys],
         (some) =>
             (_db.select(_db.conversionTable)..where(
-                  (row) => row.legOutId.isIn(some) & row.deletedAt.isNull(),
+                  (row) =>
+                      row.legOutId.isIn(some) &
+                      row.deletedAt.equalsNullable(gone),
                 ))
                 .get(),
       ))
@@ -679,7 +696,10 @@ final class EntryRepository {
       (row.amountMinor.equals(0) &
           row.originalAmountMinor.isSmallerThanValue(0));
 
-  Future<Map<String, List<Fee>>> _feesOf(List<String> ids) async {
+  Future<Map<String, List<Fee>>> _feesOf(
+    List<String> ids, {
+    DateTime? goneAt,
+  }) async {
     final found = <String, List<Fee>>{};
     for (final row in await _in(
       ids,
@@ -688,7 +708,9 @@ final class EntryRepository {
                 ..where(
                   (row) =>
                       row.feeOfId.isIn(some) &
-                      row.deletedAt.isNull() &
+                      row.deletedAt.equalsNullable(
+                        goneAt?.millisecondsSinceEpoch,
+                      ) &
                       _isFee(row),
                 )
                 ..orderBy([(row) => OrderingTerm(expression: row.createdAt)]))

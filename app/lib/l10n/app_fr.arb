@@ -1519,7 +1519,8 @@
     "description": "Above what a search found, over its totals.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -11349,6 +11350,830 @@
       "count": {
         "type": "int",
         "example": "3"
+      }
+    }
+  },
+  "movingTitle": "Venir d’une autre application",
+  "@movingTitle": {
+    "description": "The page that brings the history of another app."
+  },
+  "movingNote": "Votre historique de Money Manager",
+  "@movingNote": {
+    "description": "Under the name of the page, in the settings."
+  },
+  "movingWhat": "Tout votre historique de Money Manager vient ici\u00a0: comptes, opérations, catégories, prêts. Vous vérifiez avant, et tout s’annule après.",
+  "@movingWhat": {
+    "description": "What the page does."
+  },
+  "movingHow": "Dans Money Manager, ouvrez la sauvegarde dans les réglages et gardez le fichier sur ce téléphone. Son nom finit par .mmbak.",
+  "@movingHow": {
+    "description": "How to make the file."
+  },
+  "movingPick": "Choisir le fichier",
+  "@movingPick": {
+    "description": "A button."
+  },
+  "movingPickOther": "Choisir un autre fichier",
+  "@movingPickOther": {
+    "description": "A button."
+  },
+  "movingKept": "Vos réponses de la dernière fois sont gardées\u00a0: elles reviennent avec le fichier.",
+  "@movingKept": {
+    "description": "The file is not kept, the answers are."
+  },
+  "movingReading": "Lecture du fichier…",
+  "@movingReading": {
+    "description": "While the file is read."
+  },
+  "movingNoOwner": "Ajoutez d’abord votre premier compte.",
+  "@movingNoOwner": {
+    "description": "Nothing can be brought in an empty app."
+  },
+  "movingOther": "Ce fichier n’est pas une sauvegarde de Money Manager.",
+  "@movingOther": {
+    "description": "The file was refused."
+  },
+  "movingTooLarge": "Ce fichier est trop grand pour être lu.",
+  "@movingTooLarge": {
+    "description": "The file was refused."
+  },
+  "movingBroken": "Ce fichier est abîmé. Refaites la sauvegarde dans Money Manager.",
+  "@movingBroken": {
+    "description": "The file was refused."
+  },
+  "movingTooSlow": "Ce fichier prend trop de temps à lire.",
+  "@movingTooSlow": {
+    "description": "The file was refused."
+  },
+  "movingNotRead": "Le téléphone n’a pas donné ce fichier.",
+  "@movingNotRead": {
+    "description": "The file was not read."
+  },
+  "movingPeriod": "{count, plural, one{Une ligne} other{{count} lignes}}, du {first} au {last}",
+  "@movingPeriod": {
+    "description": "What the file holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      },
+      "first": {
+        "type": "String",
+        "example": "3 janvier 2023"
+      },
+      "last": {
+        "type": "String",
+        "example": "22 décembre 2026"
+      }
+    }
+  },
+  "movingHubHelp": "Tout a déjà une réponse. Ouvrez ce que vous voulez changer.",
+  "@movingHubHelp": {
+    "description": "Above the parts of the file."
+  },
+  "movingLooks": "{count, plural, =0{Rien à regarder} one{Une à regarder} other{{count} à regarder}}",
+  "@movingLooks": {
+    "description": "How many things of a part may be wrong.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "movingChosen": "{chosen} sur {count}",
+  "@movingChosen": {
+    "description": "How many proposals are ticked.",
+    "placeholders": {
+      "chosen": {
+        "type": "int",
+        "example": "2"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "movingAccountIs": "Votre compte « {name} »",
+  "@movingAccountIs": {
+    "description": "What an old account becomes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Compte courant"
+      }
+    }
+  },
+  "movingAccountNew": "Nouveau compte",
+  "@movingAccountNew": {
+    "description": "What an old account becomes."
+  },
+  "movingAccountsHelp": "Un compte du même nom et de la même devise est le même. Ce que le fichier dit remplace ce que vous aviez mis dessus ici.",
+  "@movingAccountsHelp": {
+    "description": "About the accounts."
+  },
+  "movingLookFirst": "À regarder d’abord",
+  "@movingLookFirst": {
+    "description": "The title of a list."
+  },
+  "movingAllSeen": "Tout est juste",
+  "@movingAllSeen": {
+    "description": "A button that confirms every proposal to look at."
+  },
+  "movingToNew": "Nouvelle catégorie\u00a0: {name}",
+  "@movingToNew": {
+    "description": "What an old category becomes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Potager"
+      }
+    }
+  },
+  "movingToMine": "Une de mes catégories",
+  "@movingToMine": {
+    "description": "What an old category becomes."
+  },
+  "movingToLoans": "Prêts et emprunts",
+  "@movingToLoans": {
+    "description": "What an old category becomes."
+  },
+  "movingToSomeone": "Dépensé pour {name}",
+  "@movingToSomeone": {
+    "description": "What an old category becomes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Lina"
+      }
+    }
+  },
+  "movingToSomebody": "Dépensé pour quelqu’un",
+  "@movingToSomebody": {
+    "description": "What an old category becomes."
+  },
+  "movingToCorrection": "Correction d’un solde",
+  "@movingToCorrection": {
+    "description": "What an old category becomes."
+  },
+  "movingLikeCategory": "Comme toute la catégorie",
+  "@movingLikeCategory": {
+    "description": "What one text becomes."
+  },
+  "movingTextsHelp": "Touchez un texte pour l’envoyer ailleurs.",
+  "@movingTextsHelp": {
+    "description": "About the texts of an old category."
+  },
+  "movingNoText": "Sans texte",
+  "@movingNoText": {
+    "description": "Entries without a text."
+  },
+  "movingOut": "Dépenses",
+  "@movingOut": {
+    "description": "The side of an old category."
+  },
+  "movingIn": "Revenus",
+  "@movingIn": {
+    "description": "The side of an old category."
+  },
+  "movingPeopleHelp": "Un prêt n’est ni une dépense ni un revenu. Chacun est réglé, sauf ceux que vous marquez encore dus.",
+  "@movingPeopleHelp": {
+    "description": "About the people."
+  },
+  "movingAlike": "{one} et {other}\u00a0: la même personne\u00a0?",
+  "@movingAlike": {
+    "description": "Two names that look alike.",
+    "placeholders": {
+      "one": {
+        "type": "String",
+        "example": "Lina"
+      },
+      "other": {
+        "type": "String",
+        "example": "Linna"
+      }
+    }
+  },
+  "movingSame": "La même",
+  "@movingSame": {
+    "description": "A button: two names are one person."
+  },
+  "movingTwo": "Deux personnes",
+  "@movingTwo": {
+    "description": "A button: two names are two people."
+  },
+  "movingWho": "Avec qui\u00a0?",
+  "@movingWho": {
+    "description": "A loan names nobody."
+  },
+  "movingStillOwed": "Encore dû",
+  "@movingStillOwed": {
+    "description": "A loan that is not over."
+  },
+  "movingSettled": "Réglé",
+  "@movingSettled": {
+    "description": "A loan that is over."
+  },
+  "movingRename": "Changer le nom",
+  "@movingRename": {
+    "description": "An action on a person."
+  },
+  "movingSomebody": "Quelqu’un",
+  "@movingSomebody": {
+    "description": "Whoever was lent to without a name."
+  },
+  "movingNobody": "Aucun prêt dans ce fichier.",
+  "@movingNobody": {
+    "description": "An empty list."
+  },
+  "movingGifts": "Cadeaux",
+  "@movingGifts": {
+    "description": "The loans that were gifts."
+  },
+  "movingGiftsHelp": "Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.",
+  "@movingGiftsHelp": {
+    "description": "About the gifts."
+  },
+  "movingEvents": "Événements",
+  "@movingEvents": {
+    "description": "The events of the file."
+  },
+  "movingEventsHelp": "Cochez ce qui devient un événement\u00a0: ses dépenses restent dans leurs catégories et sont comptées à part.",
+  "@movingEventsHelp": {
+    "description": "About the events."
+  },
+  "movingSpan": "{first} – {last}",
+  "@movingSpan": {
+    "description": "From one day to another.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "1 juin 2024"
+      },
+      "last": {
+        "type": "String",
+        "example": "4 juin 2024"
+      }
+    }
+  },
+  "movingDoubles": "Doublons possibles",
+  "@movingDoubles": {
+    "description": "Entries that may be there twice."
+  },
+  "movingDoublesHelp": "Cochez ce qui est là deux fois\u00a0: le solde ne change pas, mais ce n’est plus compté comme dépensé ou reçu.",
+  "@movingDoublesHelp": {
+    "description": "About the doubles."
+  },
+  "movingDoubleSame": "Deux fois la même ligne",
+  "@movingDoubleSame": {
+    "description": "Why an entry looks double."
+  },
+  "movingDoubleMoved": "Aussi un virement entre vos comptes",
+  "@movingDoubleMoved": {
+    "description": "Why an entry looks double."
+  },
+  "movingRepeats": "Ce qui revient",
+  "@movingRepeats": {
+    "description": "Repeating entries of the file."
+  },
+  "movingRepeatsHelp": "Cochez ce qui continue. Le reste ne sera pas attendu.",
+  "@movingRepeatsHelp": {
+    "description": "About the repeating entries."
+  },
+  "movingRepeatHere": "Vous l’avez déjà ici",
+  "@movingRepeatHere": {
+    "description": "Why a repeating entry is not ticked."
+  },
+  "movingRepeatPace": "Son rythme n’est pas connu\u00a0: ajoutez-le vous-même après.",
+  "@movingRepeatPace": {
+    "description": "Why a repeating entry cannot come."
+  },
+  "movingRepeatOther": "Il n’a pas pu être lu\u00a0: ajoutez-le vous-même après.",
+  "@movingRepeatOther": {
+    "description": "Why a repeating entry cannot come."
+  },
+  "movingRepeatLoan": "C’est un prêt\u00a0: il ne revient pas.",
+  "@movingRepeatLoan": {
+    "description": "Why a repeating entry cannot come."
+  },
+  "movingHabits": "Vos habitudes",
+  "@movingHabits": {
+    "description": "Since when the app learns from the file."
+  },
+  "movingHabitsSince": "Apprises depuis le {day}",
+  "@movingHabitsSince": {
+    "description": "Since when the app learns from the file.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "1 mai 2023"
+      }
+    }
+  },
+  "movingHabitsAll": "Apprises de tout l’historique",
+  "@movingHabitsAll": {
+    "description": "The app learns from all of the file."
+  },
+  "movingHabitsHelp": "Ce qui est plus ancien reste dans l’historique, mais ne dit rien de ce que vous dépensez d’habitude\u00a0: avant un déménagement, par exemple.",
+  "@movingHabitsHelp": {
+    "description": "About the day the habits begin."
+  },
+  "movingHabitsPick": "Choisir le jour",
+  "@movingHabitsPick": {
+    "description": "An action."
+  },
+  "movingLeftOut": "Ce qui reste dehors",
+  "@movingLeftOut": {
+    "description": "The lines of the file that are not brought in."
+  },
+  "movingLeftNone": "Tout vient\u00a0: rien ne reste dehors.",
+  "@movingLeftNone": {
+    "description": "No line is left out."
+  },
+  "movingLeftZero": "Montant de zéro",
+  "@movingLeftZero": {
+    "description": "Why a line stays out."
+  },
+  "movingLeftToCome": "Pas encore arrivé",
+  "@movingLeftToCome": {
+    "description": "Why a line stays out."
+  },
+  "movingLeftSame": "Virement d’un compte vers lui-même",
+  "@movingLeftSame": {
+    "description": "Why a line stays out."
+  },
+  "movingLeftSide": "Virement dont l’autre compte manque",
+  "@movingLeftSide": {
+    "description": "Why a line stays out."
+  },
+  "movingLeftUnread": "Ligne qui n’a pas pu être lue",
+  "@movingLeftUnread": {
+    "description": "Why a line stays out."
+  },
+  "movingLeftLarge": "Montant trop grand",
+  "@movingLeftLarge": {
+    "description": "Why a line stays out."
+  },
+  "movingCheck": "Vérifier",
+  "@movingCheck": {
+    "description": "A button that opens the last check."
+  },
+  "movingCheckTitle": "Avant d’importer",
+  "@movingCheckTitle": {
+    "description": "The title of the last check."
+  },
+  "movingCheckAgain": "Vos données ont changé entre-temps. Vérifiez encore, puis importez.",
+  "@movingCheckAgain": {
+    "description": "The ledger changed since the check."
+  },
+  "movingBalances": "Ce que chaque compte tiendra",
+  "@movingBalances": {
+    "description": "The title of a list."
+  },
+  "movingBalancesHelp": "Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.",
+  "@movingBalancesHelp": {
+    "description": "About the balances."
+  },
+  "movingCounted": "Corrigé de {amount}",
+  "@movingCounted": {
+    "description": "A balance that the user typed.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "-7,50 €"
+      }
+    }
+  },
+  "movingNotInFile": "Pas dans le fichier\u00a0: revient à son solde de départ",
+  "@movingNotInFile": {
+    "description": "An account that the file does not have."
+  },
+  "movingReal": "Ce que ce compte tient vraiment",
+  "@movingReal": {
+    "description": "The title where a balance is typed."
+  },
+  "movingAsFile": "Comme dans le fichier",
+  "@movingAsFile": {
+    "description": "A button that forgets the typed balance."
+  },
+  "movingHere": "Ce que vous avez mis ici",
+  "@movingHere": {
+    "description": "The title of the entries of this app."
+  },
+  "movingHereNone": "Aucune opération ici\u00a0: rien ne sera enlevé.",
+  "@movingHereNone": {
+    "description": "The ledger has no entry."
+  },
+  "movingHereGoes": "{count, plural, one{Une opération d’ici sera enlevée\u00a0: Money Manager a raison.} other{{count} opérations d’ici seront enlevées\u00a0: Money Manager a raison.}}",
+  "@movingHereGoes": {
+    "description": "What the import takes out.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingHereOnce": "Aussi dans le fichier\u00a0: tickets et noms passent sur la ligne du fichier.",
+  "@movingHereOnce": {
+    "description": "Entries of both apps."
+  },
+  "movingHereSeveral": "Plusieurs lignes du fichier se ressemblent\u00a0: rien ne passe dessus.",
+  "@movingHereSeveral": {
+    "description": "Entries of this app that may be several ones."
+  },
+  "movingHereNever": "Pas dans le fichier\u00a0: ajoutez-les là-bas d’abord, ou remettez-les après.",
+  "@movingHereNever": {
+    "description": "Entries of this app alone."
+  },
+  "movingLoses": "Perd\u00a0: {what}",
+  "@movingLoses": {
+    "description": "What goes with an entry.",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "son avis"
+      }
+    }
+  },
+  "movingLossRating": "votre avis",
+  "@movingLossRating": {
+    "description": "What goes with an entry."
+  },
+  "movingLossZakat": "son lien avec la zakat",
+  "@movingLossZakat": {
+    "description": "What goes with an entry."
+  },
+  "movingLossCover": "sa part payée par un autre compte",
+  "@movingLossCover": {
+    "description": "What goes with an entry."
+  },
+  "movingLossFee": "ses frais",
+  "@movingLossFee": {
+    "description": "What goes with an entry."
+  },
+  "movingLossRepayment": "son remboursement",
+  "@movingLossRepayment": {
+    "description": "What goes with an entry."
+  },
+  "movingLossReceipt": "son ticket",
+  "@movingLossReceipt": {
+    "description": "What goes with an entry."
+  },
+  "movingBackupFirst": "Faites d’abord une sauvegarde",
+  "@movingBackupFirst": {
+    "description": "Why the import cannot start."
+  },
+  "movingBackupWhy": "Gardez une sauvegarde de ce téléphone avant\u00a0: c’est le retour en arrière le plus sûr.",
+  "@movingBackupWhy": {
+    "description": "About the backup before the import."
+  },
+  "movingDo": "Importer",
+  "@movingDo": {
+    "description": "A button."
+  },
+  "movingAsk": "Importer tout l’historique\u00a0?",
+  "@movingAsk": {
+    "description": "A question."
+  },
+  "movingAskBody": "{rows, plural, one{Une opération vient} other{{rows} opérations viennent}} du fichier.",
+  "@movingAskBody": {
+    "description": "What a yes does.",
+    "placeholders": {
+      "rows": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "9242"
+      }
+    }
+  },
+  "movingWorking": "{done} opérations sur {all}",
+  "@movingWorking": {
+    "description": "While the entries are written.",
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "example": "500"
+      },
+      "all": {
+        "type": "int",
+        "example": "9242"
+      }
+    }
+  },
+  "movingChecking": "Vérification des soldes…",
+  "@movingChecking": {
+    "description": "At the end of the import."
+  },
+  "movingUnbalanced": "Rien n’a été importé. {name} tiendrait {found}, et le fichier dit {expected}.",
+  "@movingUnbalanced": {
+    "description": "A balance does not agree.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Compte courant"
+      },
+      "found": {
+        "type": "String",
+        "example": "12,00 €"
+      },
+      "expected": {
+        "type": "String",
+        "example": "13,00 €"
+      }
+    }
+  },
+  "movingThere": "Un historique est déjà importé. Annulez-le avant d’en importer un autre.",
+  "@movingThere": {
+    "description": "The import was refused."
+  },
+  "movingFailed": "Rien n’a été importé. Réessayez.",
+  "@movingFailed": {
+    "description": "The import failed."
+  },
+  "movingDone": "{count, plural, one{Une opération importée} other{{count} opérations importées}}",
+  "@movingDone": {
+    "description": "What came.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingDoneFrom": "{name}, importé le {day}",
+  "@movingDoneFrom": {
+    "description": "From which file, and when.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "histoire.mmbak"
+      },
+      "day": {
+        "type": "String",
+        "example": "1 janvier 2027"
+      }
+    }
+  },
+  "movingDoneOf": "Du {first} au {last}",
+  "@movingDoneOf": {
+    "description": "The days of what came.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "3 janvier 2023"
+      },
+      "last": {
+        "type": "String",
+        "example": "22 décembre 2026"
+      }
+    }
+  },
+  "movingDoneNew": "{accounts, plural, =0{Aucun nouveau compte} one{Un nouveau compte} other{{accounts} nouveaux comptes}} et {categories, plural, =0{aucune nouvelle catégorie} one{une nouvelle catégorie} other{{categories} nouvelles catégories}}",
+  "@movingDoneNew": {
+    "description": "What was made.",
+    "placeholders": {
+      "accounts": {
+        "type": "int",
+        "example": "3"
+      },
+      "categories": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "movingDoneOut": "{count, plural, =0{Rien n’est resté dehors} one{Une ligne est restée dehors} other{{count} lignes sont restées dehors}}",
+  "@movingDoneOut": {
+    "description": "What did not come.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingDoneHelp": "Pendant deux semaines, notez dans les deux applications et comparez les soldes. S’ils sont égaux, vous pouvez quitter l’autre.",
+  "@movingDoneHelp": {
+    "description": "What to do after the import."
+  },
+  "movingTaken": "Ce qui a été enlevé d’ici",
+  "@movingTaken": {
+    "description": "The title of a list."
+  },
+  "movingTakenHelp": "Touchez une opération pour la remettre\u00a0: le solde change avec elle.",
+  "@movingTakenHelp": {
+    "description": "About the entries taken out."
+  },
+  "movingBack": "Remettre cette opération\u00a0?",
+  "@movingBack": {
+    "description": "A question."
+  },
+  "movingBackBody": "Le solde de son compte changera d’autant\u00a0: il ne sera plus celui de Money Manager.",
+  "@movingBackBody": {
+    "description": "What a yes does."
+  },
+  "movingBackDo": "Remettre",
+  "@movingBackDo": {
+    "description": "A button."
+  },
+  "movingBackDone": "Opération remise",
+  "@movingBackDone": {
+    "description": "It was done."
+  },
+  "movingUndo": "Annuler l’import",
+  "@movingUndo": {
+    "description": "A button."
+  },
+  "movingUndoAsk": "Annuler tout l’import\u00a0?",
+  "@movingUndoAsk": {
+    "description": "A question."
+  },
+  "movingUndoBody": "Ce qui est venu du fichier part, avec ce que vous y avez changé depuis. Ce qui avait été enlevé revient. Ce que vous avez ajouté depuis reste.",
+  "@movingUndoBody": {
+    "description": "What a yes does."
+  },
+  "movingUndoing": "Annulation de l’import…",
+  "@movingUndoing": {
+    "description": "While it is undone."
+  },
+  "movingUndone": "L’import est annulé",
+  "@movingUndone": {
+    "description": "It was done."
+  },
+  "movingHeld": "Un relevé importé après repose sur cet historique. Annulez d’abord ce relevé.",
+  "@movingHeld": {
+    "description": "The undo was refused."
+  },
+  "movingUndoFailed": "Rien n’a été annulé. Réessayez.",
+  "@movingUndoFailed": {
+    "description": "The undo failed."
+  },
+  "movingRight": "C’est juste",
+  "@movingRight": {
+    "description": "A button that confirms one proposal."
+  },
+  "movingTickAll": "Tout cocher",
+  "@movingTickAll": {
+    "description": "A button above a list of boxes."
+  },
+  "movingTickNone": "Tout décocher",
+  "@movingTickNone": {
+    "description": "A button above a list of boxes."
+  },
+  "movingDoneBoth": "{count, plural, one{Une opération était dans les deux applications} other{{count} opérations étaient dans les deux applications}}",
+  "@movingDoneBoth": {
+    "description": "Entries that were typed twice.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "3"
+      }
+    }
+  },
+  "movingOwesYou": "vous doit {amount}",
+  "@movingOwesYou": {
+    "description": "A person with whom it is not over.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "30,00 €"
+      }
+    }
+  },
+  "movingYouOwe": "vous devez {amount}",
+  "@movingYouOwe": {
+    "description": "A person with whom it is not over.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "30,00 €"
+      }
+    }
+  },
+  "movingClosed": "Fermé",
+  "@movingClosed": {
+    "description": "An account that the former app hides."
+  },
+  "movingNoCategories": "Aucune catégorie dans ce fichier.",
+  "@movingNoCategories": {
+    "description": "An empty list."
+  },
+  "movingNoGifts": "Aucun cadeau repéré.",
+  "@movingNoGifts": {
+    "description": "An empty list."
+  },
+  "movingNoEvents": "Aucun événement repéré.",
+  "@movingNoEvents": {
+    "description": "An empty list."
+  },
+  "movingNoDoubles": "Aucun doublon repéré.",
+  "@movingNoDoubles": {
+    "description": "An empty list."
+  },
+  "movingNoRepeats": "Rien ne revient dans ce fichier.",
+  "@movingNoRepeats": {
+    "description": "An empty list."
+  },
+  "movingTarget": "Où va «\u00a0{name}\u00a0»\u00a0?",
+  "@movingTarget": {
+    "description": "The title of a sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Potager"
+      }
+    }
+  },
+  "movingWhichAccount": "Quel compte est «\u00a0{name}\u00a0»\u00a0?",
+  "@movingWhichAccount": {
+    "description": "The title of a sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Poche"
+      }
+    }
+  },
+  "movingUnnamedPeople": "Prêts sans nom",
+  "@movingUnnamedPeople": {
+    "description": "The title of a list."
+  },
+  "movingPeople": "Personnes",
+  "@movingPeople": {
+    "description": "The title of a list."
+  },
+  "movingBecomes": "Devient\u00a0: {name}",
+  "@movingBecomes": {
+    "description": "What an old category becomes. The name is one of the movingTo texts or of a category.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Courses"
+      }
+    }
+  },
+  "movingUndoneLost": "L’import est annulé. Ce qui a été confirmé, compté ou réglé depuis est à refaire.",
+  "@movingUndoneLost": {
+    "description": "It was done, and something the user did since went with it."
+  },
+  "movingNothing": "Rien à importer dans ce fichier",
+  "@movingNothing": {
+    "description": "On the button that checks, when the file holds no entry that can come."
+  },
+  "movingHabitsFrom": "À partir d’un jour",
+  "@movingHabitsFrom": {
+    "description": "The choice to learn habits only from a day on."
+  },
+  "movingAccountsNew": "{count, plural, one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}",
+  "@movingAccountsNew": {
+    "description": "How many accounts the file holds, and how many of them are not in this app yet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "fresh": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "movingCategories": "{count, plural, =0{Aucune catégorie} one{Une catégorie} other{{count} catégories}}",
+  "@movingCategories": {
+    "description": "How many categories the file uses.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "40"
+      }
+    }
+  },
+  "movingLoans": "{count, plural, =0{Aucun prêt} one{Un prêt} other{{count} prêts}}",
+  "@movingLoans": {
+    "description": "How many loans the file holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "movingLines": "{count, plural, =0{Aucune ligne} one{Une ligne} other{{count} lignes}}",
+  "@movingLines": {
+    "description": "How many rows of the file stay out.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "4"
       }
     }
   }

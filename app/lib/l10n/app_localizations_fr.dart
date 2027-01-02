@@ -1095,10 +1095,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String foundCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count opérations',
+      other: '$countString opérations',
       one: 'Une opération',
     );
     return '$_temp0';
@@ -7748,6 +7752,662 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: '$count corrections de solde ne sont pas comptées dans la somme',
       one: '1 correction de solde n’est pas comptée dans la somme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingTitle => 'Venir d’une autre application';
+
+  @override
+  String get movingNote => 'Votre historique de Money Manager';
+
+  @override
+  String get movingWhat =>
+      'Tout votre historique de Money Manager vient ici : comptes, opérations, catégories, prêts. Vous vérifiez avant, et tout s’annule après.';
+
+  @override
+  String get movingHow =>
+      'Dans Money Manager, ouvrez la sauvegarde dans les réglages et gardez le fichier sur ce téléphone. Son nom finit par .mmbak.';
+
+  @override
+  String get movingPick => 'Choisir le fichier';
+
+  @override
+  String get movingPickOther => 'Choisir un autre fichier';
+
+  @override
+  String get movingKept =>
+      'Vos réponses de la dernière fois sont gardées : elles reviennent avec le fichier.';
+
+  @override
+  String get movingReading => 'Lecture du fichier…';
+
+  @override
+  String get movingNoOwner => 'Ajoutez d’abord votre premier compte.';
+
+  @override
+  String get movingOther =>
+      'Ce fichier n’est pas une sauvegarde de Money Manager.';
+
+  @override
+  String get movingTooLarge => 'Ce fichier est trop grand pour être lu.';
+
+  @override
+  String get movingBroken =>
+      'Ce fichier est abîmé. Refaites la sauvegarde dans Money Manager.';
+
+  @override
+  String get movingTooSlow => 'Ce fichier prend trop de temps à lire.';
+
+  @override
+  String get movingNotRead => 'Le téléphone n’a pas donné ce fichier.';
+
+  @override
+  String movingPeriod(int count, String first, String last) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString lignes',
+      one: 'Une ligne',
+    );
+    return '$_temp0, du $first au $last';
+  }
+
+  @override
+  String get movingHubHelp =>
+      'Tout a déjà une réponse. Ouvrez ce que vous voulez changer.';
+
+  @override
+  String movingLooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à regarder',
+      one: 'Une à regarder',
+      zero: 'Rien à regarder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movingChosen(int chosen, int count) {
+    return '$chosen sur $count';
+  }
+
+  @override
+  String movingAccountIs(String name) {
+    return 'Votre compte « $name »';
+  }
+
+  @override
+  String get movingAccountNew => 'Nouveau compte';
+
+  @override
+  String get movingAccountsHelp =>
+      'Un compte du même nom et de la même devise est le même. Ce que le fichier dit remplace ce que vous aviez mis dessus ici.';
+
+  @override
+  String get movingLookFirst => 'À regarder d’abord';
+
+  @override
+  String get movingAllSeen => 'Tout est juste';
+
+  @override
+  String movingToNew(String name) {
+    return 'Nouvelle catégorie : $name';
+  }
+
+  @override
+  String get movingToMine => 'Une de mes catégories';
+
+  @override
+  String get movingToLoans => 'Prêts et emprunts';
+
+  @override
+  String movingToSomeone(String name) {
+    return 'Dépensé pour $name';
+  }
+
+  @override
+  String get movingToSomebody => 'Dépensé pour quelqu’un';
+
+  @override
+  String get movingToCorrection => 'Correction d’un solde';
+
+  @override
+  String get movingLikeCategory => 'Comme toute la catégorie';
+
+  @override
+  String get movingTextsHelp => 'Touchez un texte pour l’envoyer ailleurs.';
+
+  @override
+  String get movingNoText => 'Sans texte';
+
+  @override
+  String get movingOut => 'Dépenses';
+
+  @override
+  String get movingIn => 'Revenus';
+
+  @override
+  String get movingPeopleHelp =>
+      'Un prêt n’est ni une dépense ni un revenu. Chacun est réglé, sauf ceux que vous marquez encore dus.';
+
+  @override
+  String movingAlike(String one, String other) {
+    return '$one et $other : la même personne ?';
+  }
+
+  @override
+  String get movingSame => 'La même';
+
+  @override
+  String get movingTwo => 'Deux personnes';
+
+  @override
+  String get movingWho => 'Avec qui ?';
+
+  @override
+  String get movingStillOwed => 'Encore dû';
+
+  @override
+  String get movingSettled => 'Réglé';
+
+  @override
+  String get movingRename => 'Changer le nom';
+
+  @override
+  String get movingSomebody => 'Quelqu’un';
+
+  @override
+  String get movingNobody => 'Aucun prêt dans ce fichier.';
+
+  @override
+  String get movingGifts => 'Cadeaux';
+
+  @override
+  String get movingGiftsHelp =>
+      'Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.';
+
+  @override
+  String get movingEvents => 'Événements';
+
+  @override
+  String get movingEventsHelp =>
+      'Cochez ce qui devient un événement : ses dépenses restent dans leurs catégories et sont comptées à part.';
+
+  @override
+  String movingSpan(String first, String last) {
+    return '$first – $last';
+  }
+
+  @override
+  String get movingDoubles => 'Doublons possibles';
+
+  @override
+  String get movingDoublesHelp =>
+      'Cochez ce qui est là deux fois : le solde ne change pas, mais ce n’est plus compté comme dépensé ou reçu.';
+
+  @override
+  String get movingDoubleSame => 'Deux fois la même ligne';
+
+  @override
+  String get movingDoubleMoved => 'Aussi un virement entre vos comptes';
+
+  @override
+  String get movingRepeats => 'Ce qui revient';
+
+  @override
+  String get movingRepeatsHelp =>
+      'Cochez ce qui continue. Le reste ne sera pas attendu.';
+
+  @override
+  String get movingRepeatHere => 'Vous l’avez déjà ici';
+
+  @override
+  String get movingRepeatPace =>
+      'Son rythme n’est pas connu : ajoutez-le vous-même après.';
+
+  @override
+  String get movingRepeatOther =>
+      'Il n’a pas pu être lu : ajoutez-le vous-même après.';
+
+  @override
+  String get movingRepeatLoan => 'C’est un prêt : il ne revient pas.';
+
+  @override
+  String get movingHabits => 'Vos habitudes';
+
+  @override
+  String movingHabitsSince(String day) {
+    return 'Apprises depuis le $day';
+  }
+
+  @override
+  String get movingHabitsAll => 'Apprises de tout l’historique';
+
+  @override
+  String get movingHabitsHelp =>
+      'Ce qui est plus ancien reste dans l’historique, mais ne dit rien de ce que vous dépensez d’habitude : avant un déménagement, par exemple.';
+
+  @override
+  String get movingHabitsPick => 'Choisir le jour';
+
+  @override
+  String get movingLeftOut => 'Ce qui reste dehors';
+
+  @override
+  String get movingLeftNone => 'Tout vient : rien ne reste dehors.';
+
+  @override
+  String get movingLeftZero => 'Montant de zéro';
+
+  @override
+  String get movingLeftToCome => 'Pas encore arrivé';
+
+  @override
+  String get movingLeftSame => 'Virement d’un compte vers lui-même';
+
+  @override
+  String get movingLeftSide => 'Virement dont l’autre compte manque';
+
+  @override
+  String get movingLeftUnread => 'Ligne qui n’a pas pu être lue';
+
+  @override
+  String get movingLeftLarge => 'Montant trop grand';
+
+  @override
+  String get movingCheck => 'Vérifier';
+
+  @override
+  String get movingCheckTitle => 'Avant d’importer';
+
+  @override
+  String get movingCheckAgain =>
+      'Vos données ont changé entre-temps. Vérifiez encore, puis importez.';
+
+  @override
+  String get movingBalances => 'Ce que chaque compte tiendra';
+
+  @override
+  String get movingBalancesHelp =>
+      'Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.';
+
+  @override
+  String movingCounted(String amount) {
+    return 'Corrigé de $amount';
+  }
+
+  @override
+  String get movingNotInFile =>
+      'Pas dans le fichier : revient à son solde de départ';
+
+  @override
+  String get movingReal => 'Ce que ce compte tient vraiment';
+
+  @override
+  String get movingAsFile => 'Comme dans le fichier';
+
+  @override
+  String get movingHere => 'Ce que vous avez mis ici';
+
+  @override
+  String get movingHereNone => 'Aucune opération ici : rien ne sera enlevé.';
+
+  @override
+  String movingHereGoes(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString opérations d’ici seront enlevées : Money Manager a raison.',
+      one: 'Une opération d’ici sera enlevée : Money Manager a raison.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingHereOnce =>
+      'Aussi dans le fichier : tickets et noms passent sur la ligne du fichier.';
+
+  @override
+  String get movingHereSeveral =>
+      'Plusieurs lignes du fichier se ressemblent : rien ne passe dessus.';
+
+  @override
+  String get movingHereNever =>
+      'Pas dans le fichier : ajoutez-les là-bas d’abord, ou remettez-les après.';
+
+  @override
+  String movingLoses(String what) {
+    return 'Perd : $what';
+  }
+
+  @override
+  String get movingLossRating => 'votre avis';
+
+  @override
+  String get movingLossZakat => 'son lien avec la zakat';
+
+  @override
+  String get movingLossCover => 'sa part payée par un autre compte';
+
+  @override
+  String get movingLossFee => 'ses frais';
+
+  @override
+  String get movingLossRepayment => 'son remboursement';
+
+  @override
+  String get movingLossReceipt => 'son ticket';
+
+  @override
+  String get movingBackupFirst => 'Faites d’abord une sauvegarde';
+
+  @override
+  String get movingBackupWhy =>
+      'Gardez une sauvegarde de ce téléphone avant : c’est le retour en arrière le plus sûr.';
+
+  @override
+  String get movingDo => 'Importer';
+
+  @override
+  String get movingAsk => 'Importer tout l’historique ?';
+
+  @override
+  String movingAskBody(int rows) {
+    final intl.NumberFormat rowsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String rowsString = rowsNumberFormat.format(rows);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      rows,
+      locale: localeName,
+      other: '$rowsString opérations viennent',
+      one: 'Une opération vient',
+    );
+    return '$_temp0 du fichier.';
+  }
+
+  @override
+  String movingWorking(int done, int all) {
+    return '$done opérations sur $all';
+  }
+
+  @override
+  String get movingChecking => 'Vérification des soldes…';
+
+  @override
+  String movingUnbalanced(String name, String found, String expected) {
+    return 'Rien n’a été importé. $name tiendrait $found, et le fichier dit $expected.';
+  }
+
+  @override
+  String get movingThere =>
+      'Un historique est déjà importé. Annulez-le avant d’en importer un autre.';
+
+  @override
+  String get movingFailed => 'Rien n’a été importé. Réessayez.';
+
+  @override
+  String movingDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString opérations importées',
+      one: 'Une opération importée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movingDoneFrom(String name, String day) {
+    return '$name, importé le $day';
+  }
+
+  @override
+  String movingDoneOf(String first, String last) {
+    return 'Du $first au $last';
+  }
+
+  @override
+  String movingDoneNew(int accounts, int categories) {
+    String _temp0 = intl.Intl.pluralLogic(
+      accounts,
+      locale: localeName,
+      other: '$accounts nouveaux comptes',
+      one: 'Un nouveau compte',
+      zero: 'Aucun nouveau compte',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      categories,
+      locale: localeName,
+      other: '$categories nouvelles catégories',
+      one: 'une nouvelle catégorie',
+      zero: 'aucune nouvelle catégorie',
+    );
+    return '$_temp0 et $_temp1';
+  }
+
+  @override
+  String movingDoneOut(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString lignes sont restées dehors',
+      one: 'Une ligne est restée dehors',
+      zero: 'Rien n’est resté dehors',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get movingDoneHelp =>
+      'Pendant deux semaines, notez dans les deux applications et comparez les soldes. S’ils sont égaux, vous pouvez quitter l’autre.';
+
+  @override
+  String get movingTaken => 'Ce qui a été enlevé d’ici';
+
+  @override
+  String get movingTakenHelp =>
+      'Touchez une opération pour la remettre : le solde change avec elle.';
+
+  @override
+  String get movingBack => 'Remettre cette opération ?';
+
+  @override
+  String get movingBackBody =>
+      'Le solde de son compte changera d’autant : il ne sera plus celui de Money Manager.';
+
+  @override
+  String get movingBackDo => 'Remettre';
+
+  @override
+  String get movingBackDone => 'Opération remise';
+
+  @override
+  String get movingUndo => 'Annuler l’import';
+
+  @override
+  String get movingUndoAsk => 'Annuler tout l’import ?';
+
+  @override
+  String get movingUndoBody =>
+      'Ce qui est venu du fichier part, avec ce que vous y avez changé depuis. Ce qui avait été enlevé revient. Ce que vous avez ajouté depuis reste.';
+
+  @override
+  String get movingUndoing => 'Annulation de l’import…';
+
+  @override
+  String get movingUndone => 'L’import est annulé';
+
+  @override
+  String get movingHeld =>
+      'Un relevé importé après repose sur cet historique. Annulez d’abord ce relevé.';
+
+  @override
+  String get movingUndoFailed => 'Rien n’a été annulé. Réessayez.';
+
+  @override
+  String get movingRight => 'C’est juste';
+
+  @override
+  String get movingTickAll => 'Tout cocher';
+
+  @override
+  String get movingTickNone => 'Tout décocher';
+
+  @override
+  String movingDoneBoth(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString opérations étaient dans les deux applications',
+      one: 'Une opération était dans les deux applications',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movingOwesYou(String amount) {
+    return 'vous doit $amount';
+  }
+
+  @override
+  String movingYouOwe(String amount) {
+    return 'vous devez $amount';
+  }
+
+  @override
+  String get movingClosed => 'Fermé';
+
+  @override
+  String get movingNoCategories => 'Aucune catégorie dans ce fichier.';
+
+  @override
+  String get movingNoGifts => 'Aucun cadeau repéré.';
+
+  @override
+  String get movingNoEvents => 'Aucun événement repéré.';
+
+  @override
+  String get movingNoDoubles => 'Aucun doublon repéré.';
+
+  @override
+  String get movingNoRepeats => 'Rien ne revient dans ce fichier.';
+
+  @override
+  String movingTarget(String name) {
+    return 'Où va « $name » ?';
+  }
+
+  @override
+  String movingWhichAccount(String name) {
+    return 'Quel compte est « $name » ?';
+  }
+
+  @override
+  String get movingUnnamedPeople => 'Prêts sans nom';
+
+  @override
+  String get movingPeople => 'Personnes';
+
+  @override
+  String movingBecomes(String name) {
+    return 'Devient : $name';
+  }
+
+  @override
+  String get movingUndoneLost =>
+      'L’import est annulé. Ce qui a été confirmé, compté ou réglé depuis est à refaire.';
+
+  @override
+  String get movingNothing => 'Rien à importer dans ce fichier';
+
+  @override
+  String get movingHabitsFrom => 'À partir d’un jour';
+
+  @override
+  String movingAccountsNew(int count, int fresh) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comptes',
+      one: 'Un compte',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      fresh,
+      locale: localeName,
+      other: '$fresh nouveaux',
+      one: 'un nouveau',
+      zero: 'aucun nouveau',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String movingCategories(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString catégories',
+      one: 'Une catégorie',
+      zero: 'Aucune catégorie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movingLoans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prêts',
+      one: 'Un prêt',
+      zero: 'Aucun prêt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movingLines(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString lignes',
+      one: 'Une ligne',
+      zero: 'Aucune ligne',
     );
     return '$_temp0';
   }

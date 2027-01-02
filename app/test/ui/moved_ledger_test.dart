@@ -82,6 +82,16 @@ void main() {
     expect(one.splits.single.source, CategorySource.user);
   });
 
+  testWidgets('a correction is neither copied nor repeated', (tester) async {
+    await open(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.bar_chart).first);
+    await tapAndSettle(tester, find.text('Non expliqué'));
+    await tapAndSettle(tester, find.byType(EntryTile).first);
+    expect(find.byTooltip('Supprimer'), findsOneWidget);
+    expect(find.byTooltip('Dupliquer'), findsNothing);
+    expect(find.byIcon(Icons.event_repeat_outlined), findsNothing);
+  });
+
   testWidgets('a search says how many corrections its sum leaves out', (
     tester,
   ) async {

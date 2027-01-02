@@ -1,5 +1,6 @@
 import 'package:engines/src/ledger/kinds.dart';
 import 'package:engines/src/ledger/names.dart';
+import 'package:engines/src/moving/former_ledger.dart';
 
 /// What the names that other apps give their categories mean here (`ENG-043`).
 ///
@@ -132,6 +133,22 @@ const formerBlankNames = {
   'UNKNOWN', 'UNKOWN', 'INCONNU', 'OTHER', 'AUTRE', 'AUTRES', 'NONE', //
   'SANS CATEGORIE', 'UNCATEGORISED', 'UNCATEGORIZED', //
 };
+
+/// Words that say what an account is.
+const Map<FormerAccountKind, List<String>> formerAccountNames = {
+  .cash: ['CASH', 'ESPECES', 'LIQUIDE', 'PORTE MONNAIE', 'PORTEFEUILLE'],
+  .savings: ['SAVINGS', 'SAVING', 'EPARGNE', 'LIVRET', 'LIVRETS'],
+  .card: ['CARD', 'CARTE'],
+};
+
+/// What an account is: what its name says, or else what the other app says,
+/// which is often the group it was first put in.
+FormerAccountKind formerAccountKind(String name, FormerAccountKind said) =>
+    formerAccountNames.entries
+        .where((one) => formerHolds(name, one.value))
+        .firstOrNull
+        ?.key ??
+    said;
 
 /// [name] as the lists here are written.
 String formerKey(String name) =>

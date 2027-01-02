@@ -30,6 +30,7 @@ import 'package:expense_manager/ui/health_screen.dart';
 import 'package:expense_manager/ui/hijri_screen.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/lock/lock_settings.dart';
+import 'package:expense_manager/ui/moving/moving_screen.dart';
 import 'package:expense_manager/ui/rates/contacts_screen.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
 import 'package:expense_manager/ui/rates/rates_screen.dart';
@@ -254,6 +255,12 @@ class SettingsScreen extends ConsumerWidget {
               Icons.fact_check_outlined,
               texts.healthTitle,
               const HealthScreen(),
+            ),
+            _PageTile(
+              Icons.move_to_inbox_outlined,
+              texts.movingTitle,
+              const MovingScreen(),
+              note: texts.movingNote,
             ),
             _Section(texts.settingsLanguage),
             RadioGroup<Language>(

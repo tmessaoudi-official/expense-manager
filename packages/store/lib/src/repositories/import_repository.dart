@@ -154,10 +154,14 @@ final class ImportRepository {
   $ImportBatchTableTable get _batches => _db.importBatchTable;
   $ImportMergeTableTable get _merges => _db.importMergeTable;
 
+  /// Those of the history of another app are none of a bank (`ENG-043`).
+  static Expression<bool> _isStatement($ImportBatchTableTable row) =>
+      row.kind.equalsValue(ImportKind.statement) & row.deletedAt.isNull();
+
   /// The imports, newest first.
   Stream<List<ImportRecord>> watch() => _db.watching({_batches}, () async {
     final query = _db.select(_batches)
-      ..where((row) => row.deletedAt.isNull())
+      ..where(_isStatement)
       ..orderBy([
         (row) => OrderingTerm.desc(row.importedAt),
         (row) => OrderingTerm.desc(row.id),
@@ -199,7 +203,7 @@ final class ImportRepository {
   /// undone since.
   Future<DateTime?> importedAt(String sha256) async {
     final query = _db.select(_batches)
-      ..where((row) => row.fileSha256.equals(sha256) & row.deletedAt.isNull())
+      ..where((row) => row.fileSha256.equals(sha256) & _isStatement(row))
       ..limit(1);
     return (await query.getSingleOrNull())?.importedAt;
   }
@@ -699,7 +703,7 @@ final class ImportRepository {
     bool evenReconciled = false,
   }) => _db.transaction(() async {
     final live = _db.select(_batches)
-      ..where((row) => row.id.equals(id) & row.deletedAt.isNull());
+      ..where((row) => row.id.equals(id) & _isStatement(row));
     if (await live.getSingleOrNull() == null) return;
     if (await _isHeldByMoving(id)) throw const MovingHeld();
     final joined = await _joinedBy(id);
@@ -958,8 +962,12 @@ final class ImportRepository {
     List<StatementLine> lines,
   ) async {
     final days = [for (final line in lines) line.day]..sort();
-    // What an undone import had created may come in again.
+    // What an undone import had created may come in again. So may what the
+    // import from another app took out: it is in no balance.
     const isKnown =
+        'NOT EXISTS (SELECT 1 FROM import_touched h WHERE h.row_id = t.id '
+        "AND h.touched_table = 'transaction' AND h.deleted_at IS NULL "
+        r"AND t.deleted_at = json_extract(h.former, '$.deleted_at[1]')) AND "
         'NOT (t.deleted_at IS NOT NULL AND EXISTS '
         '(SELECT 1 FROM import_batch b '
         'WHERE b.id = t.import_batch_id AND b.deleted_at IS NOT NULL))';

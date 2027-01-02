@@ -203,25 +203,29 @@ final class Mover {
     });
   }
 
+  /// What a repeating entry becomes, by its text then its category.
+  MovingTarget ofRepeat(FormerRepeat one, MovingChoices choices) {
+    final use = (
+      categoryId: _categories.containsKey(one.categoryId)
+          ? one.categoryId
+          : null,
+      isIncome: one.kind == .income,
+    );
+    return choices.texts[(use: use, text: formerKey(one.text))] ??
+        _base(use, choices);
+  }
+
   MovingRepeat? _repeat(RepeatProposal one, MovingChoices choices, Day today) {
     if (one.fault != null || !choices.repeats.contains(one.repeat.id)) {
       return null;
     }
     final repeat = one.repeat;
     final next = one.next!;
-    final use = (
-      categoryId: _categories.containsKey(repeat.categoryId)
-          ? repeat.categoryId
-          : null,
-      isIncome: repeat.kind == .income,
-    );
     final recurrence = formerRecurrence(repeat.pace!, next);
     return MovingRepeat(
       repeat: repeat,
       amount: one.amount!,
-      target:
-          choices.texts[(use: use, text: formerKey(repeat.text))] ??
-          _base(use, choices),
+      target: ofRepeat(repeat, choices),
       recurrence: recurrence,
       first: next >= today
           ? next

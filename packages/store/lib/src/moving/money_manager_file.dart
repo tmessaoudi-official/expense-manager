@@ -147,13 +147,16 @@ final class _Backup {
             id: one['uid']!,
             name: one['NIC_NAME']!.trim(),
             currencyCode: currencies[one['currencyUid']] ?? '',
-            kind: switch (kinds[one['groupUid']]) {
-              '1' => .current,
-              '2' || '3' || '6' => .card,
-              '4' || '8' => .savings,
-              '11' => .cash,
-              _ => .other,
-            },
+            kind: formerAccountKind(
+              one['NIC_NAME']!,
+              switch (kinds[one['groupUid']]) {
+                '1' => .current,
+                '2' || '3' || '6' => .card,
+                '4' || '8' => .savings,
+                '11' => .cash,
+                _ => .other,
+              },
+            ),
             isClosed: one['ZDATA'] == '1',
           ),
       ],
@@ -167,14 +170,15 @@ final class _Backup {
       ],
       rows: [
         for (final (at, one) in _of(_rows).indexed)
-          if (_isThere(one)) _row(one, at, currencies),
+          if (one['IS_DEL'] != '1') _row(one, at, currencies),
       ],
       repeats: [
         for (final one in _of(_repeats))
-          if (_isThere(one))
+          if (one['IS_DEL'] != '1')
             FormerRepeat(
               id: one['uid']!,
               kind: switch (one['DO_TYPE']) {
+                _ when !_isThere(one) => null,
                 '0' => .income,
                 '1' => .expense,
                 '3' => .movedOut,
@@ -210,10 +214,15 @@ final class _Backup {
     final isCorrection = one['ctgUid'] == _correction;
     // Everything is found again by this: two rows never share it.
     final uid = one['uid']!;
-    final id = uid.isNotEmpty && _ids.add(uid) ? uid : '$uid#$at';
+    var id = uid.isEmpty ? '#$at' : uid;
+    for (var again = 0; !_ids.add(id); again++) {
+      id = '$uid#$at#$again';
+    }
     return FormerRow(
       id: id,
       kind: switch (one['DO_TYPE']) {
+        // Neither there nor deleted, as far as anyone knows: it is told.
+        _ when !_isThere(one) => null,
         '0' => isCorrection ? .raised : .income,
         '1' => isCorrection ? .lowered : .expense,
         '3' => .movedOut,
@@ -254,21 +263,16 @@ final class _Backup {
   /// Whether [table] is a plain one with [columns]: no view, no table that
   /// runs something when it is read.
   void _check(String table, List<String> columns) {
-    final kinds = _database.select(
-      "SELECT type, wr FROM pragma_table_list WHERE schema = 'main' "
-      'AND name = ?',
-      [table],
-    );
+    // Asked as statements: a table of the file could take the name of the
+    // functions that say the same.
+    final kinds = _database.select('PRAGMA main.table_list("$table")');
     final held = {
-      for (final one in _database.select(
-        'SELECT name FROM pragma_table_xinfo(?) WHERE hidden = 0',
-        [table],
-      ))
-        one.columnAt(0),
+      for (final one in _database.select('PRAGMA main.table_xinfo("$table")'))
+        if (one['hidden'] == 0) one['name'],
     };
     if (kinds.length != 1 ||
-        kinds.single.columnAt(0) != 'table' ||
-        kinds.single.columnAt(1) != 0 ||
+        kinds.single['type'] != 'table' ||
+        kinds.single['wr'] != 0 ||
         !held.containsAll(columns)) {
       throw const MovingFileRefused(.other);
     }

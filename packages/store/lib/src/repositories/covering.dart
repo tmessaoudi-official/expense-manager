@@ -27,16 +27,19 @@ extension Covering on StoreDatabase {
   };
 
   /// Both rows of what covers each purchase of [ids], by purchase: the one that
-  /// left, then the one that arrived.
+  /// left, then the one that arrived. Of purchases that were deleted, those
+  /// that were with them, [goneAt] the same instant.
   Future<Map<String, (TransactionRow, TransactionRow)>> coversOf(
-    Iterable<String> ids,
-  ) async {
+    Iterable<String> ids, {
+    DateTime? goneAt,
+  }) async {
     final rows = await customSelect(
-      'SELECT * FROM "transaction" WHERE deleted_at IS NULL '
-      'AND rest_of_id IN (SELECT value FROM json_each(?)) '
+      'SELECT * FROM "transaction" WHERE deleted_at IS ?2 '
+      'AND rest_of_id IN (SELECT value FROM json_each(?1)) '
       'ORDER BY amount_minor',
       variables: [
         Variable(jsonEncode([...ids])),
+        Variable(goneAt?.millisecondsSinceEpoch),
       ],
     ).asyncMap(transactionTable.mapFromRow).get();
     final found = <String, List<TransactionRow>>{};

@@ -8,6 +8,7 @@ import 'package:store/src/moving/moving_here.dart';
 import 'package:store/src/moving/moving_writer.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/backup_repository.dart';
+import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/joining.dart';
@@ -221,7 +222,7 @@ final class MovingRepository {
           createdCategoryCount: Value(writer.createdCategories),
         ),
       );
-      await _keep(batch, before, writer.accounts, change);
+      await _keep(batch, before, writer.accounts, matches.of, change);
       await _startHabits(batch, file.choices.habitsSince, change);
       return batch;
     });
@@ -407,16 +408,18 @@ final class MovingRepository {
     return all;
   }
 
-  /// Remembers each row that is not what it was [before], and what each of the
-  /// [accounts] of the file became.
+  /// Remembers each row that is not what it was [before], what each of the
+  /// [accounts] of the file became, and which of its rows each entry of
+  /// [matched] is.
   Future<void> _keep(
     String batch,
     Map<String, Map<String, Map<String, Object?>>> before,
     Map<String, String> accounts,
+    Map<String, String> matched,
     Change change,
   ) async {
     final after = await _rowsNow(batch);
-    final matched = accounts.values.toSet();
+    final there = accounts.values.toSet();
     await _insertTouched(
       [
         for (final MapEntry(key: table, value: rows) in after.entries)
@@ -424,14 +427,17 @@ final class MovingRepository {
             if (before[table]![id] case final was?) ...[
               for (final former in [_changed(was, row)])
                 if (former.isNotEmpty ||
-                    table == 'account' && matched.contains(id))
+                    table == 'account' && there.contains(id))
                   (table: table, id: id, former: former),
             ] else
               (table: table, id: id, former: null),
       ],
       batch,
       change,
-      refs: accounts.map((ref, id) => MapEntry(id, ref)),
+      refs: {
+        'account': accounts.map((ref, id) => MapEntry(id, ref)),
+        'transaction': matched,
+      },
     );
   }
 
@@ -448,7 +454,7 @@ final class MovingRepository {
     List<({String table, String id, Map<String, List<Object?>>? former})> rows,
     String batch,
     Change change, {
-    Map<String, String> refs = const {},
+    Map<String, Map<String, String>> refs = const {},
   }) async {
     final household = await _db.household();
     await _db.batch((all) {
@@ -462,7 +468,7 @@ final class MovingRepository {
             batchId: batch,
             touchedTable: table,
             rowId: id,
-            formerRef: table == 'account' ? refs[id] : null,
+            formerRef: refs[table]?[id],
             former: former == null ? null : jsonEncode(former),
           ),
       ]);
@@ -470,16 +476,19 @@ final class MovingRepository {
   }
 
   /// The entries that the import [id] took out and that are still out, the
-  /// newest first.
+  /// newest first. Not those that the file holds too, or that a statement
+  /// brought again since: they are there already.
   Future<List<Entry>> takenOut(String id) => _db.transaction(() async {
     final rows = await _db
         .customSelect(
           'SELECT t.id FROM import_touched h '
           'JOIN "transaction" t ON t.id = h.row_id '
           "WHERE h.batch_id = ?1 AND h.touched_table = 'transaction' "
-          'AND h.deleted_at IS NULL AND t.deleted_at IS NOT NULL '
+          'AND h.deleted_at IS NULL AND h.former_ref IS NULL '
           r"AND json_extract(h.former, '$.deleted_at[0]') IS NULL "
-          r"AND json_type(h.former, '$.deleted_at') IS NOT NULL "
+          r"AND t.deleted_at = json_extract(h.former, '$.deleted_at[1]') "
+          'AND NOT EXISTS (SELECT 1 FROM "transaction" o '
+          'WHERE o.import_hash = t.import_hash AND o.deleted_at IS NULL) '
           'AND (t.transfer_peer_id IS NULL OR t.amount_minor < 0) '
           'AND t.fee_of_id IS NULL AND t.rest_of_id IS NULL '
           'ORDER BY t.date DESC, t.created_at DESC, t.id DESC',
@@ -564,8 +573,8 @@ final class MovingRepository {
   /// them since, and what it had taken out or changed is there again. What the
   /// user changed since in anything else is kept.
   ///
-  /// True when a balance that was confirmed since is not any more. Throws
-  /// [MovingHeld].
+  /// True when something was confirmed, counted or settled since, and no longer
+  /// is. Throws [MovingHeld].
   Future<bool> undo(String id, Change change) async {
     final hasLost = await _db.transaction(() async {
       if ((await _live())?.id != id) return false;
@@ -624,7 +633,14 @@ final class MovingRepository {
         .customSelect(
           'SELECT 1 FROM import_merge m JOIN "transaction" t '
           'ON t.id = m.transaction_id WHERE t.import_batch_id = ?1 '
-          'AND m.batch_id IS NOT NULL AND m.deleted_at IS NULL LIMIT 1',
+          'AND m.batch_id IS NOT NULL AND m.deleted_at IS NULL '
+          // A line that came again would be there twice.
+          'UNION ALL SELECT 1 FROM import_touched h '
+          'JOIN "transaction" t ON t.id = h.row_id '
+          'JOIN "transaction" o ON o.import_hash = t.import_hash '
+          "WHERE h.batch_id = ?1 AND h.touched_table = 'transaction' "
+          'AND h.deleted_at IS NULL AND o.id <> t.id '
+          'AND t.deleted_at IS NOT NULL AND o.deleted_at IS NULL LIMIT 1',
           variables: [Variable(batch)],
         )
         .getSingleOrNull();
@@ -708,8 +724,8 @@ final class MovingRepository {
     [...values.values, change.at.millisecondsSinceEpoch, id],
   );
 
-  /// A balance confirmed or counted after the import rested on entries that are
-  /// gone. True when there was one.
+  /// A balance confirmed or counted after the import, or a loan that was
+  /// settled, rested on entries that are gone. True when there was one.
   Future<bool> _forgetLater(
     String batch,
     List<ImportTouchedRow> touched,
@@ -758,7 +774,57 @@ final class MovingRepository {
         ),
       );
     }
-    return isAny;
+    final counts = await CountRepository(_db).forget(
+      {...had.keys, ...moved},
+      change,
+      without: _idsOf(touched, 'cash_count'),
+    );
+    // What was kept past its last day was of those amounts.
+    final kept = await _db.customUpdate(
+      'UPDATE kept_amount SET deleted_at = ?1, updated_at = ?1 '
+      'WHERE deleted_at IS NULL '
+      'AND account_id IN (SELECT value FROM json_each(?2)) '
+      'AND id NOT IN (SELECT value FROM json_each(?3))',
+      variables: [
+        Variable(change.at.millisecondsSinceEpoch),
+        Variable(jsonEncode([...had.keys, ...moved])),
+        Variable(jsonEncode([..._idsOf(touched, 'kept_amount')])),
+      ],
+      updates: {_db.keptAmountTable},
+    );
+    final settled = await _forgetSettled(batch, touched, change);
+    return isAny || counts || kept > 0 || settled;
+  }
+
+  static Set<String> _idsOf(List<ImportTouchedRow> touched, String table) => {
+    for (final one in touched)
+      if (one.touchedTable == table) one.rowId,
+  };
+
+  /// A person was told to owe nothing any more: that was said of loans that are
+  /// gone, and would be a debt the other way.
+  Future<bool> _forgetSettled(
+    String batch,
+    List<ImportTouchedRow> touched,
+    Change change,
+  ) async {
+    final count = await _db.customUpdate(
+      'UPDATE loan_change SET deleted_at = ?2, updated_at = ?2 '
+      "WHERE reason = 'settled' AND deleted_at IS NULL "
+      'AND id NOT IN (SELECT value FROM json_each(?3)) '
+      'AND (person_id IN (SELECT s.person_id FROM transaction_split s '
+      'JOIN "transaction" t ON t.id = s.transaction_id '
+      'WHERE t.import_batch_id = ?1 AND s.person_id IS NOT NULL) '
+      'OR person_id IN (SELECT c.person_id FROM loan_change c '
+      'WHERE c.id IN (SELECT value FROM json_each(?3))))',
+      variables: [
+        Variable(batch),
+        Variable(change.at.millisecondsSinceEpoch),
+        Variable(jsonEncode([..._idsOf(touched, 'loan_change')])),
+      ],
+      updates: {_db.loanChangeTable},
+    );
+    return count > 0;
   }
 
   /// The tables of what an import creates beside its entries, each before what

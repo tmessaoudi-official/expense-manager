@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/ledger/series.dart';
+import 'package:expense_manager/moving/moving_desk.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/moving/moving_screen.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +90,13 @@ class FirstStepsCard extends ConsumerWidget {
                   ? texts.firstBillsWhy
                   : texts.firstBillsSome(bills, _bills),
               onTap: () => openSeriesForm(context),
+            ),
+          if (ref.watch(movingRecordProvider) case AsyncData(value: null))
+            LedgerTile(
+              leading: const Icon(Icons.move_to_inbox_outlined),
+              title: texts.movingTitle,
+              subtitle: texts.movingNote,
+              onTap: () => openPage(context, const MovingScreen()),
             ),
           Align(
             alignment: AlignmentDirectional.centerEnd,

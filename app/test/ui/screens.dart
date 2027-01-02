@@ -1540,8 +1540,74 @@ final List<ScreenUnderTest> _receiptScreens = [
   ], ledger: (store) => _receipts.fillKept(store)),
 ];
 
+const _moving = <Object>[_profile, Icons.move_to_inbox_outlined];
+
+/// The file of the other app is read.
+const _movingRead = <Object>[..._moving, FilledButton];
+
+/// The last page before it is written.
+const _movingCheck = <Object>[..._movingRead, (last: FilledButton)];
+
+Object _part(String french, String english) => (named: [french, english]);
+
+/// A whole history that comes from another app (`SCR-012`).
+final List<ScreenUnderTest> _movingScreens = [
+  (
+    name: 'moving, no account yet',
+    view: StartView.ready,
+    open: _path(_moving),
+    ledger: null,
+  ),
+  (
+    name: 'moving, a file that is not one',
+    view: StartView.ready,
+    ledger: fillLedger,
+    open: (tester) async {
+      _former.refuses = const MovingFileRefused(.broken);
+      await _path(_movingRead)(tester);
+    },
+  ),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('where the file is', _moving),
+    ('its parts', _movingRead),
+    ('accounts', [..._movingRead, _part('Comptes', 'Accounts')]),
+    ('an account', [..._movingRead, _part('Comptes', 'Accounts'), 'Poche']),
+    ('categories', [..._movingRead, _part('Catégories', 'Categories')]),
+    (
+      'a category',
+      [..._movingRead, _part('Catégories', 'Categories'), 'Potager'],
+    ),
+    (
+      'where a text goes',
+      [..._movingRead, _part('Catégories', 'Categories'), 'Potager', 'graines'],
+    ),
+    ('people', [..._movingRead, _part('Personnes', 'People')]),
+    ('a person', [..._movingRead, _part('Personnes', 'People'), 'Omar']),
+    ('gifts', [..._movingRead, _part('Cadeaux', 'Gifts')]),
+    ('events', [..._movingRead, _part('Événements', 'Events')]),
+    (
+      'doubles',
+      [..._movingRead, _part('Doublons possibles', 'Possible doubles')],
+    ),
+    (
+      'what comes again',
+      [..._movingRead, _part('Ce qui revient', 'What comes back')],
+    ),
+    ('habits', [..._movingRead, _part('Vos habitudes', 'Your habits')]),
+    (
+      'what stays out',
+      [..._movingRead, _part('Ce qui reste dehors', 'What stays out')],
+    ),
+    ('before it is written', _movingCheck),
+    ('what an account holds', [..._movingCheck, 'Poche']),
+  ])
+    _filled('moving, $name', path),
+  _filled('moving, done', _moving, ledger: fillMoved),
+];
+
 final List<ScreenUnderTest> screens = [
   ..._receiptScreens,
+  ..._movingScreens,
   ..._lockScreens,
   ..._ledgerScreens,
   ..._currencyScreens,
@@ -1729,6 +1795,9 @@ Future<void> showScreen(
   _secrets = FakeSecrets();
   _lock = TestLock();
   _reminders = FakeReminders();
+  _former
+    ..picked = formerFile()
+    ..refuses = null;
   _receipts = FakeReceipts(
     Directory.systemTemp.createTempSync('screens'),
     lines: someReceipt,
@@ -1745,6 +1814,7 @@ Future<void> showScreen(
       ..._lock.overrides,
       ..._receipts.overrides,
       ...withFiles(_files),
+      ...withFormer(_former),
       ...withDrive(_google, access: _access, secrets: _secrets),
     ],
     view: screen.view,
@@ -1759,6 +1829,7 @@ Future<void> showScreen(
 }
 
 final _files = FakeFiles();
+final _former = FakeFormerFiles();
 late FakeReceipts _receipts;
 var _google = FakeDrive();
 var _access = FakeAccess();

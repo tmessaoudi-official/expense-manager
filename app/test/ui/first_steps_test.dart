@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' hide Split;
 import 'package:store/store.dart';
 
 import '../ledger_fixture.dart';
+import '../moving/former.dart';
 import '../phone.dart';
 import 'screens.dart';
 import 'steps.dart';
@@ -56,6 +57,19 @@ void main() {
     expect(kinds, [
       SeriesKind.income, SeriesKind.bill, SeriesKind.bill, SeriesKind.bill, //
     ]);
+  });
+
+  testWidgets('whoever comes from another app is led there, once', (
+    tester,
+  ) async {
+    await showApp(tester, ledger: fillLedger, phone: tall);
+    await tapAndSettle(tester, inCard('Venir d’une autre application'));
+    expect(find.text('Choisir le fichier'), findsOneWidget);
+  });
+
+  testWidgets('nor once the other app is here', (tester) async {
+    await showApp(tester, ledger: fillMoved, phone: tall);
+    expect(inCard('Venir d’une autre application'), findsNothing);
   });
 
   testWidgets('it is hidden for good', (tester) async {

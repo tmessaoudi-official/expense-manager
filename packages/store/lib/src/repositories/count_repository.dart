@@ -197,6 +197,36 @@ final class CountRepository {
     return entry;
   }
 
+  /// The counts of [accountIds] are no more, [without] those, and what each had
+  /// added goes with it while nobody explained it. True when there was one.
+  Future<bool> forget(
+    Set<String> accountIds,
+    Change change, {
+    required Set<String> without,
+  }) => _db.transaction(() async {
+    final table = _db.cashCountTable;
+    final all = [
+      for (final row in await (_db.select(
+        table,
+      )..where((row) => row.deletedAt.isNull())).get())
+        if (accountIds.contains(row.accountId) && !without.contains(row.id))
+          row,
+    ];
+    for (final row in all) {
+      if (row.adjustmentTransactionId case final id?
+          when await _booked(row.accountId, id) != null) {
+        await EntryRepository(_db).delete(id, change);
+      }
+      await (_db.update(table)..where((one) => one.id.equals(row.id))).write(
+        CashCountTableCompanion(
+          deletedAt: Value(change.at),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
+    return all.isNotEmpty;
+  });
+
   /// Writes what is left of the gap: the user said that the count held the
   /// entry. The balance of the account is the one that was counted again. What
   /// the user explained in the meantime is left to them.
