@@ -725,9 +725,9 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 74 | What a car costs | M | todo | - | app/lib/ui/insights/** |
 <!-- /progress-block -->
 
-Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
-they still lack is in the Handoff. Rows 29, 30, 47, 48 and 50 are built; row 49 without `SUG-004`, which needs the ratings of `WPK-034`. They stay "doing" because 07 §2 calls a
-package done only when the user has used it on a real phone, and because of what "Needs input" lists.
+Brought up to date 2027-01-02. The rows marked "doing" (15 to 30) are built, all but row 24, whose screens are row 72. They stay "doing" because
+07 §2 calls a package done only when the user has used it on a real phone, and because of what "Needs input" lists. So the
+share of rows marked "done" is lower than the 73 % by likely hours. The whole list, done, in progress and to do, is in the Handoff.
 
 ### Blocked
 - Row 72 waits for a real file of a bank (CSV or Excel).
@@ -933,21 +933,32 @@ there, at the user's request to get a version to test; its second reader had not
 
 The round before the certificate of this step is still to run, on the statement page and the three rules of 22:42.
 
-### Handoff — resume here (brought up to date 2027-01-01, evening, at the end of the cloud session)
+### Handoff — resume here (brought up to date 2027-01-01, and in the night, at the end of the cloud session)
 
-**Where it stopped: 2027-01-01, evening, at the user's word.** The work goes on on the PC. All that is finished is on the branch
+**Where it stopped: 2027-01-02, in the night, at the user's word.** The work goes on on the PC. All that is finished is on the branch
 `claude/zealous-euler-tfx4hk`; the newest code is `5f7063d`, and its app was sent in the night (expense-manager-2027-01-02-import). **Version 28 of the tables is in that app and
 is frozen: the next table or column makes version 29.** By likely hours, 999 of the 1,376 of step 1 are in packages that are wholly built
 (73 %): 32 packages of 39. Partly: `WPK-006`, `014`, `015` (the tables of other apps are left), `017`, `040`, `041`. Not begun: `024`.
 
 **Do these first on the PC:**
 
-1. Land the branch (`land.sh`). Unzip `expense-manager-private-files.zip` at the root of the project: it fills `samples/` (ignored by git)
-   with the tickets and the files of Money Manager that the user gave. Never commit them.
+1. Land the branch (`land.sh`). Unzip `expense-manager-private-files-2027-01-02.zip` at the root of the project: it fills `samples/`
+   (ignored by git) with the tickets and the files of Money Manager that the user gave, and `samples/cloud-scripts/`, the scripts of the cloud. Never commit them.
 2. Run `tool/check code` once on the PC, and the deliberate breaks that the cloud was refused (`reports/cloud-2026-12-31/sab21.py` of the memory).
 3. App 2, the import by two doors, is finished and in the branch (row 66). In the memory folder, delete `import-two-doors.patch` (emptied) and
    `import-two-doors-design.md`: a file deleted in the cloud is not deleted on the PC.
 4. Ask the user about "Needs input" (6), then begin App 3 (row 67). Nothing is half done.
+
+**Done, in progress, to do (2027-01-02).**
+
+| State | What |
+|---|---|
+| Done since 29 December, each in an app that was sent | budgets that warn; backups to Google Drive; lock; insights; bills, subscriptions, income; hidden amounts, erase, export; reminders; what can be spent and 45 days ahead; occasional switch; "Can I afford it?"; suggestions; worth-it; owner, limits, places and last days of an account; amounts to check; Hijri dates, in Arabic letters too; zakat; calendar; for whom; tickets by photo, PDF or share (those of nine shops were tried); a card to use each month; loans; events; monthly check; prices of a bill |
+| Done in the last app (`5f7063d`) | the import of Money Manager by two doors, its lists put right before; names of tickets ("T-SHIRT XL"); the photo of a ticket covered while amounts are hidden |
+| In progress | `WPK-014`: the engine and the store read a bank file, its screens wait for a real one (row 72). `WPK-017`: photos and PDFs in the backup and the export, what moved lines teach, the purge after 90 days (row 71). `WPK-006`: 20 tickets to measure, and those of Tunisia. `WPK-015`: the tables (CSV, Excel) of other apps, `ENG-027`. `WPK-040`: speed, battery and crash on a real phone. `WPK-041`: what real use brings up, time set aside |
+| One check left | a fifth and last short review of the last repairs of the import (`5f7063d`) |
+| To do, step 1 | rows 67 to 71 and 74, in the order below; `WPK-024`, notifications (row 73); an iPhone that runs it |
+| To do, step 2 | the month in review, the goals: after a month of real data (`DCN-005`) |
 
 **Then, one app each, in the order the user agreed:** App 3 (row 67, tables 29), the price lists (68), what can be gathered (69), seasons and
 the rest (70), what is left of receipts (71), what a car costs (74). The bank file (72) as soon as there is a real one. The month in review
