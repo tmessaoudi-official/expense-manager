@@ -61,6 +61,25 @@ final class ReceiptReview {
       hand.draft != null &&
       hand.draft!.day == null;
 
+  /// The same receipt, read again as [hand]. What was said of its lines stays
+  /// when they are the same ones.
+  ReceiptReview readAgain(ReceiptAtHand hand) {
+    final now = hand.draft?.items ?? const <ReceiptItem>[];
+    final areSame = listEquals(
+      [for (final item in now) item.label],
+      [for (final item in items) item.label],
+    );
+    return ReceiptReview(
+      hand,
+      accounts: hand.accounts,
+      ticked: areSame ? ticked : const {},
+      moved: areSame ? moved : const {},
+      isShared: isShared,
+      isDaySaid: isDaySaid,
+      keepsPhoto: keepsPhoto,
+    );
+  }
+
   ReceiptReview copyWith({
     Map<int, String>? accounts,
     Set<int>? ticked,

@@ -23,8 +23,6 @@ Uint8List _photo({int width = 900, int height = 1200, int? turned}) {
 
 /// What is done to a real picture before it is read and kept (`CAP-007`
 /// acceptance 8).
-/// What is done to a real picture before it is read and kept (`CAP-007`
-/// acceptance 8).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const images = PhoneImages();
@@ -66,6 +64,29 @@ void main() {
       ),
     );
     expect(images.open(huge), throwsA(isA<PictureTooLarge>()));
+  });
+
+  test('so is one of a kind that the phone opens whole at once', () async {
+    // The head of an HEIC file: its size, and those of its tiles.
+    Uint8List heic(int width, int height) => Uint8List.fromList([
+      0, 0, 0, 24, ...'ftypheic'.codeUnits, 0, 0, 0, 0, //
+      ...'mif1heic'.codeUnits,
+      for (final (width, height) in [
+        (512, 512),
+        (width, height),
+        (320, 240),
+      ]) ...[
+        0, 0, 0, 20, ...'ispe'.codeUnits, 0, 0, 0, 0, //
+        for (final side in [width, height])
+          for (final at in [24, 16, 8, 0]) side >> at & 0xFF,
+      ],
+    ]);
+    await expectLater(
+      images.open(heic(12240, 16320)),
+      throwsA(isA<PictureTooLarge>()),
+    );
+    // It is no picture beyond its head.
+    expect(await images.open(heic(4032, 3024)), isNull);
   });
 
   test('a file that is no picture is not opened', () async {

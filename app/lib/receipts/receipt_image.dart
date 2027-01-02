@@ -105,9 +105,35 @@ final class PhoneImages implements ReceiptImages {
   static bool _isJpeg(Uint8List file) =>
       file.length > 2 && file[0] == 0xFF && file[1] == 0xD8;
 
+  /// How many points a picture of the HEIF family says that it has. Android
+  /// opens one whole before anybody can ask how large it is. Zero for another.
+  static int _pointsOf(Uint8List file) {
+    if (file.length < 12 || !_isAt(file, 4, _heif)) return 0;
+    final bytes = ByteData.sublistView(file);
+    var points = 0;
+    // The size of the whole, and of each tile and thumbnail, in the head.
+    for (var at = 12; at + 16 <= min(file.length, _head); at++) {
+      if (!_isAt(file, at, _size)) continue;
+      points = max(points, bytes.getUint32(at + 8) * bytes.getUint32(at + 12));
+    }
+    return points;
+  }
+
+  static const _heif = 'ftyp';
+  static const _size = 'ispe';
+  static const _head = 1048576;
+
+  static bool _isAt(Uint8List file, int at, String word) {
+    for (var one = 0; one < word.length; one++) {
+      if (file[at + one] != word.codeUnitAt(one)) return false;
+    }
+    return true;
+  }
+
   /// Upright, as the camera was held, and at most [longest] on its long side.
   static Future<Pixels?> _decoded(Uint8List photo, int longest) async {
     ui.Image? picture;
+    if (_pointsOf(photo) > _whole) throw const PictureTooLarge();
     try {
       final codec = await ui.instantiateImageCodecWithSize(
         await ui.ImmutableBuffer.fromUint8List(photo),

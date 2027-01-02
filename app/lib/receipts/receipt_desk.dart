@@ -26,6 +26,7 @@ final class ReceiptAtHand {
     this.pays,
     this.areWaysUnsure = false,
     this.isPhotoKept = false,
+    this.isReadAgain = false,
   });
 
   /// Of its draft.
@@ -57,6 +58,10 @@ final class ReceiptAtHand {
 
   /// The user kept the photo with another entry, that it was taken off.
   final bool isPhotoKept;
+
+  /// In another currency: whether the ledger has the purchase already was asked
+  /// for the amounts of the first one.
+  final bool isReadAgain;
 
   /// The same receipt for [entry], which paid [part] of it: the entry becomes
   /// the whole purchase, and another account pays the rest (`CAP-007`
@@ -141,6 +146,31 @@ final class ReceiptDesk {
     );
   }
 
+  /// Reads a receipt again as one in [currency], of a [country]: amounts are
+  /// not written the same way in another one. Null when it stays as it is: its
+  /// own currency is printed, it completes an entry, or nothing was read.
+  Future<ReceiptAtHand?> readIn(
+    ReceiptAtHand hand,
+    Currency currency, {
+    required String country,
+  }) async {
+    if (hand.pays != null || (hand.draft?.isCurrencyPrinted ?? false)) {
+      return null;
+    }
+    final kept = await _store.receipts.read(hand.id);
+    if (kept == null || kept.source == ReceiptSource.none) return null;
+    final draft = await _readAs(kept.lines, currency, country);
+    await _keepRead(hand.id, kept.lines, draft);
+    return await _made(
+      hand.id,
+      draft,
+      hand.photo,
+      opened: hand.opened,
+      isPhotoKept: hand.isPhotoKept,
+      isReadAgain: true,
+    );
+  }
+
   /// The payments of the ledger that may be this purchase already, once its
   /// [day] and its [total] are known (`CAP-007` acceptance 6).
   Future<List<PaidAlready>> alreadyPaid(
@@ -202,16 +232,7 @@ final class ReceiptDesk {
         .read(receiptReaderProvider)
         .read(grey, width: width, height: height);
     final draft = await _understood(lines ?? const []);
-    if (lines != null) {
-      await _store.receipts.keepRead(
-        id,
-        lines: lines,
-        draft: draft,
-        source: ReceiptSource.tesseract,
-        languages: 'fra',
-        change: _ref.read(changeProvider)(),
-      );
-    }
+    if (lines != null) await _keepRead(id, lines, draft);
     return await _made(
       id,
       draft,
@@ -220,6 +241,16 @@ final class ReceiptDesk {
       isPhotoKept: isPhotoKept,
     );
   }
+
+  Future<void> _keepRead(String id, List<String> lines, ReceiptDraft draft) =>
+      _store.receipts.keepRead(
+        id,
+        lines: lines,
+        draft: draft,
+        source: ReceiptSource.tesseract,
+        languages: 'fra',
+        change: _ref.read(changeProvider)(),
+      );
 
   /// The account of the last entry, whose country says how amounts are written.
   Future<(List<Account>, String?)> _accounts() async {
@@ -239,14 +270,24 @@ final class ReceiptDesk {
     final account =
         accounts.where((one) => one.id == last).firstOrNull ??
         accounts.firstOrNull;
-    return readReceipt(
+    return await _readAs(
       lines,
-      country: account?.country ?? otherCountry,
-      accountCurrency: account?.currency ?? Currency.of('EUR'),
-      payees: await _store.payees.finder(),
-      today: _ref.read(todayProvider),
+      account?.currency ?? Currency.of('EUR'),
+      account?.country ?? otherCountry,
     );
   }
+
+  Future<ReceiptDraft> _readAs(
+    List<String> lines,
+    Currency currency,
+    String country,
+  ) async => readReceipt(
+    lines,
+    country: country,
+    accountCurrency: currency,
+    payees: await _store.payees.finder(),
+    today: _ref.read(todayProvider),
+  );
 
   Future<ReceiptAtHand> _made(
     String id,
@@ -254,6 +295,7 @@ final class ReceiptDesk {
     Uint8List? photo, {
     OpenedPhoto? opened,
     bool isPhotoKept = false,
+    bool isReadAgain = false,
   }) async {
     // A drawing is read as words too: a name alone is nothing.
     final isRead =
@@ -279,6 +321,7 @@ final class ReceiptDesk {
       },
       opened: opened,
       isPhotoKept: isPhotoKept,
+      isReadAgain: isReadAgain,
       form: formOfReceipt(
         draft,
         account: accountFor(
