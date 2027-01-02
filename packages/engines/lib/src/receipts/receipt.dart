@@ -675,6 +675,7 @@ final class _Reading {
 
   /// Digits at the end, as an amount has them: "Nombre de lignes: 11" is none.
   static final _cutAmount = RegExp(r'(?:\d\s?[.,]\s?\d?|\d{3,})\D{0,5}$');
+  static final _cutPrice = RegExp(r'\d\s?[.,]\s?\d?\D{0,5}$');
 
   static bool _isTotal(_Line line) =>
       _startsWith(_withoutCount(line.words), totalWords) &&
@@ -782,12 +783,16 @@ final class _Reading {
         // Its amount was not read: what is under it is of nothing above it.
         last = null;
         // Above the first article the head of the receipt stands too, and
-        // "REMISE LEA PLUS" is not of it.
-        if (rows.isEmpty &&
-            (_isHead(line) ||
+        // "REMISE LEA PLUS" is not of it. What ends as a price does is no head.
+        if (line.text.startsWith('>>')) {
+          // The title of a shelf.
+        } else if (rows.isEmpty &&
+            !_cutPrice.hasMatch(line.text) &&
+            (_isAtTill(line) ||
                 !_cutAmount.hasMatch(line.text) &&
-                    line.text.contains(shop ??= _shop() ?? ''))) {
-          unread.clear();
+                    (_isHead(line) ||
+                        line.text.contains(shop ??= _shop() ?? '')))) {
+          unread.removeWhere((one) => !_cutPrice.hasMatch(one.line.text));
         } else {
           unread.add(
             _Row(line, label: _labelOf(line), amount: Money.zero(currency)),
@@ -866,7 +871,10 @@ final class _Reading {
           ? exact.single
           // Another size of what it names: then it is of no looser name.
           : exact.isEmpty &&
-                articles.any((one) => holdsWords(one) && isOther(one))
+                [
+                  ...articles,
+                  ...unread,
+                ].any((one) => holdsWords(one) && isOther(one))
           ? null
           : named.length == 1
           ? named.single
@@ -955,20 +963,28 @@ final class _Reading {
   static final _mark = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$');
 
   /// "1L5", "1,5L", "33 CL", "500G": in thousandths of a millilitre, or of a
-  /// gram. "6X1L" is of 1 litre, and of 6. What was weighed is no size.
-  static Set<(bool, int)> _sizesOf(_Row row) => {
-    for (final it in _size.allMatches(foldName(row.label).toUpperCase()))
-      if (_unit[it[4]] case (:final isVolume, :final milli))
-        for (final many in {1, int.parse(it[1] ?? '1')})
-          (
-            isVolume,
-            many *
-                (int.parse(it[2]!) * milli +
-                    int.parse((it[3] ?? it[5] ?? '').padRight(3, '0')) *
-                        milli ~/
-                        _milli),
-          ),
-  };
+  /// gram. "6X1L" is of 1 litre, and of 6. What was weighed is no size, and
+  /// "0,50L" is one though it is written as a price is.
+  static Set<(bool, int)> _sizesOf(_Row row) {
+    final line = row.line;
+    final name =
+        line.name ?? line.text.substring(0, line.amounts.lastOrNull?.start);
+    return {
+      for (final it in _size.allMatches(foldName(name).toUpperCase()))
+        if (_unit[it[4]] case (:final isVolume, :final milli)
+            when it[4] != 'KG' || it[3]?.length != 3)
+          for (final many in {1, int.parse(it[1] ?? '1')})
+            (
+              isVolume,
+              many *
+                  (int.parse(it[2]!) * milli +
+                      int.parse((it[3] ?? it[5] ?? '').padRight(3, '0')) *
+                          milli ~/
+                          _milli),
+            ),
+    };
+  }
+
   static final _size = RegExp(
     r'(?<![\d.,/])(?:(\d{1,2})\s?X\s?)?(\d{1,4})(?:[.,](\d{1,3}))?\s?'
     r'(ML|CL|L|KG|G|GR)(\d{1,2})?(?![A-Z0-9])(?!\s?[X*]\s?\d)',
@@ -1812,16 +1828,19 @@ final class _Reading {
 
   /// What only the head of a receipt holds.
   static bool _isHead(_Line line) =>
+      _isAtTill(line) ||
       line.holds(neverShops) ||
-      line.holds(headWords) ||
       line.holds(streetWords) ||
       _isOfCompany(line) ||
-      _whoServed.hasMatch(line.words) ||
       _town.hasMatch(line.text) ||
       _site.hasMatch(line.text) ||
       _hours.hasMatch(line.words) ||
       _sentence.hasMatch(line.text) ||
       _date.hasMatch(line.words);
+
+  /// "Client 123456", "Caisse 024".
+  static bool _isAtTill(_Line line) =>
+      line.holds(headWords) || _whoServed.hasMatch(line.words);
 
   /// "SARL DUPONT", "DUPONT S.A.R.L."
   static bool _isOfCompany(_Line line) =>

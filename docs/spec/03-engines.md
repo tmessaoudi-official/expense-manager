@@ -1239,7 +1239,7 @@ them uses a model, a network request or a paid service.
   15. A discount is of one article when that is certain: the article that it names (when several bear that name, the
       one of the size that it says, `1L5` being `1,5 L`, or else the one just above it; one of another size is another article, and then no looser name counts), or the one just above it when another follows (under
       the last one it may be of all). An article whose amount was not read counts too: a discount that names it, or
-      stands just under it, is of no other; what the head of the receipt holds is no article. Nor is one of the article above it when another one is nearly called as it
+      stands just under it, is of no other; what the head of the receipt holds is no article, unless it ends as a price does, nor is the title of a shelf. Nor is one of the article above it when another one is nearly called as it
       says ("YAOURTS" for "YAOURT").
       The discounts of a hypermarket under its total are told again under what was paid, one by one, each with the
       name of its article: when those lines add up to them, each takes its place under its article, and the same part
