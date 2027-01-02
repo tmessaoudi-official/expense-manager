@@ -438,3 +438,8 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   entry. A correction of a balance is no purchase: it has its own line. Everything that was lent starts as settled. Then both apps are used for two weeks, with an end of month
   inside: this one is used alone once the balances were equal for 14 days.
 
+### DCN-044 — The accounts checked once a month, and the prices of a bill
+- **Status:** Ruled
+- **Ruling:** 2026-12-31, and 2027-01-01 for the order. Once a month the app lists the accounts and the user says for each one whether the bank says the same. What nobody can explain is "not explained", on
+  its own line, never an expense. The page of a bill says what it cost through time. Both only read or confirm what is there: the app adjusts nothing by itself. They come before the prices of
+  what is on the tickets.

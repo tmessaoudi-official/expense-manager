@@ -5016,9 +5016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkAgain => 'Asked again tomorrow';
 
   @override
-  String get checkOther => 'It is another transaction';
-
-  @override
   String get checkMaybe => 'Is it this transaction?';
 
   @override
@@ -8328,4 +8325,261 @@ class AppLocalizationsEn extends AppLocalizations {
   String movingUnbalanced(String name, String found, String expected) {
     return 'Nothing was imported. The balance of $name would be $found, and the file says $expected.';
   }
+
+  @override
+  String get checksTitle => 'Check the accounts';
+
+  @override
+  String get checksHelp =>
+      'Compare what the app says with your bank or your wallet.';
+
+  @override
+  String get checksAllDone => 'All your accounts are checked this month.';
+
+  @override
+  String checksToDo(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString accounts to check',
+      one: '$countString account to check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checksDone => 'Checked';
+
+  @override
+  String get checksStill => 'Nothing to check';
+
+  @override
+  String checksOthers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'and $countString more',
+      one: 'and $countString more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkedOn(String day) {
+    return 'Checked on $day';
+  }
+
+  @override
+  String get checkedNever => 'Never checked';
+
+  @override
+  String get checksCardSwitch => 'On the home page';
+
+  @override
+  String checksCardNote(int day) {
+    return 'Each month from day $day, while an account is left to check';
+  }
+
+  @override
+  String get checksPutOff => 'Not this month';
+
+  @override
+  String get checksIsPutOff => 'It is put aside until next month.';
+
+  @override
+  String get checksResume => 'Take it up this month';
+
+  @override
+  String checkAsk(String amount) {
+    return 'The app says $amount. And your bank?';
+  }
+
+  @override
+  String checkAskCash(String amount) {
+    return 'The app says $amount. And your wallet?';
+  }
+
+  @override
+  String checkConfirms(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString transactions will be confirmed.',
+      one: 'One transaction will be confirmed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkSame => 'It is the same';
+
+  @override
+  String get checkOther => 'Another amount';
+
+  @override
+  String checkDone(String account) {
+    return '$account is checked';
+  }
+
+  @override
+  String checkAmountsFirst(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString amounts of this account are to be checked first.',
+      one: 'One amount of this account is to be checked first.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkOpenAccount => 'Open the account';
+
+  @override
+  String get checkBelowZero =>
+      'A wallet cannot be below zero: a transaction is missing, or is one too many.';
+
+  @override
+  String checkLaterStatement(String day) {
+    return 'The last statement is dated $day, later than today.';
+  }
+
+  @override
+  String get unexplainedNote => 'Note the difference as “not explained”';
+
+  @override
+  String get unexplainedAsk => 'Note this difference?';
+
+  @override
+  String get unexplainedYes => 'Note it';
+
+  @override
+  String get unexplainedDone => 'The difference is noted.';
+
+  @override
+  String get unexplainedAsked =>
+      'This difference can be noted once the amounts to check are given: they may explain it.';
+
+  @override
+  String get unexplainedWaits =>
+      'This difference can be noted once the transactions without a rate have one: they may explain it.';
+
+  @override
+  String get unexplainedEstimated =>
+      'This difference can be noted once the estimated amounts are put right or unticked: they may explain it.';
+
+  @override
+  String statementHeldAsk(String account, String day) {
+    return '$account: was the unexplained difference of $day this transaction?';
+  }
+
+  @override
+  String statementHeldBody(String gap, String left) {
+    return 'This difference of $gap becomes $left, and the statement confirms the transaction.';
+  }
+
+  @override
+  String get statementHeldYes => 'Yes, it was';
+
+  @override
+  String get reminderKindAccounts => 'Accounts to check';
+
+  @override
+  String reminderKindAccountsNote(int day) {
+    return 'Once a month, from day $day. The reminder says no name and no amount.';
+  }
+
+  @override
+  String get reminderAccounts => 'Check your accounts';
+
+  @override
+  String get reminderAccountsBody => 'Does the app say the same as your bank?';
+
+  @override
+  String get pricesTitle => 'Prices paid';
+
+  @override
+  String get pricesReceived => 'Amounts received';
+
+  @override
+  String priceSince(String day) {
+    return 'Since $day';
+  }
+
+  @override
+  String priceMore(String amount, String share) {
+    return '$amount more ($share)';
+  }
+
+  @override
+  String priceLess(String amount, String share) {
+    return '$amount less ($share)';
+  }
+
+  @override
+  String priceOnce(String day) {
+    return 'Only once, on $day';
+  }
+
+  @override
+  String get priceFound => 'before it was followed';
+
+  @override
+  String priceRange(String least, String most, int count, String average) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Between $least and $most over the last $countString times, $average on average';
+  }
+
+  @override
+  String priceYears(String last, String month, String before) {
+    return '$last over twelve months until $month, $before over the twelve before';
+  }
+
+  @override
+  String pricesFound(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString payments from before you followed it were found: same account, same category, close amounts.',
+      one: 'One payment from before you followed it was found: same account, same category, a close amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkAskOther(String amount) {
+    return 'The app says $amount. And the real balance?';
+  }
+
+  @override
+  String unexplainedBody(String verdict, String day) {
+    return '$verdict One “not explained” transaction of $day will be added. It counts neither as spent nor as earned, and the statement will be confirmed.';
+  }
+
+  @override
+  String get checksNothing => 'Nothing to check this month.';
 }

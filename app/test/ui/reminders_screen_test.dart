@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/home_screen.dart';
 import 'package:expense_manager/ui/reminders/reminder_tile.dart';
@@ -182,6 +183,25 @@ void main() {
       expect(phone.held, isEmpty);
     });
 
+    testWidgets('says that accounts are to be checked, and opens their page', (
+      tester,
+    ) async {
+      await open(tester, bills: (store, _) => accountToCheck(store));
+      expect(linesOf(tester, find.byType(ReminderTile).first), [
+        'Vérifiez vos comptes',
+        'L’application dit-elle la même chose que votre banque ?',
+      ]);
+      await tapAndSettle(tester, find.byType(ReminderTile).first);
+      expect(find.byType(CheckScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byType(BackButton));
+      await findAndTap(
+        tester,
+        find.widgetWithText(SwitchListTile, texts.reminderKindAccounts),
+      );
+      await work(tester);
+      expect(phone.held, isEmpty);
+    });
+
     testWidgets('says which card is to be used, with a switch', (tester) async {
       await open(tester, bills: (store, _) => cardToUse(store));
       expect(linesOf(tester, find.byType(ReminderTile).first), [
@@ -245,7 +265,7 @@ void main() {
       await tester.scrollUntilVisible(find.text(texts.reminderKindMissed), 200);
       await tester.pumpAndSettle();
       final before = await readLedger(tester, store.reminders.choices());
-      expect(before.rules.off, {ReminderKind.pace});
+      expect(before.rules.off, {ReminderKind.pace, ReminderKind.accounts});
       // Before the first one is written.
       for (final title in [texts.reminderKindDue, texts.reminderKindMissed]) {
         await tester.tap(find.ancestor(of: find.text(title), matching: kinds));
@@ -254,6 +274,7 @@ void main() {
       final after = await readLedger(tester, store.reminders.choices());
       expect(after.rules.off, {
         ReminderKind.pace,
+        ReminderKind.accounts,
         ReminderKind.due,
         ReminderKind.missed,
       });
@@ -380,7 +401,7 @@ void main() {
         tester,
         bills: (store, bank) async {
           await store.reminders.choose((
-            rules: const ReminderRules(off: {.due, .missed}),
+            rules: const ReminderRules(off: {.due, .missed, .accounts}),
             showsAmounts: false,
           ), now: testNow.toUtc());
           await remindedBill(store, bank, due);

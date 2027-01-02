@@ -5,8 +5,9 @@ import 'package:flutter/widgets.dart';
 import 'package:store/store.dart';
 
 /// Asks whether a count of the cash held [entry] already, before it is saved
-/// (`LED-010` acceptance 5). Gives the counts that did, and null when the user
-/// closed the question: the entry is not saved then.
+/// (`LED-010` acceptance 5), or a statement whose difference nobody could
+/// explain (`LED-022` acceptance 7). Gives the counts that did, and null when
+/// the user closed the question: the entry is not saved then.
 Future<List<ExplainedCount>?> askIfCounted(
   BuildContext context,
   CountRepository counts,
@@ -30,15 +31,16 @@ Future<List<ExplainedCount>?> askWhichCounted(
     final texts = context.texts;
     final answer = await ask(
       context,
-      title: texts.countHeldAsk(
+      title: (count.isStatement ? texts.statementHeldAsk : texts.countHeldAsk)(
         count.accountName,
         context.dayInside(count.day, today: today),
       ),
-      body: (context) => texts.countHeldBody(
-        context.money(count.gap.abs()),
-        context.money(count.left.abs()),
-      ),
-      yes: texts.countHeldYes,
+      body: (context) =>
+          (count.isStatement ? texts.statementHeldBody : texts.countHeldBody)(
+            context.money(count.gap.abs()),
+            context.money(count.left.abs()),
+          ),
+      yes: count.isStatement ? texts.statementHeldYes : texts.countHeldYes,
       no: texts.countHeldNo,
     );
     if (answer == null) return null;

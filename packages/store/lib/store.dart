@@ -18,6 +18,7 @@ export 'src/repositories/budget_repository.dart' hide BudgetsRead;
 export 'src/repositories/card_use_repository.dart';
 export 'src/repositories/category_repository.dart'
     hide insertStartingCategories;
+export 'src/repositories/check_repository.dart';
 export 'src/repositories/count_repository.dart';
 export 'src/repositories/entry_repository.dart';
 export 'src/repositories/event_repository.dart';

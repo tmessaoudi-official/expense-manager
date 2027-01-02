@@ -168,6 +168,7 @@ class _SeriesScreenState extends ConsumerState<SeriesScreen> {
           _Heading(texts.seriesUpcoming),
           for (final date in ahead) DateTile(of, date),
         ],
+        _Prices(of),
         if (past.isNotEmpty) ...[
           _Heading(texts.seriesHistory),
           for (final date in past.take(_pastShown)) DateTile(of, date),
@@ -366,6 +367,102 @@ class _NewPriceCard extends ConsumerWidget {
       title: texts.seriesNewPrice,
       body: context.newPriceSaid(of, price),
       action: (texts.seriesKeepPrice, () => keepPrice(context, ref, of)),
+    );
+  }
+}
+
+/// What it cost through time (`OBL-010`). Nothing until there is more to say
+/// than the price of the page.
+class _Prices extends ConsumerStatefulWidget {
+  const new(this.of);
+
+  final Followed of;
+
+  @override
+  ConsumerState<_Prices> createState() => _PricesState();
+}
+
+class _PricesState extends ConsumerState<_Prices> {
+  static const _few = 6;
+
+  bool _showsAll = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final of = widget.of;
+    final texts = context.texts;
+    final read = of.facts.kind == .transfer
+        ? null
+        : ref.watch(billPricesProvider(of.id));
+    final prices = read == null || read.hasError ? null : read.value;
+    if (prices == null || !prices.isWorthTelling) {
+      return const SizedBox.shrink();
+    }
+    String said(Day day) => context.dayInside(day, today: of.today);
+    final rows = [
+      for (final (:since, :price, :change, :isFound) in prices.steps)
+        (
+          day: since,
+          tile: LedgerTile(
+            title: texts.priceSince(said(since)),
+            subtitle: switch ((change, isFound)) {
+              (null, false) => null,
+              _ => [
+                if (change case (:final amount, :final bp?))
+                  (amount.isNegative ? texts.priceLess : texts.priceMore)(
+                    context.money(amount.abs()),
+                    context.share(bp),
+                  ),
+                if (isFound) texts.priceFound,
+              ].join(' · '),
+            },
+            money: price,
+            onTap: null,
+          ),
+        ),
+      for (final (:day, :price) in prices.once)
+        (
+          day: day,
+          tile: LedgerTile(
+            title: texts.priceOnce(said(day)),
+            money: price,
+            onTap: null,
+          ),
+        ),
+    ]..sort((a, b) => b.day.compareTo(a.day));
+    final shown = _showsAll ? rows : rows.take(_few);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(of.isIncome ? texts.pricesReceived : texts.pricesTitle),
+        for (final row in shown) row.tile,
+        if (shown.length < rows.length)
+          _Action(
+            icon: Icons.expand_more,
+            label: texts.missedOthers(rows.length - shown.length),
+            onPressed: () => setState(() => _showsAll = true),
+          ),
+        for (final line in [
+          if (prices.range case final range?)
+            texts.priceRange(
+              context.money(range.least),
+              context.money(range.most),
+              range.count,
+              context.money(range.average),
+            ),
+          if (prices.years case final years?)
+            texts.priceYears(
+              context.money(years.last),
+              context.monthInside(years.until),
+              context.money(years.before),
+            ),
+          if (prices.found > 0) texts.pricesFound(prices.found),
+        ])
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text(line),
+          ),
+      ],
     );
   }
 }

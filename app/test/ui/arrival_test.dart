@@ -3,6 +3,7 @@ import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/budget/budget_screen.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -337,6 +338,12 @@ void main() {
     await open(tester, bills: (store, _) => lunarYear(store));
     await touch(tester, 'Elle s’achève le samedi 26 décembre');
     expect(find.byType(ZakatScreen), findsOneWidget);
+  });
+
+  testWidgets('accounts to check open their page', (tester) async {
+    await open(tester, bills: (store, _) => accountToCheck(store));
+    await touch(tester, 'la même chose que votre banque');
+    expect(find.byType(CheckScreen), findsOneWidget);
   });
 
   testWidgets('a card to use opens its account', (tester) async {

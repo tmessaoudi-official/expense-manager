@@ -65,6 +65,7 @@ final class ReminderWords {
     AboutLastDay(:final of) => of.account.title,
     AboutCardUse(:final of) => of.account.title,
     AboutLunarYear() => texts.reminderLunar,
+    AboutAccountsToCheck() => texts.reminderAccounts,
     AboutSeries(:final of) =>
       of.facts.name ??
           of.payee ??
@@ -109,6 +110,7 @@ final class ReminderWords {
         },
         AboutCardUse() => _ofCard(about, subject),
         AboutLunarYear() => texts.reminderLunarBody(dayAlone(texts, about)),
+        AboutAccountsToCheck() => texts.reminderAccountsBody,
         AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
 
@@ -143,7 +145,8 @@ final class ReminderWords {
       .expires ||
       .expired ||
       .cardUse ||
-      .lunarYear => throw ArgumentError.value(kind),
+      .lunarYear ||
+      .accounts => throw ArgumentError.value(kind),
     };
   }
 
@@ -206,7 +209,8 @@ final class ReminderWords {
     .expires ||
     .expired ||
     .cardUse ||
-    .lunarYear => .none,
+    .lunarYear ||
+    .accounts => .none,
     .plannedEnd => .planned,
   };
 }

@@ -5064,9 +5064,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get checkAgain => 'La question revient demain';
 
   @override
-  String get checkOther => 'C’est une autre opération';
-
-  @override
   String get checkMaybe => 'Est-ce cette opération ?';
 
   @override
@@ -6846,7 +6843,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String calendarUntil(String day) {
-    return 'Ce qui est prévu est connu jusqu’au $day.';
+    return 'Jusqu’au $day, ce qui est prévu est connu.';
   }
 
   @override
@@ -6919,7 +6916,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String draftBackOn(String day) {
-    return 'Votre saisie est revenue, au $day.';
+    return 'Votre saisie est revenue ($day).';
   }
 
   @override
@@ -8414,4 +8411,262 @@ class AppLocalizationsFr extends AppLocalizations {
   String movingUnbalanced(String name, String found, String expected) {
     return 'Rien n’a été importé. Le solde de $name serait $found, et le fichier dit $expected.';
   }
+
+  @override
+  String get checksTitle => 'Vérifier les comptes';
+
+  @override
+  String get checksHelp =>
+      'Comparez ce que dit l’application avec votre banque ou votre porte-monnaie.';
+
+  @override
+  String get checksAllDone => 'Tous vos comptes sont vérifiés ce mois-ci.';
+
+  @override
+  String checksToDo(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString comptes à vérifier',
+      one: '$countString compte à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checksDone => 'Vérifiés';
+
+  @override
+  String get checksStill => 'Rien à vérifier';
+
+  @override
+  String checksOthers(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'et $countString autres',
+      one: 'et $countString autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkedOn(String day) {
+    return 'Vérifié le $day';
+  }
+
+  @override
+  String get checkedNever => 'Jamais vérifié';
+
+  @override
+  String get checksCardSwitch => 'Sur l’accueil';
+
+  @override
+  String checksCardNote(int day) {
+    return 'Chaque mois à partir du $day, tant qu’un compte est à vérifier';
+  }
+
+  @override
+  String get checksPutOff => 'Pas ce mois-ci';
+
+  @override
+  String get checksIsPutOff => 'C’est mis de côté jusqu’au mois prochain.';
+
+  @override
+  String get checksResume => 'Reprendre ce mois-ci';
+
+  @override
+  String checkAsk(String amount) {
+    return 'L’application dit $amount. Et votre banque ?';
+  }
+
+  @override
+  String checkAskCash(String amount) {
+    return 'L’application dit $amount. Et votre porte-monnaie ?';
+  }
+
+  @override
+  String checkConfirms(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString opérations seront confirmées.',
+      one: 'Une opération sera confirmée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkSame => 'C’est pareil';
+
+  @override
+  String get checkOther => 'Autre montant';
+
+  @override
+  String checkDone(String account) {
+    return '$account est vérifié';
+  }
+
+  @override
+  String checkAmountsFirst(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString montants de ce compte sont à vérifier d’abord.',
+      one: 'Un montant de ce compte est à vérifier d’abord.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get checkOpenAccount => 'Ouvrir le compte';
+
+  @override
+  String get checkBelowZero =>
+      'Un porte-monnaie ne peut pas être sous zéro : une opération manque ou est en trop.';
+
+  @override
+  String checkLaterStatement(String day) {
+    return 'Le dernier relevé est daté du $day, plus tard qu’aujourd’hui.';
+  }
+
+  @override
+  String get unexplainedNote => 'Noter l’écart comme « non expliqué »';
+
+  @override
+  String get unexplainedAsk => 'Noter cet écart ?';
+
+  @override
+  String get unexplainedYes => 'Noter';
+
+  @override
+  String get unexplainedDone => 'L’écart est noté.';
+
+  @override
+  String get unexplainedAsked =>
+      'Cet écart pourra être noté une fois donnés les montants à vérifier : ils peuvent l’expliquer.';
+
+  @override
+  String get unexplainedWaits =>
+      'Cet écart pourra être noté une fois connu le taux des opérations qui n’en ont pas encore : elles peuvent l’expliquer.';
+
+  @override
+  String get unexplainedEstimated =>
+      'Cet écart pourra être noté une fois corrigés ou décochés les montants estimés : ils peuvent l’expliquer.';
+
+  @override
+  String statementHeldAsk(String account, String day) {
+    return '$account : l’écart non expliqué du $day était-il cette opération ?';
+  }
+
+  @override
+  String statementHeldBody(String gap, String left) {
+    return 'Cet écart de $gap deviendra $left, et le relevé confirmera l’opération.';
+  }
+
+  @override
+  String get statementHeldYes => 'Oui, c’était elle';
+
+  @override
+  String get reminderKindAccounts => 'Comptes à vérifier';
+
+  @override
+  String reminderKindAccountsNote(int day) {
+    return 'Une fois par mois, à partir du $day. Le rappel ne dit ni nom ni montant.';
+  }
+
+  @override
+  String get reminderAccounts => 'Vérifiez vos comptes';
+
+  @override
+  String get reminderAccountsBody =>
+      'L’application dit-elle la même chose que votre banque ?';
+
+  @override
+  String get pricesTitle => 'Prix payés';
+
+  @override
+  String get pricesReceived => 'Montants reçus';
+
+  @override
+  String priceSince(String day) {
+    return 'Depuis le $day';
+  }
+
+  @override
+  String priceMore(String amount, String share) {
+    return '$amount de plus ($share)';
+  }
+
+  @override
+  String priceLess(String amount, String share) {
+    return '$amount de moins ($share)';
+  }
+
+  @override
+  String priceOnce(String day) {
+    return 'Une seule fois, le $day';
+  }
+
+  @override
+  String get priceFound => 'avant le suivi';
+
+  @override
+  String priceRange(String least, String most, int count, String average) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Entre $least et $most sur les $countString dernières fois, $average en moyenne';
+  }
+
+  @override
+  String priceYears(String last, String month, String before) {
+    return '$last sur douze mois jusqu’en $month, $before les douze mois d’avant';
+  }
+
+  @override
+  String pricesFound(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countString paiements d’avant le suivi ont été retrouvés : même compte, même catégorie, montants proches.',
+      one: 'Un paiement d’avant le suivi a été retrouvé : même compte, même catégorie, montant proche.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String checkAskOther(String amount) {
+    return 'L’application dit $amount. Et le vrai solde ?';
+  }
+
+  @override
+  String unexplainedBody(String verdict, String day) {
+    return '$verdict Une opération « non expliqué » du $day sera ajoutée. Elle ne compte ni comme dépense ni comme revenu, et le relevé sera confirmé.';
+  }
+
+  @override
+  String get checksNothing => 'Rien n’est à vérifier ce mois-ci.';
 }

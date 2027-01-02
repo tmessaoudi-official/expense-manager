@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/statement_gap.dart';
 
 /// The account does not hold what the user was shown any more, on the page of a
 /// count or of a statement: nothing was written, and the difference is to be
@@ -15,7 +16,8 @@ final class BalanceMoved implements Exception {
   String toString() => 'BalanceMoved';
 }
 
-/// A count of the cash that an entry of an earlier day could explain.
+/// A count of the cash, or a statement whose difference nobody could explain,
+/// that may have held an entry all along.
 final class ExplainedCount {
   const new _({
     required this.accountId,
@@ -24,19 +26,23 @@ final class ExplainedCount {
     required this.gap,
     required this.left,
     required this._entryId,
+    this.isStatement = false,
   });
 
   final String accountId;
   final String accountName;
 
-  /// When it was counted.
+  /// False when it is a count of the cash.
+  final bool isStatement;
+
+  /// When it was counted, or the day of the statement.
   final Day day;
 
-  /// What it booked as "Untracked cash", and what would be [left] of it.
+  /// What nobody could explain, and what would be [left] of it.
   final Money gap;
   final Money left;
 
-  /// What the count wrote.
+  /// What it wrote.
   final String _entryId;
 }
 
@@ -48,11 +54,11 @@ final class CountRepository {
 
   /// Keeps what the user [counted] today on a cash account. When that is not
   /// what the ledger holds, one transaction in "Untracked cash" makes up for
-  /// it. No other line is confirmed or changed.
+  /// it. No other line is confirmed or changed. Gives the count.
   ///
   /// [expected] is the balance the user was shown. When it moved since, this
   /// throws [BalanceMoved].
-  Future<void> save(
+  Future<String> save(
     String accountId, {
     required Money counted,
     required Money expected,
@@ -90,12 +96,13 @@ final class CountRepository {
         throw StateError('The account does not come to what was counted');
       }
     }
+    final id = change.newId();
     await _db
         .into(_db.cashCountTable)
         .insert(
           CashCountRow(
             householdId: await _db.household(),
-            id: change.newId(),
+            id: id,
             createdAt: change.at,
             updatedAt: change.at,
             accountId: accountId,
@@ -105,6 +112,7 @@ final class CountRepository {
             adjustmentTransactionId: made,
           ),
         );
+    return id;
   });
 
   /// The counts that may have held [entry] all along, before it is saved: of
@@ -112,6 +120,9 @@ final class CountRepository {
   /// makes smaller. Only a new entry is asked about: a change may put a slip
   /// right, and nothing here tells. Nothing is asked either when the account
   /// comes to what was counted without a yes.
+  ///
+  /// Of each other account, the first statement from its day on with a
+  /// difference that can hold it whole (`LED-022`).
   Future<List<ExplainedCount>> explainedBy(Entry entry) => _db.transaction(
     () async => [
       if (entry.id == null)
@@ -130,7 +141,22 @@ final class CountRepository {
     List<DayTotal> moves,
   ) async {
     final account = await AccountRepository(_db).read(accountId);
-    if (account?.type != AccountType.cash) return null;
+    if (account == null) return null;
+    if (account.type != AccountType.cash) {
+      final found = await StatementGaps(_db)
+          .explainedBy(accountId, moves, since: account.since);
+      return found == null
+          ? null
+          : ExplainedCount._(
+              accountId: accountId,
+              accountName: account.title,
+              day: found.day,
+              gap: found.gap,
+              left: found.left,
+              entryId: found.id,
+              isStatement: true,
+            );
+    }
     final counts = _db.select(_db.cashCountTable)
       ..where((row) => row.accountId.equals(accountId) & row.deletedAt.isNull())
       ..orderBy([
@@ -141,7 +167,7 @@ final class CountRepository {
     final all = await counts.get();
     Money upTo(Day day) => balanceOn(
       day,
-      opening: Money.zero(account!.currency),
+      opening: Money.zero(account.currency),
       since: account.since,
       movements: moves,
     );
@@ -150,7 +176,7 @@ final class CountRepository {
     /// the entry is saved.
     Future<bool> isRightOn(Day day) async {
       final last = all.lastWhere((count) => count.countedOn == day);
-      final counted = Money(last.countedMinor, account!.currency);
+      final counted = Money(last.countedMinor, account.currency);
       final held = (await _held(accountId, day)).balance;
       return (held + upTo(day) - counted).isZero;
     }
@@ -171,7 +197,7 @@ final class CountRepository {
       if (isRight) continue;
       return ExplainedCount._(
         accountId: accountId,
-        accountName: account!.title,
+        accountName: account.title,
         day: count.countedOn,
         gap: booked.amount,
         left: rest,
@@ -230,8 +256,18 @@ final class CountRepository {
   /// Writes what is left of the gap: the user said that the count held the
   /// entry. The balance of the account is the one that was counted again. What
   /// the user explained in the meantime is left to them.
-  Future<void> explain(ExplainedCount count, Change change) =>
+  ///
+  /// A statement holds [by], the entry, instead: it must be said which one.
+  Future<void> explain(ExplainedCount count, Change change, {String? by}) =>
       _db.transaction(() async {
+        if (count.isStatement) {
+          return await StatementGaps(_db).explain(
+            count._entryId,
+            count.gap - count.left,
+            by: by ?? (throw ArgumentError.notNull('by')),
+            change: change,
+          );
+        }
         final booked = await _booked(count.accountId, count._entryId);
         if (booked == null) return;
         final part = count.gap - count.left;
@@ -242,6 +278,10 @@ final class CountRepository {
   Future<void> unexplain(ExplainedCount count, Change change) =>
       _db.transaction(() async {
         final part = count.gap - count.left;
+        if (count.isStatement) {
+          return await StatementGaps(_db)
+              .unexplain(count._entryId, part, change);
+        }
         final booked = await _booked(count.accountId, count._entryId);
         if (booked != null) {
           return await _rewrite(booked, booked.amount + part, change);

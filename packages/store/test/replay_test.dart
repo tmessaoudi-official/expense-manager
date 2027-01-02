@@ -21,8 +21,9 @@ const _operations = 300;
 /// How many kinds of things a history can meet: what is done, what becomes of
 /// it, what is said of repayments, what becomes of a limit, what the user
 /// makes of two entries that may be one transfer, what becomes of a name, what
-/// is lent, and what becomes of an event.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8 + 2;
+/// is lent, what becomes of an event, what another app brought, and what the
+/// check of the month wrote.
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8 + 2 + 6;
 
 /// The first meets the undo of the first of two imports on one entry, the
 /// second a table corrected after it was carried to another day, and the third
@@ -55,6 +56,17 @@ class Move {
 
   bool get follows => typed != null && !realised;
 }
+
+/// A row of an entry, as a statement sees it.
+typedef Row = ({
+  String id,
+  int day,
+  int minor,
+  bool held,
+  bool isWaiting,
+  bool isGuess,
+  void Function() confirm,
+});
 
 /// A trip, a party or a move.
 class Happening {
@@ -116,6 +128,9 @@ class Model {
   Happening? event;
   // what a count of the cash found missing, or too much
   bool isFromCount = false;
+
+  /// What nobody could explain on a statement.
+  bool isUnexplained = false;
   // two payments that an import, or the user, made one transfer of
   Twin? twin;
 
@@ -131,9 +146,12 @@ class Model {
   /// Which way the money went, though its amount waits for a rate.
   int get sign => (minor == 0 ? originalMinor ?? 0 : minor).sign;
 
+  /// Neither spent nor earned.
+  bool get isAside => isLoan || isUnexplained;
+
   /// Money that came in, or left, and is still there.
-  bool get isIncoming => !deleted && kind == 'pay' && !isLoan && sign > 0;
-  bool get isOutgoing => !deleted && kind == 'pay' && !isLoan && sign < 0;
+  bool get isIncoming => !deleted && kind == 'pay' && !isAside && sign > 0;
+  bool get isOutgoing => !deleted && kind == 'pay' && !isAside && sign < 0;
 
   /// The event it is in, as long as it is there.
   Happening? get isIn => isOutgoing && !(event?.deleted ?? true) ? event : null;
@@ -253,6 +271,7 @@ typedef Line = ({
   ({String code, int minor, bool realised})? foreign,
   String? giver,
   bool isLoan,
+  bool isUnexplained,
 });
 
 BigInt roundEven(BigInt number, BigInt d) {
@@ -383,6 +402,7 @@ Future<Map<String, int>> replay(int seed) async {
   final o = Random(14000 + seed);
   final g = Random(15000 + seed);
   final h = Random(16000 + seed);
+  final k = Random(17000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -459,6 +479,13 @@ Future<Map<String, int>> replay(int seed) async {
     // what a history of another app found here, and gave back
     'moved in': 0,
     'here and there': 0,
+    // what the check of the month wrote, and took back
+    'the same': 0,
+    'the same, and undone': 0,
+    'a difference': 0,
+    'a difference, and undone': 0,
+    'a difference refused': 0,
+    'held by a statement': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -748,6 +775,71 @@ Future<Map<String, int>> replay(int seed) async {
       m.splits.length == 1 &&
       m.splits.single.$1 == untracked;
 
+  /// What nobody could explain on the statements of [a], the oldest first.
+  List<Model> gapsOf(String a) => [
+    for (var day = 1; day <= 22; day++)
+      for (final m in all)
+        if (!m.deleted && m.isUnexplained && m.account == a && m.day == day) m,
+  ];
+
+  /// The rows of [m] on [a], and how a statement confirms each.
+  List<Row> rowsOn(String a, Model m) {
+    bool waits(String? code, int? typed, {required bool realised}) =>
+        code != null &&
+        !realised &&
+        tables.convert(typed!, code, codes[a]!, m.day) == null;
+    if (m.deleted) return const [];
+    return [
+      if (m.account == a)
+        (
+          id: m.id,
+          day: m.day,
+          minor: m.kind == 'pay' ? m.own : -m.minor,
+          held: m.heldOut,
+          isWaiting:
+              m.kind == 'pay' &&
+              waits(m.originalCode, m.originalMinor, realised: m.realised),
+          isGuess: m.originalCode != null && !m.realised,
+          confirm: () => m
+            ..heldOut = true
+            ..realised = m.originalCode != null,
+        ),
+      if (m.kind == 'move' && m.to == a)
+        (
+          id: '',
+          day: m.arrivalDay ?? m.day,
+          minor: m.received!,
+          held: m.heldIn,
+          isWaiting: false,
+          isGuess: false,
+          confirm: () => m.heldIn = true,
+        ),
+      if (m.cover case final cover? when cover.account == a)
+        (
+          id: 'cover of ${m.id}',
+          day: m.day,
+          minor: cover.minor,
+          held: cover.held,
+          isWaiting: false,
+          isGuess: false,
+          confirm: () => cover.held = true,
+        ),
+      for (final MapEntry(key: id, value: fee) in m.fees.entries)
+        if (fee.account == a)
+          (
+            id: id,
+            day: m.day,
+            minor: fee.minor,
+            held: fee.held,
+            isWaiting: waits(fee.code, fee.typed, realised: fee.realised),
+            isGuess: fee.follows,
+            confirm: () => fee
+              ..held = true
+              ..realised = fee.code != null,
+          ),
+    ];
+  }
+
   void leave(Model gap, int minor) {
     gap
       ..edits += 1
@@ -755,7 +847,7 @@ Future<Map<String, int>> replay(int seed) async {
     if (minor == 0) return;
     gap
       ..minor = minor
-      ..splits = [(untracked, minor)];
+      ..splits = [(gap.splits.single.$1, minor)];
   }
 
   // A new entry, and what the user said that the counts held of it.
@@ -806,6 +898,22 @@ Future<Map<String, int>> replay(int seed) async {
         break;
       }
     }
+    for (final a in accounts) {
+      if (cash.contains(a)) continue;
+      final by = [
+        for (final (account, day, _) in moves)
+          if (account == a) day,
+      ];
+      for (final gap in gapsOf(a)) {
+        final moved = upTo(a, gap.day, moves);
+        if (moved.sign != gap.minor.sign || moved.abs() > gap.minor.abs()) {
+          continue;
+        }
+        if (by.any((day) => day > gap.day)) continue;
+        expected[a] = (gap, gap.minor, gap.minor - moved, gap.day);
+        break;
+      }
+    }
     expect(
       {
         for (final one in asked)
@@ -823,6 +931,17 @@ Future<Map<String, int>> replay(int seed) async {
         continue;
       }
       log.add('held ${m.id} by ${gap.id} $before>$left');
+      expect(one.isStatement, gap.isUnexplained);
+      if (one.isStatement) {
+        await store.counts.explain(one, changeAt(minute++), by: m.id);
+        met['held by a statement'] = met['held by a statement']! + 1;
+        leave(gap, left);
+        for (final row in rowsOn(a, m)) {
+          if (!row.held && !row.isWaiting) row.confirm();
+        }
+        said.add((one, a, gap, before - left));
+        continue;
+      }
       await store.counts.explain(one, changeAt(minute++));
       final what = left == 0 ? 'held whole' : 'held';
       met[what] = met[what]! + 1;
@@ -1209,7 +1328,7 @@ Future<Map<String, int>> replay(int seed) async {
     }
     final some = [
       for (final m in all)
-        if (!m.deleted && m.kind == 'pay') m,
+        if (!m.deleted && m.kind == 'pay' && !m.isUnexplained) m,
     ];
     final m = some.isEmpty || o.nextInt(3) == 0
         ? null
@@ -2062,7 +2181,8 @@ Future<Map<String, int>> replay(int seed) async {
         if (name == null) continue;
         final (sum, parts) = paid[(code, name)] ?? (0, 0);
         paid[(code, name)] = (
-          sum + -m.splits[i].$2 * rest / cost,
+          // Divided first: the product of two amounts may not fit.
+          sum + -m.splits[i].$2 * (rest / cost),
           parts + (back > 0 ? 1 : 0),
         );
         behind(code, 'for $name', m.id);
@@ -2080,6 +2200,8 @@ Future<Map<String, int>> replay(int seed) async {
     for (final m in all) {
       if (m.deleted || m.isLoan) continue;
       isRecorded |= m.moves().any((move) => move.day <= until);
+      // What is not explained has its line in the month, in none of its sums.
+      if (m.isAside) continue;
       final code = codes[m.account]!;
       for (final MapEntry(key: id, value: fee) in m.fees.entries) {
         if (fee.day > until) continue;
@@ -2359,7 +2481,7 @@ Future<Map<String, int>> replay(int seed) async {
       var (sum, slack) = (0, 0);
       final waiting = <String>{};
       for (final m in all) {
-        if (m.deleted || m.isLoan || isWithout && m.isApart) continue;
+        if (m.deleted || m.isAside || isWithout && m.isApart) continue;
         for (final MapEntry(key: id, value: fee) in m.fees.entries) {
           if (!isIn(fee.day) || !within.contains(feeCategory)) continue;
           final isPriced = basis == .originalAmount && fee.code != null;
@@ -2512,7 +2634,7 @@ Future<Map<String, int>> replay(int seed) async {
         (to[key] ??= {}).update(id, (n) => n + 1, ifAbsent: () => 1);
     for (final m in all) {
       if (m.deleted || m.kind != 'pay' || guessed.contains(m.id)) continue;
-      if (m.isFromCount) continue;
+      if (m.isFromCount || m.isUnexplained) continue;
       for (final (id, _) in m.splits) {
         if (id == null || !isChosen(id)) continue;
         if (m.payee case final payee?) add(payees, payee, id);
@@ -2822,7 +2944,7 @@ Future<Map<String, int>> replay(int seed) async {
   bool isAlone(Model m, String a, [String? like]) =>
       !m.deleted &&
       m.kind == 'pay' &&
-      !m.isLoan &&
+      !m.isAside &&
       m.account != a &&
       codes[m.account] == codes[like ?? a] &&
       m.fees.isEmpty &&
@@ -3670,113 +3792,76 @@ Future<Map<String, int>> replay(int seed) async {
     await settle();
   }
 
-  /// A statement comes in. What it holds is confirmed when it agrees, less what
-  /// the user says is not on it.
-  Future<void> reconcile() async {
-    final a = pick(accounts);
-    final day = min(22, (statements[a]?.$1 ?? since[a] ?? 1) + r.nextInt(6));
+  /// What a statement of [day] says when it agrees, what it confirms then, and
+  /// whether an amount that only waits for its rate, or that is a guess, is
+  /// among it. The user says with [random] what is not on it.
+  Future<
+    ({
+      Set<String> without,
+      int stated,
+      List<void Function()> confirms,
+      bool isSure,
+    })
+  >
+  stating(String a, int day, {Random? random}) async {
     var stated = opening[a]!;
+    var isSure = true;
     final confirms = <void Function()>[];
     final open = await store.entries.watchOpen(a, until: d(day)).first;
     final without = {
       for (final one in open.lines)
-        if (r.nextInt(5) == 0) one.line.id,
+        if (random?.nextInt(5) == 0) one.line.id,
     };
     final left = [
       for (final one in open.lines)
         if (without.contains(one.line.id)) one.line.amount.minor,
     ];
     for (final m in all) {
-      if (m.deleted) continue;
-      void row(
-        String account,
-        int on,
-        int minor, {
-        required bool held,
-        required bool isWaiting,
-        required void Function() confirm,
-      }) {
-        if (account != a || on > day || isOpenedWith(a, on)) return;
-        stated += minor;
-        if (!held && !isWaiting) confirms.add(confirm);
-      }
-
-      bool waits(String? code, int? typed, {required bool realised}) =>
-          code != null &&
-          !realised &&
-          tables.convert(typed!, code, codes[a]!, m.day) == null;
-      // Which rows were left out is asked of the store: by hand, only what they
-      // come to is known.
-      final isOut =
-          m.kind == 'pay' && without.contains(m.id) ||
-          m.kind == 'move' &&
-              open.lines.any(
-                (one) =>
-                    without.contains(one.line.id) &&
-                    one.entry.id == m.id &&
-                    one.line.amount.isNegative,
-              );
-      final isInOut = open.lines.any(
-        (one) =>
-            without.contains(one.line.id) &&
-            one.entry.id == m.id &&
-            !one.line.amount.isNegative,
-      );
-      row(
-        m.account,
-        m.day,
-        m.kind == 'pay' ? m.own : -m.minor,
-        held: m.heldOut || isOut,
-        isWaiting:
-            m.kind == 'pay' &&
-            waits(m.originalCode, m.originalMinor, realised: m.realised),
-        confirm: () => m
-          ..heldOut = true
-          ..realised = m.originalCode != null,
-      );
-      if (m.kind == 'move') {
-        row(
-          m.to!,
-          m.arrivalDay ?? m.day,
-          m.received!,
-          held: m.heldIn || isInOut,
-          isWaiting: false,
-          confirm: () => m.heldIn = true,
+      for (final row in rowsOn(a, m)) {
+        if (row.day > day || isOpenedWith(a, row.day)) continue;
+        stated += row.minor;
+        final isOut = open.lines.any(
+          (one) =>
+              without.contains(one.line.id) &&
+              (one.line.id == row.id ||
+                  // The row of the account that gave a part of it.
+                  row.id == 'cover of ${m.id}' &&
+                      one.entry.id == m.id &&
+                      one.line.id != m.id &&
+                      !m.fees.containsKey(one.line.id) ||
+                  // Which row of a transfer it is, only its way tells.
+                  m.kind == 'move' &&
+                      one.entry.id == m.id &&
+                      !m.fees.containsKey(row.id) &&
+                      !m.fees.containsKey(one.line.id) &&
+                      one.line.amount.minor.sign == row.minor.sign),
         );
-      }
-      if (m.cover case final cover?) {
-        row(
-          cover.account,
-          m.day,
-          cover.minor,
-          held:
-              cover.held ||
-              open.lines.any(
-                (one) =>
-                    without.contains(one.line.id) &&
-                    one.entry.id == m.id &&
-                    one.line.id != m.id,
-              ),
-          isWaiting: false,
-          confirm: () => cover.held = true,
-        );
-      }
-      for (final MapEntry(key: id, value: fee) in m.fees.entries) {
-        row(
-          fee.account,
-          m.day,
-          fee.minor,
-          held: fee.held || without.contains(id),
-          isWaiting: waits(fee.code, fee.typed, realised: fee.realised),
-          confirm: () => fee
-            ..held = true
-            ..realised = fee.code != null,
-        );
+        if (row.held || isOut) continue;
+        isSure &= !row.isWaiting && !row.isGuess;
+        if (!row.isWaiting) confirms.add(row.confirm);
       }
     }
     for (final minor in left) {
       stated -= minor;
     }
+    return (
+      without: without,
+      stated: stated,
+      confirms: confirms,
+      isSure: isSure,
+    );
+  }
+
+  /// A statement comes in. What it holds is confirmed when it agrees, less what
+  /// the user says is not on it.
+  Future<void> reconcile() async {
+    final a = pick(accounts);
+    final day = min(22, (statements[a]?.$1 ?? since[a] ?? 1) + r.nextInt(6));
+    final (:without, :stated, :confirms, isSure: _) = await stating(
+      a,
+      day,
+      random: r,
+    );
     log.add('reconcile $a d$day $stated without $without');
     Future<int> say(int minor) async => (await store.accounts.reconcile(
       a,
@@ -3791,6 +3876,96 @@ Future<Map<String, int>> replay(int seed) async {
     for (final confirm in confirms) {
       confirm();
     }
+  }
+
+  String? unexplained;
+
+  /// The user checks an account as once a month: it has what the app says, or
+  /// a difference that nobody can explain. Half of the time it is undone.
+  Future<void> checkUp() async {
+    final a = accounts[k.nextInt(accounts.length)];
+    final code = codes[a]!;
+    final isCash = cash.contains(a);
+    final isGap = !isCash && since[a] != null && k.nextInt(3) > 0;
+    final day = isCash
+        ? const [15, 22][k.nextInt(2)]
+        : min(22, (statements[a]?.$1 ?? since[a] ?? 1) + k.nextInt(6));
+    final of = await stating(a, day, random: isGap ? k : null);
+    final Change(:at, :newId) = changeAt(minute++);
+    final change = Change(at: at, today: d(day), newId: newId);
+    final isBack = k.nextBool();
+    final before = await wholeOf(db);
+    final Checked done;
+    Model? made;
+    var what = 'the same';
+    if (isGap) {
+      what = 'a difference';
+      final gap = (k.nextBool() ? 1 : -1) * (1 + k.nextInt(60000));
+      log.add('difference $a d$day ${of.stated} and $gap of ${of.without}');
+      Future<Checked> note(int shown) => store.checks.difference(
+        a,
+        day: d(day),
+        stated: money(of.stated + gap, code),
+        gap: money(shown, code),
+        without: of.without,
+        language: 'fr',
+        change: change,
+      );
+      await expectLater(note(gap + 1), throwsA(isA<BalanceMoved>()));
+      if (!of.isSure) {
+        await expectLater(note(gap), throwsA(isA<BalanceMoved>()));
+        await expectAs(db, before, reason: log.last);
+        met['a difference refused'] = met['a difference refused']! + 1;
+        return;
+      }
+      done = await note(gap);
+      final row = await db
+          .customSelect(
+            'SELECT t.id, s.category_id FROM "transaction" t '
+            'JOIN transaction_split s ON s.transaction_id = t.id '
+            'JOIN category c ON c.id = s.category_id '
+            "WHERE c.system_key = 'unexplained' AND t.deleted_at IS NULL "
+            'ORDER BY t.created_at DESC LIMIT 1',
+          )
+          .getSingle();
+      final category = row.read<String>('category_id');
+      made = Model(row.read('id'), 'pay')
+        ..account = a
+        ..day = day
+        ..isUnexplained = true
+        ..heldOut = true
+        ..minor = gap
+        ..splits = [(category, gap)];
+    } else {
+      final has = isCash ? inside(a, day) : of.stated;
+      if (isCash && has < 0) return;
+      log.add('the same $a d$day $has');
+      Future<Checked> same(int shown) =>
+          store.checks.same(a, shown: money(shown, code), change: change);
+      await expectLater(same(has + 1), throwsA(isA<BalanceMoved>()));
+      done = await same(has);
+    }
+    if (isBack) {
+      await store.checks.undo(done, changeAt(minute++));
+      // The category stays, for the next one.
+      if (made != null && unexplained == null) {
+        before['category'] = (await wholeOf(db))['category']!;
+      }
+      await expectAs(db, before, reason: 'seed $seed ${log.last}');
+    } else if (isCash) {
+      final has = inside(a, day);
+      sheets.add((a, day, null, has));
+      if (day >= (counted[a]?.$1 ?? 0)) counted[a] = (day, has);
+    } else {
+      statements[a] = (day, of.stated + (made?.minor ?? 0));
+      for (final confirm in of.confirms) {
+        confirm();
+      }
+      if (made != null) all.add(made);
+    }
+    unexplained ??= made?.splits.single.$1;
+    final undone = isBack ? '$what, and undone' : what;
+    met[undone] = met[undone]! + 1;
   }
 
   /// What is confirmed, and whether it still is what each statement said.
@@ -3956,6 +4131,7 @@ Future<Map<String, int>> replay(int seed) async {
                     ),
               giver: m.cover?.account,
               isLoan: m.isLoan,
+              isUnexplained: m.isUnexplained,
             ),
           for (final MapEntry(:key, :value) in m.fees.entries)
             (
@@ -3974,6 +4150,7 @@ Future<Map<String, int>> replay(int seed) async {
                     ),
               giver: null,
               isLoan: false,
+              isUnexplained: false,
             ),
         ],
     ];
@@ -4031,7 +4208,7 @@ Future<Map<String, int>> replay(int seed) async {
     ];
     final totals = <String, (int, int, int)>{};
     for (final line in hits) {
-      if (line.isLoan) continue;
+      if (line.isLoan || line.isUnexplained) continue;
       final own = codes[line.move.account]!;
       final (total, estimated, waiting) = totals[own] ?? (0, 0, 0);
       final isLate = isWaiting(line);
@@ -4066,6 +4243,11 @@ Future<Map<String, int>> replay(int seed) async {
     expect(found.entries, hasLength(ids.length), reason: why);
     expect(found.count, ids.length, reason: why);
     expect(found.loans, hits.where((line) => line.isLoan).length, reason: why);
+    expect(
+      found.corrections,
+      hits.where((line) => line.isUnexplained).length,
+      reason: why,
+    );
     expect(
       {
         for (final one in found.totals)
@@ -4334,12 +4516,17 @@ Future<Map<String, int>> replay(int seed) async {
     sayable = null;
     if (last == null) return;
     final (m, said) = last;
-    if (m.deleted || isHeld(m)) return;
+    // A statement that held it gives it back.
+    if (m.deleted || isHeld(m) && !said.any((one) => one.$1.isStatement)) {
+      return;
+    }
     await remove(m);
     for (final (one, a, gap, part) in said) {
       log.add('let go ${gap.id} $part');
       await store.counts.unexplain(one, changeAt(minute++));
-      if (isGap(a, gap)) {
+      if (gap.isUnexplained) {
+        leave(gap, gap.deleted ? part : gap.minor + part);
+      } else if (isGap(a, gap)) {
         leave(gap, gap.minor + part);
       } else if (gap.deleted) {
         gap.deleted = false;
@@ -4471,6 +4658,7 @@ Future<Map<String, int>> replay(int seed) async {
       await move(null);
     } else if (x < 72) {
       final m = pick(live);
+      if (m.isUnexplained) continue;
       what = 'edit ${m.kind}';
       await (m.kind == 'pay' ? pay(m) : move(m));
     } else if (x < 82) {
@@ -4551,6 +4739,7 @@ Future<Map<String, int>> replay(int seed) async {
     if (n.nextInt(8) == 0) await rename();
     if (o.nextInt(3) == 0) await lend();
     if (g.nextInt(3) == 0) await happen();
+    if (k.nextInt(5) == 0) await checkUp();
     await eventsHold();
     await loansHold();
     await repaymentsHold();

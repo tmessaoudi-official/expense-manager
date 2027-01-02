@@ -3,6 +3,7 @@ import 'package:expense_manager/l10n/app_localizations_fr.dart';
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
+import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/series/series_form.dart';
 import 'package:expense_manager/ui/series/series_screen.dart';
 import 'package:expense_manager/ui/series/upcoming_view.dart';
@@ -518,6 +519,29 @@ void main() {
       );
       await undo(tester);
       expect(find.text('Le prix a changé'), findsOneWidget);
+    });
+
+    testWidgets('says what it cost through time', (tester) async {
+      await open(tester);
+      await tapAndSettle(tester, series('Ciné+'));
+      expect(find.text('Prix payés'), findsOneWidget);
+      List<String> since(String day) => linesOf(
+        tester,
+        find.ancestor(
+          of: says('Depuis le $day'),
+          matching: find.byType(LedgerTile),
+        ),
+      );
+      expect(since('10 déc.'), [
+        'Depuis le 10 déc.',
+        '2,00 € de plus (+12,5 %)',
+        '17,99 €',
+      ]);
+      expect(since('10 oct.'), ['Depuis le 10 oct.', '15,99 €']);
+      // One that never changed has nothing to say.
+      await tapAndSettle(tester, find.byType(BackButton));
+      await tapAndSettle(tester, series('Loyer'));
+      expect(find.text('Prix payés'), findsNothing);
     });
 
     testWidgets('that was written down late says that the days ahead may look '

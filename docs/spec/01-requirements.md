@@ -503,6 +503,32 @@ later are at feature level: a title, a phase and a short description.
   12. What is planned for an event is not set aside from what can be spent (`FOR-001`), and its form says so.
 - **Source:** DCN-042
 
+### LED-022 — The accounts checked once a month
+- **Phase:** MVP-1
+- **Depends:** LED-010
+- **Data:** `Account.last_reconciled_on`, `CashCount`, `Category.system_key`, `Setting`
+- **Android:** Once a month the app lists the accounts, one by one: what it says, and whether the bank says the same. "It is the same" is one touch. Another amount opens the
+  page that exists, where a forgotten expense can be found. What nobody can explain can be written down as "not explained".
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-044` passes. Nothing is adjusted without the user's action.
+  2. "It is the same" does what a statement of today with that balance does, or a count of today for cash. It says first how many entries it confirms. When something came in
+     since the user saw the amount, nothing is written and the page says so.
+  3. It is not offered while an amount of the account is to be checked (`OBL-009`), when a cash account is below zero, nor when the last statement is dated after today: the
+     page says which.
+  4. It can be undone for a few seconds: every entry is as it was, an estimate too, which then follows its rate again; the account has the statement it had; the count is no more.
+     What was changed in the meantime stays as it is.
+  5. On the page of a statement, a difference that stays can be written as one entry of the day of the statement in "not explained": neither spent nor earned (`ENG-043` rule 2).
+     A question says the amount first. The statement is then confirmed, in one write, and the undo takes both back.
+  6. That is not offered while an amount up to that day is to be checked, waits for a rate or is an estimate that the user did not put right, nor when the opening balance is not
+     known: the page says what to do first. The difference may be that amount, and would count twice.
+  7. A new entry of that account dated up to the day of such a difference, and which it can hold whole, asks whether the difference already held it. A yes takes it off the
+     difference, and the statement holds the entry. A no changes nothing. The undo of the entry gives it back.
+  8. A card on the first page says which accounts are left to check, from the day of `ENG-044` rule 5. "Not this month" hides it until the next one, with undo. It has a switch, on
+     the page of the accounts to check; the reminder (`NTF-014`) has its own.
+  9. The undo of an import takes back the differences that were written since on the accounts it changed, as it does with the counts (`ENG-043` rule 16).
+- **Source:** DCN-044
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.
@@ -1143,6 +1169,19 @@ later are at feature level: a title, a phase and a short description.
   6. An entry that settles the date takes the place of the estimate, typed or imported: the money is never counted twice.
   7. After three checked amounts the app proposes a better usual amount (`SUG-014`). Nothing changes until the user agrees.
 - **Source:** DCN-037
+
+### OBL-010 — What a bill cost through time
+- **Phase:** MVP-1
+- **Depends:** OBL-002
+- **Data:** `SeriesTerms`, `Occurrence`, `Transaction`
+- **Android:** The page of a bill, a subscription or an income says its prices: since when each one, and how much more or less than the one before.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-045` passes.
+  2. It only reads what was paid. Nothing is typed, kept or proposed.
+  3. What was paid before the user followed it is there when nothing else can be meant, and the page says that it was found, and how.
+  4. Nothing is shown before there are two prices, or three payments of an amount that varies.
+- **Source:** DCN-044
 
 ## 8. Foresight
 

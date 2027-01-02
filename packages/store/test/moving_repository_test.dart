@@ -622,6 +622,32 @@ void main() {
       expect(bank.balance, _euros(123456));
     });
 
+    test('a difference written since goes, one of before stays', () async {
+      Future<void> write(int stated, int gap) => _store.checks.difference(
+        _bank,
+        day: today,
+        stated: _euros(stated),
+        gap: _euros(gap),
+        without: const {},
+        language: 'fr',
+        change: _change(),
+      );
+      await write(123000, -456);
+      final batch = await _save(_file(_former(), _choices()));
+      final held = (await _store.accounts.balancesOn(today))
+          .singleWhere((one) => one.account.id == _bank)
+          .balance
+          .minor;
+      await write(held - 700, -700);
+      expect(await _store.moving.undo(batch, _change()), isTrue);
+      final left = await _store.entries.readAll();
+      expect([for (final one in left) (one as Payment).amount.minor], [-456]);
+      // What the bank said was of entries that are gone.
+      final now = (await _store.accounts.balancesOn(today))
+          .singleWhere((one) => one.account.id == _bank);
+      expect((now.balance, now.statement), (_euros(123000), null));
+    });
+
     test('cash counted since goes with what it had added', () async {
       final pocket = await _pocket();
       // One of before comes back as it was.

@@ -742,7 +742,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         gainId = ids.elementAtOrNull(1);
         await _link(store, id, form, repayment, change());
         for (final count in explained) {
-          await store.counts.explain(count, change());
+          await store.counts.explain(count, change(), by: id);
         }
         await after?.call(store, id, change());
         if (review != null) {
@@ -790,7 +790,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               done: (context) =>
                   [texts.entrySaved, ?over?.call(context)].join(' · '),
               undo: () => store.together(() async {
-                await store.entries.delete(id, change());
+                await store.entries.delete(
+                  id,
+                  change(),
+                  // The statement that held it gets its difference back.
+                  evenReconciled: explained.any((one) => one.isStatement),
+                );
                 if (gainId case final id?) {
                   await store.entries.delete(id, change());
                 }

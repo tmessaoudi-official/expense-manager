@@ -44,7 +44,7 @@ final class NoLoan implements Exception {
 
 /// A transaction that no statement confirmed, and the entry it belongs to.
 /// While it waits for a rate, what it took is not known.
-typedef Open = ({OpenLine line, Entry entry, bool isWaiting});
+typedef Open = ({OpenLine line, Entry entry, bool isWaiting, bool isEstimated});
 
 /// What a filter found (`LED-009`): the first [entries], and the [count] and
 /// the [totals] of all of them.
@@ -233,6 +233,7 @@ final class EntryRepository {
           ),
           entry: entries[index],
           isWaiting: row.fxStatus == FxStatus.unconverted,
+          isEstimated: row.fxStatus == FxStatus.estimated,
         ),
     ];
     return (

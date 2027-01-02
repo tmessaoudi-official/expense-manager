@@ -2364,3 +2364,132 @@ Future<void> fillToReview(Store store) async {
     await store.entries.mark(one.id!, testChange(), isToReview: true);
   }
 }
+
+/// Accounts written down in November, two months after which some moved
+/// (`LED-022`): one that the bank confirmed, one whose statement agrees no
+/// more, one below zero, and savings that stayed as they were.
+Future<void> fillChecks(Store store) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final written = Change(
+    at: DateTime.utc(2026, 11, 2, 9),
+    today: Day(2026, 11, 2),
+    newId: testChange().newId,
+  );
+  final ids = <String, String>{};
+  for (final (name, type, minor) in [
+    ('Banque', AccountType.current, 184230),
+    ('Poche', AccountType.cash, 6000),
+    ('Carte du midi', AccountType.card, 9000),
+    ('En ligne', AccountType.current, 25000),
+    ('Maison', AccountType.current, 40000),
+    ('Tirelire', AccountType.cash, 500),
+    ('Livret', AccountType.savings, 520000),
+  ]) {
+    ids[name] = await store.accounts.save(
+      Account(
+        name: name,
+        type: type,
+        country: 'FR',
+        opening: Money(minor, eur),
+        openingDay: Day(2026, 11, 1),
+      ),
+      written,
+    );
+  }
+  Future<void> pay(String account, int minor, Day day) => store.entries.save([
+    Payment(
+      accountId: ids[account]!,
+      day: day,
+      amount: Money(minor, eur),
+      splits: [Split(amount: Money(minor, eur))],
+    ),
+  ], testChange());
+  for (final (account, minor) in [
+    ('Banque', -3215),
+    ('Banque', -8640),
+    ('Poche', -250),
+    ('Carte du midi', -1150),
+    ('En ligne', -1999),
+    ('Maison', -4500),
+    ('Tirelire', -700),
+  ]) {
+    await pay(account, minor, Day(2026, 12, 18));
+  }
+  for (final (account, minor) in [('En ligne', 23001), ('Maison', 35500)]) {
+    await store.accounts.reconcile(
+      ids[account]!,
+      day: Day(2026, 12, 20),
+      stated: Money(minor, eur),
+      change: testChange(),
+    );
+  }
+  // What the statement of one confirmed is not there any more.
+  final gone =
+      (await store.entries.readAll(
+        from: Day(2026, 12, 1),
+        to: testDay,
+      )).firstWhere(
+        (entry) => entry.moves.any((m) => m.accountId == ids['Maison']),
+      );
+  await store.entries.delete(gone.id!, testChange(), evenReconciled: true);
+}
+
+/// Two bills over two years: one that varies, and one whose price changed
+/// again and again (`OBL-010`). Two payments were there before the first was
+/// followed.
+Future<void> fillPrices(Store store) async {
+  await fillOwner(store);
+  final eur = Currency.of('EUR');
+  final change = testChange(on: Day(2025, 1, 1));
+  final bank = await store.accounts.save(
+    Account(
+      name: 'Banque',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(1000000, eur),
+      openingDay: Day(2024, 1, 1),
+    ),
+    change,
+  );
+  final home = (await store.categories.watch().first)
+      .firstWhere((category) => category.nameKey == 'housing.energy')
+      .id!;
+  // Small steps: one that is too large is another purchase at the shop.
+  final often = [for (var i = 0; i < 18; i++) 1999 + i ~/ 2 * 40];
+  for (final (payee, day, prices, isVaried) in [
+    (
+      'Énergie',
+      12,
+      [for (var i = 0; i < 24; i++) 7200 + (i * 37 % 11) * 510],
+      true,
+    ),
+    ('Fibre', 15, often, false),
+  ]) {
+    final first = const Month(2026, 12).plus(1 - prices.length);
+    Payment paid(int i) => Payment(
+      accountId: bank,
+      day: Day(first.plus(i).year, first.plus(i).month, day),
+      amount: Money(-prices[i], eur),
+      splits: [Split(amount: Money(-prices[i], eur), categoryId: home)],
+      payee: payee,
+    );
+    final before = isVaried ? 2 : 0;
+    await store.entries.save([
+      for (var i = 0; i < before; i++) paid(i),
+    ], change);
+    await comesBack(
+      store,
+      accountId: bank,
+      price: Money(prices[before], eur),
+      first: paid(before).day,
+      kind: SeriesKind.bill,
+      payee: payee,
+      categoryId: home,
+      isAmountVariable: isVaried,
+    );
+    await store.entries.save([
+      for (var i = before; i < prices.length; i++) paid(i),
+    ], testChange());
+  }
+}

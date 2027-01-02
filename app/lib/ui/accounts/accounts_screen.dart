@@ -8,6 +8,7 @@ import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
 import 'package:expense_manager/ui/accounts/card_use.dart';
+import 'package:expense_manager/ui/accounts/check_screen.dart';
 import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
@@ -203,7 +204,10 @@ class _List extends ConsumerWidget {
         ],
         // Apart from what the accounts hold: it is in none of their sums.
         const SliverToBoxAdapter(
-          child: Padding(padding: EdgeInsets.only(top: 16), child: LoansTile()),
+          child: Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: Column(children: [ChecksTile(), LoansTile()]),
+          ),
         ),
         if (archived.isNotEmpty)
           SliverToBoxAdapter(

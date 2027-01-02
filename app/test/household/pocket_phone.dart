@@ -12,6 +12,7 @@ String subjectOf(ReminderSubject subject) => switch (subject) {
   AboutLastDay(:final of) => of.account.id!,
   AboutCardUse(:final of) => of.account.id!,
   AboutLunarYear() => 'zakat',
+  AboutAccountsToCheck() => 'accounts',
 };
 
 /// The alarms and the tray of a phone. It rings by itself, and forgets its

@@ -5,6 +5,7 @@ import 'package:store/src/repositories/backup_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
 import 'package:store/src/repositories/card_use_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
+import 'package:store/src/repositories/check_repository.dart';
 import 'package:store/src/repositories/count_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/event_repository.dart';
@@ -46,6 +47,7 @@ final class Store {
   late final AccountRepository accounts = AccountRepository(_db);
   late final CardUseRepository cards = CardUseRepository(_db);
   late final CountRepository counts = CountRepository(_db);
+  late final CheckRepository checks = CheckRepository(_db);
   late final CategoryRepository categories = CategoryRepository(_db);
   late final PayeeRepository payees = PayeeRepository(_db);
   late final GuessRepository guesses = GuessRepository(_db);

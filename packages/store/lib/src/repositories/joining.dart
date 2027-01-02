@@ -10,6 +10,9 @@ import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/whole_json.dart';
 
+/// Here its name is that of a method.
+const StartingCategory _unexplained = unexplainedCategory;
+
 const _fee =
     't.id IN (SELECT fee_of_id FROM "transaction" '
     'WHERE fee_of_id IS NOT NULL AND deleted_at IS NULL)';
@@ -138,8 +141,8 @@ extension JoinedRows on StoreDatabase {
     return row.id;
   }
 
-  /// The built-in category of what only corrected a balance. Null until an
-  /// import from another app held such a thing.
+  /// The built-in category of what only corrected a balance. Null until there
+  /// is such a thing.
   Future<String?> unexplainedCategory() async {
     final row =
         await (select(categoryTable)..where(
@@ -149,6 +152,38 @@ extension JoinedRows on StoreDatabase {
             ))
             .getSingleOrNull();
     return row?.id;
+  }
+
+  /// Makes [unexplainedCategory], which no list offers: it stands beside that
+  /// of transfers.
+  Future<String> makeUnexplained(
+    Change change, {
+    required String language,
+  }) async {
+    final beside = await transferCategory();
+    final transfer = await (select(
+      categoryTable,
+    )..where((row) => row.id.equals(beside))).getSingle();
+    const made = _unexplained;
+    final id = change.newId();
+    await into(categoryTable).insert(
+      CategoryRow(
+        id: id,
+        householdId: transfer.householdId,
+        createdAt: change.at,
+        updatedAt: change.at,
+        parentId: transfer.parentId,
+        name: startingCategoryName(made.key, language)!,
+        nameKey: made.key,
+        kind: transfer.kind,
+        nature: made.nature,
+        icon: 'other',
+        colour: transfer.colour,
+        sortOrder: transfer.sortOrder,
+        systemKey: made.system,
+      ),
+    );
+    return id;
   }
 
   Future<void> insertMerge(

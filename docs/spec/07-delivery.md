@@ -17,7 +17,7 @@ the user remarks comes first. What needs a file of the user is skipped until it 
 |---|---|---|---|---|
 | Ground | An empty app installed on an Android phone, a passing iPhone build, and a proven stack | WPK-001 to WPK-006 | 112 / 184 / 306 | A written "go"; `VER-001`, `VER-007`, `VER-010` and `VER-011` closed |
 | A, the notebook that knows you | Every expense in, by hand, by photo, by file, with years of history from the old app already sorted | WPK-010 to WPK-019 | 244 / 398 / 646 | The user's own export is in, the balances matched the old app four weeks in a row, and the app was then used for 14 days with the old one closed |
-| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-029, WPK-057 to WPK-059 | 246 / 415 / 699 | One full month in which no bill came as a surprise and no wanted reminder was lost |
+| B, the look ahead | Bills, budgets, a first screen that shows the next 45 days, and the result of each month and of the year | WPK-020 to WPK-029, WPK-057 to WPK-060 | 260 / 439 / 739 | One full month in which no bill came as a surprise and no wanted reminder was lost |
 | C, the coach | Facts worth knowing, at most three suggestions a week, and proof when one worked | WPK-030 to WPK-034 | 88 / 146 / 240 | Thirty days of daily use, the `NFR` targets measured, no open bug on money |
 | D, the lunar year | Hijri dates, and zakat on money | WPK-035, WPK-036 | 16 / 28 / 48 | The user's own figures, typed in, give the amount they worked out by hand |
 | Across all four | The non-functional tests and the reserve | WPK-040, WPK-041 | 86 / 181 / 362 | Spent in each milestone, closed with D |
@@ -57,7 +57,7 @@ because nothing existed yet has proved nothing.
 
 | Phase | Ruled | Planned | Decision |
 |---|---|---|---|
-| **Foundations + MVP-1** | 562 / 958 / 1641 | 792 / 1352 / 2301 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20, `DCN-038` 17, `DCN-039` 14, `DCN-040` 24, `DCN-041` 32, `DCN-042` 28 |
+| **Foundations + MVP-1** | 562 / 958 / 1641 | 806 / 1376 / 2341 | `DCN-015`: committed to all of step 1 on 2026-12-27, six additions included; `DCN-033` added 14 likely hours, `DCN-035` 18, `DCN-036` 14, `DCN-037` 20, `DCN-038` 17, `DCN-039` 14, `DCN-040` 24, `DCN-041` 32, `DCN-042` 28, `DCN-044` 24 |
 | **MVP-2** | 94 / 170 / 285 | 87 / 151 / 260 | Within `DCN-005` |
 
 Of the planned total, Foundations is 112 / 184 / 306 and step 1 is 680 / 1168 / 1995.
@@ -97,6 +97,7 @@ answer. The checker refuses an empty cell, and a package of step 1 that no row n
 | Cards and the mark: WPK-057 | Which card to use, when asked; the mark | The accounts whose card was not used yet, on their page | Which payment counted, for the month that runs | A reminder on the 20th and near the end | In the backup |
 | Money lent and borrowed: WPK-058 | What the person owes, before and after | What is owed, on the line of its page among the accounts; never in what the user has | The trail of each person | None: the app does not remind anyone of a debt | In the backup |
 | Events: WPK-059 | The event whose dates hold the day, with a cross | The event that goes on: what was spent, out of what was planned | What each one cost, by category and by currency | A stay in another currency, with the offer of an event | In the backup |
+| The monthly check and the prices of a bill: WPK-060 | "It is the same", or the page that finds the difference | Which accounts are left to check, from the 3rd of the month | The day of the last check of each account; the prices of a bill since the first one | A reminder a month | In the backup: what was confirmed, and the month that was put off |
 | Keeping and leaving: WPK-018, WPK-019 | None: writing changes nothing here | A line on the settings when a backup is due, or when Google Drive needs the user | The date of the last backup, and the list on Google Drive | It says when a backup is due | The backup itself, and the page that brings it back |
 | Facts and suggestions: WPK-030, WPK-031, WPK-032, WPK-034 | While it is typed: what the user usually pays there | What is odd among the last payments, the newest three | What became of each choice, checked in the payments | The insights, what one can do about them, and each week what was worth it | What was put away, answered or switched off, in the backup |
 | Hijri dates and zakat: WPK-035, WPK-036 | The Hijri date beside the day | The day the year is complete, on the line of its page and in a reminder | One sum for each year that was kept | None: the app calculates and gives no ruling (`DCN-031`) | In the backup: the months that were moved, the accounts, thresholds, items and records |
@@ -436,6 +437,17 @@ card of the first page; and the insight that notices a stay.
 
 Done when: every vector of `ENG-042` passes; the balances, months and limits of a ledger with events are those of the same ledger without, its switch off; and a naive
 count agrees with the cost of each event after random changes.
+
+### WPK-060 — The accounts checked once a month, and the prices of a bill
+- **Phase:** MVP-1
+- **Milestone:** B
+- **Hours:** 14 / 24 / 40
+- **Requirements:** LED-022, OBL-010, ENG-044, ENG-045, NTF-014
+
+Builds: the page of the accounts to check, its card and its reminder; the check in one touch and the difference that nobody explains, with their undo; the question of an entry that the
+difference already held; and the prices on the page of a bill.
+
+Done when: every vector of `ENG-044` and `ENG-045` passes; and a naive ledger that plays checks, differences and what takes them back agrees with the app each day.
 
 ### Milestone C
 
@@ -967,6 +979,7 @@ spec. Arithmetic, legal facts and limits of the phones are not listed.
 | Zakat, a fall below the threshold (ruled 2026-12-27) | The year starts again | ZAK-001, ENG-032 | Setting |
 | Zakat, a day before the first threshold typed (added 2026-12-27) | Uses that first one, and says so | ENG-032 | Fixed |
 | A card that must be used each month (added 2027-01-01) | Reminded of on the 20th and 5 days before the end | LED-018, NTF-013 | Setting, a switch of its own |
+| The accounts to check (added 2027-01-01) | A card and a reminder, from the 3rd of the month | LED-022, NTF-014 | Setting, a switch for each |
 | The day a lunar year is complete (added 2026-12-31) | A reminder that names neither zakat nor an amount | NTF-012 | Setting |
 | Photos | In a backup, yes; in an export, no | TRU-002, TRU-003 | Setting, asked each time |
 | Deleted rows | Purged after 90 days | 02 §12 | Fixed |

@@ -376,6 +376,31 @@ void main() {
     expect(of?.kind, ReminderKind.lunarYear);
   });
 
+  test('accounts to check, without a name nor an amount', () async {
+    await accountToCheck(store);
+    final container = app()..listen(remindersFollowedProvider, (_, _) {});
+    await settle(container);
+    final one =
+        (phone.held.values.toList()..sort((a, b) => a.at.compareTo(b.at)))
+            .first;
+    expect(one.title, 'Vérifiez vos comptes');
+    expect(
+      one.body,
+      'L’application dit-elle la même chose que votre banque\u00a0?',
+    );
+    expect(one.buttons, ReminderButtons.none);
+    expect(one.at.toLocal(), DateTime(2027, 1, 3, 9));
+    phone.tap!((mark: one.mark, button: null));
+    final [arrival] = container.read(arrivalsProvider);
+    final of = await store.reminders.open(arrival.id, now: now);
+    expect(of?.kind, ReminderKind.accounts);
+    // Put off, nothing is said of that month.
+    await store.settings.write(.checkPutOff, '2027-01', now: now);
+    await waitUntil(
+      () => phone.held.values.every((one) => one.at.toLocal().month == 2),
+    );
+  });
+
   group('a card to use each month', () {
     List<PhoneReminder> held() =>
         phone.held.values.toList()..sort((a, b) => a.at.compareTo(b.at));
