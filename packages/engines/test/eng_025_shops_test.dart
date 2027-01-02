@@ -327,11 +327,38 @@ CB 4.90
     });
 
     test('may end with a point that ends no sentence', () {
-      for (final name in ['LE PAIN DORE S.A.R.L.', 'CAFE DES ARTS S.A.']) {
+      for (final name in [
+        'LE PAIN DORE S.A.R.L.',
+        'CAFE DES ARTS S.A.',
+        'DUPONT & Cie.',
+      ]) {
         expect(
           read(receipt('$name\n12 RUE DES ARTS\n34000 SETE', '')).shop,
           name,
         );
+      }
+    });
+
+    test('is no slogan, however that ends', () {
+      for (final words in [
+        'Le plaisir de bien manger...', 'A votre service 7 jours sur 7.', //
+        'A votre service 7j/7.', 'Vos courses, tout est là.',
+        'Le bon prix chaque jour.', 'Merci de votre visite !',
+      ]) {
+        expect(
+          read(receipt('CHEZ LEA\n$words\n12 RUE DES ARTS\n34000 SETE', ''))
+              .shop,
+          'CHEZ LEA',
+          reason: words,
+        );
+      }
+    });
+
+    test('may stand beside its till, or name a client', () {
+      for (final name in [
+        'BELMARCHE CAISSE 3', 'BELMARCHE - Caisse 02', 'AU CLIENT ROI', //
+      ]) {
+        expect(read(receipt(name, '')).shop, name);
       }
     });
 
@@ -399,6 +426,74 @@ CB 4.90
       expect(
         of([...some, 'REMISE COCA 2E -0,50', 'LAIT 1,00'], '5,50'),
         'COCA 33CL',
+      );
+    });
+
+    test('is of its size however that is written', () {
+      for (final (big, small) in [
+        ('1,5L', '0,5L'), ('1.5L', '0.5L'), ('50 CL', '33 CL'), //
+        ('500 G', '1 KG'), ('1L5', '50CL'), ('2L', '250ML'),
+      ]) {
+        final some = ['COCA $big 3,00', 'COCA $small 2,00', 'LAIT 1,00'];
+        for (final (size, article) in [(big, some[0]), (small, some[1])]) {
+          expect(
+            of([...some, 'REMISE COCA $size -0,50', 'PAIN 1,00'], '6,50'),
+            article.substring(0, article.length - 5),
+            reason: '$size of $big and $small',
+          );
+        }
+      }
+      expect(
+        of([
+          'COCA 1L5 3,00', 'COCA 50CL 2,00', 'REMISE COCA 1,5L -0,50', //
+          'LAIT 1,00',
+        ], '5,50'),
+        'COCA 1L5',
+      );
+      // No article has the size that it says.
+      for (final some in [
+        ['COCA 1L5 3,00', 'PAIN 2,00', 'REMISE COCA 33CL -0,50'],
+        ['PAIN 2,00', 'COCA 1L5 3,00', 'REMISE COCA 33CL -0,50'],
+      ]) {
+        expect(of([...some, 'LAIT 1,00'], '5,50'), isNull);
+      }
+      // One whose size is not printed may be it.
+      expect(
+        of([
+          'COCA 3,00', 'PAIN 2,00', 'REMISE COCA 33CL -0,50', 'LAIT 1,00', //
+        ], '5,50'),
+        'COCA',
+      );
+    });
+
+    test('is not of a line of the head', () {
+      for (final (head, discount) in [
+        ('Client : MARTIN Paul', 'CLIENT'), ('Caisse 3', 'CAISSE'), //
+        ('Magasin de Sete', 'MAGASIN'), ('Bienvenue', 'BIENVENUE'),
+        ('www.belmarche.fr', 'BELMARCHE'),
+        ('SAS BELMARCHE DISTRIBUTION', 'BELMARCHE'),
+        ('Votre conseiller : Sophie', 'CONSEILLER'),
+      ]) {
+        for (final heads in [
+          [head],
+          [head, '12 RUE DES ARTS', '34000 SETE'],
+        ]) {
+          expect(
+            of([
+              ...heads, 'PAIN 1,00', 'REMISE $discount -0,50', 'LAIT 1,00', //
+            ], '1,50'),
+            'PAIN',
+            reason: '$heads',
+          );
+        }
+      }
+      // An article may stand under all that.
+      expect(
+        of([
+          'Caisse 3', '12 RUE DES ARTS', 'BEURRE DOUX', 'PAIN 1,20', //
+          'REMISE BEURRE -0,50', 'LAIT 0,95',
+        ], '4,15'),
+        isNull,
       );
     });
 

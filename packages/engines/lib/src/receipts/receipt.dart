@@ -781,11 +781,13 @@ final class _Reading {
       } else {
         // Its amount was not read: what is under it is of nothing above it.
         last = null;
-        // Above the first article the name of the shop stands too, and
+        // Above the first article the head of the receipt stands too, and
         // "REMISE LEA PLUS" is not of it.
-        if (rows.isNotEmpty ||
-            _cutAmount.hasMatch(line.text) ||
-            !line.text.contains(shop ??= _shop() ?? '')) {
+        if (rows.isEmpty &&
+            !_cutAmount.hasMatch(line.text) &&
+            (_isHead(line) || line.text.contains(shop ??= _shop() ?? ''))) {
+          unread.clear();
+        } else {
           unread.add(
             _Row(line, label: _labelOf(line), amount: Money.zero(currency)),
           );
@@ -824,12 +826,23 @@ final class _Reading {
               !part.startsWith('ANNUL'))
             part,
       };
-      bool isNamed(_Row one) =>
-          words.isNotEmpty && one.line.namedParts.containsAll(words);
       // "COCA 1L5" is not "COCA 33CL".
-      final sizes = row.line.parts.where(_size.hasMatch);
+      final sizes = _sizesOf(row.line);
+      bool isOther(_Row one) {
+        final own = _sizesOf(one.line);
+        return sizes.isNotEmpty && own.isNotEmpty && !sizes.any(own.contains);
+      }
+
+      bool isNamed(_Row one) =>
+          words.isNotEmpty &&
+          one.line.namedParts.containsAll(words) &&
+          !isOther(one);
+      final marks = row.line.parts.where(_mark.hasMatch);
       bool isExact(_Row one) =>
-          isNamed(one) && one.line.namedParts.containsAll(sizes);
+          isNamed(one) &&
+          (sizes.isEmpty
+              ? one.line.namedParts.containsAll(marks)
+              : _sizesOf(one.line).containsAll(sizes));
       // "YAOURTS" for "YAOURT", "NAT" for "NATURE": enough to doubt.
       bool isNear(_Row one) => words.any(
         (word) => one.line.namedParts.any(
@@ -856,6 +869,7 @@ final class _Reading {
           : named.isEmpty &&
                 under != null &&
                 under != articles.lastOrNull &&
+                !(isNear(under) && isOther(under)) &&
                 (isNear(under) || ![...articles, ...unread].any(isNear))
           ? under
           : null;
@@ -933,8 +947,36 @@ final class _Reading {
 
   static const _shortest = 4;
 
-  /// "1L5", "33CL", "500G".
-  static final _size = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$');
+  /// "T42", "2E": a mark with figures, that is no size.
+  static final _mark = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$');
+
+  /// "1L5", "1,5L", "33 CL", "500G": in thousandths of a millilitre, or of a
+  /// gram.
+  static Set<(bool, int)> _sizesOf(_Line line) => {
+    for (final it in _size.allMatches(
+      foldName(line.name ?? line.text).toUpperCase(),
+    ))
+      if (_unit[it[3]] case (:final isVolume, :final milli))
+        (
+          isVolume,
+          int.parse(it[1]!) * milli +
+              int.parse((it[2] ?? it[4] ?? '').padRight(3, '0')) *
+                  milli ~/
+                  _milli,
+        ),
+  };
+  static final _size = RegExp(
+    r'(?<![\d.,])(\d{1,4})(?:[.,](\d{1,3}))?\s?(ML|CL|L|KG|G|GR)(\d{1,2})?'
+    '(?![A-Z0-9])',
+  );
+  static const Map<String, ({bool isVolume, int milli})> _unit = {
+    'ML': (isVolume: true, milli: 1000), // not money: a size
+    'CL': (isVolume: true, milli: 10000),
+    'L': (isVolume: true, milli: 1000000),
+    'G': (isVolume: false, milli: 1000), // not money: a size
+    'GR': (isVolume: false, milli: 1000), // not money: a size
+    'KG': (isVolume: false, milli: 1000000),
+  };
 
   /// Without "(X2)" or "(Lot de 2)" at its end.
   static String _bareName(String label) =>
@@ -1728,6 +1770,7 @@ final class _Reading {
             line.amount == null &&
             line.kind != _Kind.total &&
             !line.holds(neverShops) &&
+            !_whoServed.hasMatch(line.words) &&
             !line.holds(streetWords) &&
             !isTown(line) &&
             !_site.hasMatch(line.text) &&
@@ -1763,6 +1806,25 @@ final class _Reading {
     return sites.length == 1 ? sites.single : null;
   }
 
+  /// What only the head of a receipt holds.
+  static bool _isHead(_Line line) =>
+      line.holds(neverShops) ||
+      line.holds(headWords) ||
+      line.holds(streetWords) ||
+      line.holds(companyWords) ||
+      _whoServed.hasMatch(line.words) ||
+      _town.hasMatch(line.text) ||
+      _site.hasMatch(line.text) ||
+      _hours.hasMatch(line.words) ||
+      _sentence.hasMatch(line.text) ||
+      _date.hasMatch(line.words);
+
+  /// Who served, and who bought. "AU CLIENT ROI" is a shop.
+  static final _whoServed = RegExp(
+    r'^(?:(?:VOTRE|VOS|NOTRE|NO?|NUMERO)\b[^A-Z]*)?'
+    r'(?:VENDEU(?:R|SE)|HOTESSE|CAISSE|CAISSIERE?|CONSEILLERE?|CLIENTE?)\b',
+  );
+
   /// "Ouvert de 9h à 21h". A shop may be called "EPICERIE 24H".
   static final _hours = RegExp(
     r'\b\d{1,2} ?H(?:\d{2})?\b.*\b\d{1,2} ?H(?:\d{2})?\b|'
@@ -1770,10 +1832,11 @@ final class _Reading {
   );
 
   /// Good words of the shop, not its name: "Le bon prix chaque jour."
-  /// "S.A.R.L." ends a name.
+  /// "S.A.R.L." and "& Cie." end a name.
   static final _sentence = RegExp(
-    r'\S+\s+\S+\s+\S.*(?:[!?…]|\p{L}{3}\.)$',
+    r'\S+\s+\S+\s+\S.*(?:[!?…]|(?<![\s.]\p{L}|\s(?:cie|ltd|ste|ets))\.)$',
     unicode: true,
+    caseSensitive: false,
   );
 
   static String _lettersOf(String words) =>

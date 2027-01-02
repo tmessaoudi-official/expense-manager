@@ -128,6 +128,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           file,
           words,
           onBegun: _begun.add,
+          isClosed: () => _isClosed,
           instead: {...widget.instead, ..._begun},
         );
         if (_isClosed) return;
