@@ -11576,6 +11576,14 @@
   "@movingRename": {
     "description": "An action on a person."
   },
+  "movingPersonHere": "Cette personne existe déjà ici. Changez son nom dans «\u00a0Pour qui\u00a0», et il changera ici aussi.",
+  "@movingPersonHere": {
+    "description": "Why somebody of the other app cannot be given another name: an import before this one brought them in"
+  },
+  "movingPeopleHere": "Plusieurs de ces personnes existent déjà ici. Réunissez-les d’abord dans «\u00a0Pour qui\u00a0».",
+  "@movingPeopleHere": {
+    "description": "Why several people of the other app cannot be made one"
+  },
   "movingSomebody": "Quelqu’un",
   "@movingSomebody": {
     "description": "Whoever was lent to without a name."
@@ -11591,6 +11599,10 @@
   "movingGiftsHelp": "Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.",
   "@movingGiftsHelp": {
     "description": "About the gifts."
+  },
+  "movingGiftsHelpClean": "Ce qui est coché était un cadeau, et non un prêt\u00a0: il ne compte pas dans ce qui est dû.",
+  "@movingGiftsHelpClean": {
+    "description": "About the gifts in a clean start"
   },
   "movingEvents": "Événements",
   "@movingEvents": {
@@ -12982,7 +12994,7 @@
       }
     }
   },
-  "movingCleanStays": "Ce que vous avez mis ici reste\u00a0: rien n’est enlevé.",
+  "movingCleanStays": "Toutes vos opérations restent. Un compte dont la somme change sera à vérifier de nouveau.",
   "@movingCleanStays": {
     "description": "A clean start takes nothing out"
   },
@@ -13084,7 +13096,7 @@
       }
     }
   },
-  "movingUndoCleanBody": "Chaque compte reprend la somme d’avant, et les prêts venus du fichier partent. Ce que vous avez ajouté depuis reste.",
+  "movingUndoCleanBody": "Chaque compte reprend la somme d’avant. Les prêts et les opérations qui reviennent, s’ils viennent du fichier, partent. Ce que vous avez ajouté depuis reste.",
   "@movingUndoCleanBody": {
     "description": "What undoing a clean start does"
   },

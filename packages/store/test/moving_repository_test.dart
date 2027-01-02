@@ -1042,6 +1042,51 @@ void main() {
       expect((await _balances())['Carte repas'], _euros(0));
     });
 
+    test('eng_043_v_25', () async {
+      final card = await _card();
+      for (final (before, minor) in [(9, 2000), (5, 700)]) {
+        await _add(
+          Payment(
+            accountId: card,
+            day: today.addDays(-before),
+            amount: _euros(minor),
+            splits: [Split(amount: _euros(minor), categoryId: _salary)],
+            expiresOn: today.addDays(1 - before),
+          ),
+        );
+      }
+      await _store.expiries.answer(
+        card,
+        today.addDays(-8),
+        kept: _euros(0),
+        note: 'Non utilisé à temps',
+        change: _change(),
+      );
+      await _store.expiries.answer(
+        card,
+        today.addDays(-4),
+        kept: _euros(700),
+        until: today.addDays(9),
+        note: 'Non utilisé à temps',
+        change: _change(),
+      );
+      final before = await _store.entries.readAll();
+      expect((await _balances())['Carte repas'], _euros(700));
+      final batch = await _save(
+        _file(
+          _former([_row(.income, '2026-11-02', '180', on: 'cash')]),
+          _choices(accounts: {'bank': _bank, 'cash': card}),
+        ),
+      );
+      await _store.moving.undo(batch, _change());
+      expect((await _balances())['Carte repas'], _euros(700));
+      expect(await _passed(card), isEmpty);
+      expect(
+        {for (final one in await _store.entries.readAll()) one.id},
+        {for (final one in before) one.id},
+      );
+    });
+
     test('a loan that was never in it stays settled', () async {
       final batch = await _save(
         _file(

@@ -135,7 +135,8 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
           );
       app
         ..invalidate(movingRecordProvider)
-        ..read(movingDeskProvider.notifier).finish();
+        // It was written, whatever becomes of the answers.
+        ..read(movingDeskProvider.notifier).finish().ignore();
       // Other days are missing now, and other currencies perhaps.
       app.read(rateRefresherProvider).refresh().ignore();
       close();

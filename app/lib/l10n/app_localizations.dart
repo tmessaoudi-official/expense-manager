@@ -11884,6 +11884,18 @@ abstract class AppLocalizations {
   /// **'Changer le nom'**
   String get movingRename;
 
+  /// Why somebody of the other app cannot be given another name: an import before this one brought them in
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette personne existe déjà ici. Changez son nom dans « Pour qui », et il changera ici aussi.'**
+  String get movingPersonHere;
+
+  /// Why several people of the other app cannot be made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Plusieurs de ces personnes existent déjà ici. Réunissez-les d’abord dans « Pour qui ».'**
+  String get movingPeopleHere;
+
   /// Whoever was lent to without a name.
   ///
   /// In fr, this message translates to:
@@ -11907,6 +11919,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.'**
   String get movingGiftsHelp;
+
+  /// About the gifts in a clean start
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est coché était un cadeau, et non un prêt : il ne compte pas dans ce qui est dû.'**
+  String get movingGiftsHelpClean;
 
   /// The events of the file.
   ///
@@ -13309,7 +13327,7 @@ abstract class AppLocalizations {
   /// A clean start takes nothing out
   ///
   /// In fr, this message translates to:
-  /// **'Ce que vous avez mis ici reste : rien n’est enlevé.'**
+  /// **'Toutes vos opérations restent. Un compte dont la somme change sera à vérifier de nouveau.'**
   String get movingCleanStays;
 
   /// Under an account that a clean start makes
@@ -13423,7 +13441,7 @@ abstract class AppLocalizations {
   /// What undoing a clean start does
   ///
   /// In fr, this message translates to:
-  /// **'Chaque compte reprend la somme d’avant, et les prêts venus du fichier partent. Ce que vous avez ajouté depuis reste.'**
+  /// **'Chaque compte reprend la somme d’avant. Les prêts et les opérations qui reviennent, s’ils viennent du fichier, partent. Ce que vous avez ajouté depuis reste.'**
   String get movingUndoCleanBody;
 
   /// What an undo left

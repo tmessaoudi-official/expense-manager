@@ -7832,6 +7832,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get movingRename => 'Change the name';
 
   @override
+  String get movingPersonHere =>
+      'This person is here already. Change their name in “For whom”, and it changes here too.';
+
+  @override
+  String get movingPeopleHere =>
+      'Several of these people are here already. Make them one in “For whom” first.';
+
+  @override
   String get movingSomebody => 'Somebody';
 
   @override
@@ -7843,6 +7851,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get movingGiftsHelp =>
       'Tick what was a gift and no loan. A gift received is income, one given is spending.';
+
+  @override
+  String get movingGiftsHelpClean =>
+      'What is ticked was a gift and no loan: it is not counted in what is owed.';
 
   @override
   String get movingEvents => 'Events';
@@ -8926,7 +8938,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movingCleanStays =>
-      'What you put here stays: nothing is taken out.';
+      'All your entries stay. An account whose sum changes is to be checked again.';
 
   @override
   String get movingStartsToday => 'Starts today with this sum';
@@ -9016,7 +9028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movingUndoCleanBody =>
-      'Each account takes back its former sum, and the loans that came from the file go. What you added since stays.';
+      'Each account takes back its former sum. The loans and the repeating entries that came from the file go. What you added since stays.';
 
   @override
   String movingKeptAccounts(String names) {

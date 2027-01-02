@@ -380,7 +380,11 @@ class _MovingScreenState extends ConsumerState<MovingScreen> {
           texts.movingLoans(draft.lent),
         if (open > 0) texts.movingLooks(open),
       ], const MovingPeoplePage()),
-      if (draft.isClean) _repeats(context, draft),
+      if (draft.isClean) ...[
+        // One that is ticked takes a loan away.
+        if (draft.gifts.isNotEmpty) _gifts(context, draft),
+        _repeats(context, draft),
+      ],
     ];
   }
 
@@ -393,6 +397,16 @@ class _MovingScreenState extends ConsumerState<MovingScreen> {
           draft.repeats.length,
         ),
       ], const MovingRepeatsPage());
+
+  static Widget _gifts(BuildContext context, MovingDraft draft) =>
+      _line(context, context.texts.movingGifts, [
+        context.texts.movingChosen(
+          draft.gifts
+              .where((one) => draft.choices.gifts.contains(one.payment.row.id))
+              .length,
+          draft.gifts.length,
+        ),
+      ], const MovingGiftsPage());
 
   List<Widget> _rest(BuildContext context, MovingDraft draft) {
     final texts = context.texts;
@@ -409,14 +423,7 @@ class _MovingScreenState extends ConsumerState<MovingScreen> {
             null => texts.movingHabitsAll,
           },
       ], const MovingHabitsPage()),
-      _line(context, texts.movingGifts, [
-        texts.movingChosen(
-          draft.gifts
-              .where((one) => choices.gifts.contains(one.payment.row.id))
-              .length,
-          draft.gifts.length,
-        ),
-      ], const MovingGiftsPage()),
+      _gifts(context, draft),
       _line(context, texts.movingEvents, [
         texts.movingChosen(
           draft.events.where((one) => one.isOn).length,

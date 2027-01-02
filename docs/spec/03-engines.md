@@ -2138,7 +2138,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   7. A category named after loans, and each one under it, is lent and borrowed money (`LED-020`), with the person that the category names. Rows that name nobody stay loans, with somebody to be named.
      Two names that are equal without case, accents and what stands in brackets are one person. Two of 6 letters or more that differ by one letter are proposed as one, never joined without a yes.
   8. A loan that says a birth, a wedding or a gift is proposed as a gift, ticked. One that says nothing is proposed without a tick, when 5 people or more gave within 60 days, and nothing had been
-     lent to that person in the year before. What was ticked stays listed, whatever is said afterwards, and counts in nobody's loans.
+     lent to that person in the year before. What was ticked stays listed, whatever is said afterwards, and counts in nobody's loans. Both ways in show this list: what is owed rests on it.
   9. Everybody starts settled at the last day of the file, except those the user marks as still owing or owed, in the currency that was lent. What was lent here since is not settled with it.
      What was written here as "owed before the app" up to that day goes: the history has it. The user sees each such sum before the yes. Two names are one person here when they are equal without case, accents
      and signs.
@@ -2156,10 +2156,12 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   15. Everything is written at once. An account that would not hold what the file says stops the import, and nothing is written. It is refused as well when the ledger changed since the
      user saw what would happen, and when such an import is there already.
   16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. It also takes back what was confirmed, counted, settled or said to be gone at
-     its last day since on what the import brought, and says so; an expense that a bank or the user wrote, and that was said to have taken off what was past, stays and says so no more. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
+     its last day since the import on what it brought, and says so, never what was said before it; an expense that a bank or the user wrote, and that was said to have taken off what was past, stays and says so no more. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
      that was there before it.
      An account that the import made and that was used since stays, with its sum; so does what somebody owed before, while a later loan or return rests on it. The app says what stays. A later import knows again the
-     accounts and the people of the one before, whatever their name is now, and with whomever a person was made one.
+     accounts and the people of the one before, whatever their name is now, and with whomever a person was made one. A person is known by what says in the file that it is them: a category of loans, a row, a category or a text that was for somebody; never by the name alone, for
+     two may have changed names. Who is here keeps the name that they have here, in the corrections too: another name is given in the app. Somebody new of the file can become one of them; two who are here are made one in the app. Where the user
+     now says that a row, a category or a text is of somebody else, it is.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
   18. There are two ways in. A clean start writes no row: each account begins with what it holds today, the balance of the file with the later entries that are here (rule 22), or the one the user typed. One that is made opens
      today. One that is here keeps its entries and its first day, and its opening balance moves by what is missing; when that was not known, its first day is the one of its earliest entry. An account whose
@@ -2172,7 +2174,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      the name the user gave. A name that the user gave is the name written. Two accounts that are each one of here already are not made one: the money of the second would stay beside the sum of both. An event of which every row is removed
      is none.
   22. The day of the import is the one on which the file was first read: what was still to come then is not written later, when the same file is picked again. An entry that is here, that is no row of the file, and that
-     is dated after its last day is later than the file; so is one of its last day that was written after the file was first read. Nothing of the other app says anything of it: it stays. Typed balances are asked again on another day.
+     is dated after its last day is later than the file; so is one of its last day that was written after the file was first read. Nothing of the other app says anything of it: it stays. Typed balances are asked again on another day, and, as what is owed in all, once an import was written: they were true before it.
 - **Test vectors:**
   1. 2 000,00 in, 45,20 out, 200,00 moved to another account, and a correction of 7,50 down → 1 747,30 on the first account, 200,00 on the other; spent 45,20; not explained −7,50.
   2. 100,00 leave and 98,50 arrive, both in euro → a transfer of 98,50 and a correction of −1,50 on the account that sent.
@@ -2200,6 +2202,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   22. Clean start on 31 December: Karim owes 40,00. He is given another name here, and 10,00 come back in January; undone; the history with the same file → 30,00, under the new name alone.
   23. Karim owes 40,00 in the file, which ends on 31 December. Here: 9,00 and, with Omar, 7,00 owed before the app; 10,00 that Karim gave back on 2 January; 6,00 lent to Sami on 3 January → shown before, and true after: Karim 30,00,
      Sami 6,00. Shown as going: 9,00 and 7,00.
+  24. Two who came in with the file, Karim and Sami: here Karim becomes `Karim Ali` and Sami becomes `Karim`; undone; the file again → what was with Karim is with `Karim Ali`, what was with Sami is with `Karim`.
+  25. A card whose 20,00 were said to be gone at their last day, before the import; an import brings a row on that card, and is undone → the 20,00 are still gone.
 - **Source:** DCN-043, DCN-045. The layout is that of a real backup of 31 December 2026, read on that day.
 
 ### ENG-044 — Which accounts are to be checked this month

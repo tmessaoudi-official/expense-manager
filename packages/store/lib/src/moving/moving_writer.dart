@@ -178,16 +178,13 @@ final class MovingWriter {
     return _names[formerKey(said)] ?? said;
   }
 
-  /// The identifier of each person that the file names, by [formerKey] of the
-  /// name they have in it.
+  /// The identifier of each person that the file names, by what in it says
+  /// that it is them.
   Future<Map<String, String>> people() async {
     final ids = {for (final row in await _living()) foldName(row.name): row.id};
     return {
-      for (final name in {
-        for (final one in _plan.payments) ?one.person,
-        ..._plan.owed.keys,
-      })
-        if (name.isNotEmpty) formerKey(name): ?ids[foldName(_personOf(name))],
+      for (final MapEntry(:key, :value) in _plan.people.entries)
+        key: ?ids[foldName(_personOf(value))],
     };
   }
 

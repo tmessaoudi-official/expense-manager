@@ -91,6 +91,7 @@ final class MovingPlan {
     required this.accounts,
     required this.held,
     required this.owed,
+    this.people = const {},
     this.typed = const {},
     this.removed = const {},
     this.later = const {},
@@ -122,6 +123,10 @@ final class MovingPlan {
   /// What is between the user and each person who is not settled, by name then
   /// currency: above zero, they owe the user. Nobody's is under an empty name.
   final Map<String, Map<String, Money>> owed;
+
+  /// The name of each person, by what in the file says that it is them: see
+  /// [Mover.whoOf].
+  final Map<String, String> people;
 
   /// The part of [owed] that no row that is written says.
   final Map<String, Map<String, Money>> owedBefore;
@@ -168,6 +173,7 @@ final class MovingPlan {
     accounts: accounts,
     held: held,
     owed: owed,
+    people: people,
     typed: typed,
     removed: removed,
     later: later,
@@ -298,6 +304,140 @@ final class Mover {
         null => false,
       };
 
+  /// Whom [one] was lent to or paid for, and what in the file says so: its
+  /// row, its old category, or its text. That stays when they are given
+  /// another name. Null when it is with nobody; the name is null for a loan
+  /// that names nobody.
+  ({String id, String? name})? whoOf(FormerPayment one, MovingChoices choices) {
+    final use = useOf(one);
+    switch (targetOf(one, choices)) {
+      case ToLoans():
+        final name = personOf(one, choices);
+        return name == null || choices.rowPeople.containsKey(one.row.id)
+            ? (id: whoOfRow(one.row.id), name: name)
+            : (id: 'loan:${one.row.categoryId}', name: name);
+      case ToCorrection() || ToStart():
+        return null;
+      // What was paid for somebody, whatever it bought.
+      case final target when one.amount.isNegative:
+        if (_base(use, choices) case ToSomeone(:final name)) {
+          return (id: whoOfUse(use), name: name);
+        }
+        return target is ToSomeone
+            ? (
+                id: whoOfText((use: use, text: formerKey(one.row.text))),
+                name: target.name,
+              )
+            : null;
+      case _:
+        return null;
+    }
+  }
+
+  static String whoOfRow(String rowId) => 'row:$rowId';
+
+  static String whoOfUse(FormerUse use) => 'for:${use.categoryId ?? ''}';
+
+  static String whoOfText(FormerTextKey key) =>
+      'text:${key.use.categoryId ?? ''}:${key.text}';
+
+  /// The [choices] with everybody called what they are [here], by [whoOf]:
+  /// an import before this one wrote them, and the user may have given them
+  /// another name since, or made one of two. All of them at once: one may have
+  /// the former name of another. Who is not there, and was called as one that
+  /// is, is that one still. Not those [except] of whom the user says since that
+  /// they are somebody else.
+  MovingChoices withPeopleHere(
+    Map<String, String> here,
+    MovingChoices choices, {
+    Set<String> except = const {},
+  }) {
+    if (here.isEmpty) return choices;
+    final said = <String, (FormerPayment, {String? name, bool isLoan})>{};
+    for (final one in _reading.payments) {
+      final who = whoOf(one, choices);
+      if (who == null || said.containsKey(who.id)) continue;
+      said[who.id] = (
+        one,
+        name: who.name,
+        isLoan: targetOf(one, choices) is ToLoans,
+      );
+    }
+    final names = <String, String>{};
+    final now = <String, Set<String>>{};
+    for (final MapEntry(key: id, value: (_, :name, isLoan: _))
+        in said.entries) {
+      if (except.contains(id)) continue;
+      if (here[id] case final own?) {
+        names[id] = own;
+        if (name != null) (now[formerKey(name)] ??= {}).add(own);
+      }
+    }
+    if (names.isEmpty) return choices;
+    for (final MapEntry(key: id, value: (_, :name, isLoan: _))
+        in said.entries) {
+      if (names.containsKey(id) || name == null) continue;
+      if (now[formerKey(name)] case final some? when some.length == 1) {
+        names[id] = some.single;
+      }
+    }
+
+    final people = {...choices.people};
+    final rowPeople = {...choices.rowPeople};
+    final targets = {...choices.targets};
+    final texts = {...choices.texts};
+    // What was said of them is said of the name that they have now.
+    final was = <String, Set<String>>{};
+    for (final MapEntry(key: id, value: (one, :name, :isLoan))
+        in said.entries) {
+      final own = names[id] ?? name;
+      if (own == null) continue;
+      if (isLoan && name != null) {
+        (was[formerKey(own)] ??= {}).add(formerKey(name));
+      }
+      if (own == name) continue;
+      final use = useOf(one);
+      if (id == whoOfRow(one.row.id)) {
+        rowPeople[one.row.id] = own;
+      } else if (isLoan) {
+        people[one.row.categoryId!] = own;
+      } else if (id == whoOfUse(use)) {
+        targets[use] = ToSomeone(own);
+      } else {
+        texts[(use: use, text: formerKey(one.row.text))] = ToSomeone(own);
+      }
+    }
+    final old = {for (final some in was.values) ...some};
+    Set<String> keys(Set<String> said, bool Function(Set<String> of) isSaid) =>
+        {
+          for (final one in said)
+            if (!old.contains(one)) one,
+          for (final MapEntry(:key, :value) in was.entries)
+            if (isSaid(value)) key,
+        };
+    return choices.copyWith(
+      people: people,
+      rowPeople: rowPeople,
+      targets: targets,
+      texts: texts,
+      stillOwed: keys(
+        choices.stillOwed,
+        (of) => of.any(choices.stillOwed.contains),
+      ),
+      leftPeople: keys(
+        choices.leftPeople,
+        (of) => of.every(choices.leftPeople.contains),
+      ),
+      owedInAll: {
+        for (final MapEntry(:key, :value) in choices.owedInAll.entries)
+          if (!old.contains(key)) key: value,
+        // What was said of one of two is not said of both.
+        for (final MapEntry(:key, :value) in was.entries)
+          if (value.length == 1) key: ?choices.owedInAll[value.first],
+      },
+    );
+  }
+
   /// The texts of the old category [use], those that come to most first.
   List<FormerText> textsOf(FormerUse use, MovingChoices choices) {
     final held = <String, List<FormerPayment>>{};
@@ -387,6 +527,7 @@ final class Mover {
     final removed = <String, Money>{};
     final owed = <String, Map<String, Money>>{};
     final owedBefore = <String, Map<String, Money>>{};
+    final people = <String, String>{};
     final (made, left) = (<MovingPayment>[], <MovingPayment>[]);
     for (final one in _reading.payments) {
       final payment = _made(one, choices, eventOf[one.row.id], names);
@@ -401,6 +542,9 @@ final class Mover {
       final isWritten = account != null && !isGone && !isClean;
       (isWritten ? made : left).add(payment);
       if (isGone && account != null) add(removed, account, one.amount);
+      if (whoOf(one, choices) case (:final id, :final name?) when !isGone) {
+        people[id] = names[formerKey(name)]!;
+      }
       if (isGone || payment.target is! ToLoans) continue;
       final person = payment.person ?? '';
       if (!choices.stillOwed.contains(formerKey(person))) continue;
@@ -439,6 +583,7 @@ final class Mover {
       accounts: accounts,
       held: held,
       owed: owed,
+      people: people,
       typed: {
         for (final MapEntry(:key, :value) in choices.realBalances.entries)
           if (held[key] case final sum?) key: Money(value, sum.currency),
@@ -460,19 +605,7 @@ final class Mover {
   ) {
     final isOut = one.amount.isNegative;
     var target = targetOf(one, choices);
-    final said = switch (target) {
-      ToLoans() => personOf(one, choices),
-      ToCorrection() || ToStart() => null,
-      // What was paid for somebody, whatever it bought.
-      _ when isOut => switch (_base(useOf(one), choices)) {
-        ToSomeone(:final name) => name,
-        _ => switch (target) {
-          ToSomeone(:final name) => name,
-          _ => null,
-        },
-      },
-      _ => null,
-    };
+    final said = whoOf(one, choices)?.name;
     final person = said == null ? null : names[formerKey(said)] ??= said;
     final isGift = target is ToLoans && choices.gifts.contains(one.row.id);
     if (isGift) {

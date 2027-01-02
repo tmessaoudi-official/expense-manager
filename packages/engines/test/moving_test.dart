@@ -999,6 +999,136 @@ void main() {
       expect(made(4, choices).person, 'Karim');
     });
 
+    group('who is here since an import before', () {
+      final said = MovingChoices(
+        stillOwed: {formerKey('Karim')},
+        owedInAll: {
+          formerKey('Karim bis'): const {'EUR': 100},
+        },
+      );
+
+      MovingChoices here(
+        Map<String, String> names, [
+        MovingChoices choices = const .new(),
+        Set<String> except = const {},
+      ]) {
+        final once = mover.withPeopleHere(names, choices, except: except);
+        // Read again, nothing moves.
+        expect(
+          mover.withPeopleHere(names, once, except: except).toJson(),
+          once.toJson(),
+        );
+        return once;
+      }
+
+      test('each is told by what is theirs in the file', () {
+        expect(
+          [for (final row in _read(ledger).payments) mover.whoOf(row, said)],
+          [
+            null,
+            (id: 'for:nora', name: 'Nora'),
+            (id: 'for:nora', name: 'Nora'),
+            null,
+            (id: 'loan:k1', name: 'Karim'),
+            (id: 'loan:k2', name: 'Karim bis'),
+            (id: 'loan:k1', name: 'Karim'),
+            (id: 'row:${rows[7].id}', name: null),
+            null,
+          ],
+        );
+        expect(mover.plan(said, today: _planned).people, {
+          'for:nora': 'Nora',
+          'loan:k1': 'Karim',
+          'loan:k2': 'Karim bis',
+        });
+      });
+
+      test('eng_043_v_24', () {
+        final now = here({'loan:k1': 'Karim Ali', 'loan:k2': 'Karim'}, said);
+        expect(made(4, now).person, 'Karim Ali');
+        expect(made(5, now).person, 'Karim');
+        expect(now.stillOwed, {formerKey('Karim Ali')});
+        expect(now.owedInAll, {
+          formerKey('Karim'): {'EUR': 100},
+        });
+      });
+
+      test('is one with whom they were made one', () {
+        final now = here({'loan:k1': 'Ali', 'loan:k2': 'Ali'}, said);
+        expect(made(4, now).person, 'Ali');
+        expect(made(5, now).person, 'Ali');
+        expect(now.stillOwed, {formerKey('Ali')});
+        // What is owed in all was said of one of the two.
+        expect(now.owedInAll, isEmpty);
+        // Nor when it was said of the first of them.
+        expect(
+          here(
+            {'loan:k1': 'Karim Ali', 'loan:k2': 'Karim Ali'},
+            MovingChoices(
+              owedInAll: {
+                formerKey('Karim'): const {'EUR': 100},
+              },
+            ),
+          ).owedInAll,
+          isEmpty,
+        );
+      });
+
+      test('stays away when all that are one stay away', () {
+        final one = MovingChoices(leftPeople: {formerKey('Karim')});
+        expect(
+          here({'loan:k1': 'Ali', 'loan:k2': 'Ali'}, one).leftPeople,
+          isEmpty,
+        );
+        expect(here({'loan:k1': 'Ali'}, one).leftPeople, {formerKey('Ali')});
+      });
+
+      test('is the one for whom something was paid, in a text too', () {
+        final now = here(
+          {'for:nora': 'Nora B', 'text:food:PAIN': 'Lina B'},
+          const MovingChoices(
+            texts: {
+              (use: (categoryId: 'food', isIncome: false), text: 'PAIN'):
+                  ToSomeone('Lina'),
+            },
+          ),
+        );
+        expect(made(0, now).person, 'Lina B');
+        expect(made(1, now).person, 'Nora B');
+        expect(made(2, now).person, 'Nora B');
+      });
+
+      test('is with the loan that named nobody', () {
+        final id = 'row:${rows[7].id}';
+        expect(made(7, here({id: 'Omar'})).person, 'Omar');
+      });
+
+      test('takes along who had the same name', () {
+        final now = here(
+          {'loan:k1': 'Karim Ali'},
+          const MovingChoices(
+            targets: {
+              (categoryId: 'food', isIncome: false): ToSomeone('karim'),
+            },
+          ),
+        );
+        expect(made(0, now).person, 'Karim Ali');
+        expect(made(5, now).person, 'Karim bis');
+      });
+
+      test('is somebody else when the user says so', () {
+        final now = here(
+          {'loan:k1': 'Karim Ali', 'for:nora': 'Nora B'},
+          const MovingChoices(
+            targets: {(categoryId: 'nora', isIncome: false): ToSomeone('Lina')},
+          ),
+          {'for:nora'},
+        );
+        expect(made(1, now).person, 'Lina');
+        expect(made(4, now).person, 'Karim Ali');
+      });
+    });
+
     test('a loan is with a person, and is to check where it says so', () {
       expect(made(4).target, isA<ToLoans>());
       expect(made(4).person, 'Karim');

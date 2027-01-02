@@ -80,7 +80,9 @@ class MovingGiftsPage extends StatelessWidget {
       final texts = context.texts;
       if (draft.gifts.isEmpty) return [Message(sentence: texts.movingNoGifts)];
       return [
-        MovingNote(texts.movingGiftsHelp),
+        MovingNote(
+          draft.isClean ? texts.movingGiftsHelpClean : texts.movingGiftsHelp,
+        ),
         for (final GiftProposal(payment: one) in draft.gifts)
           _Tick(
             title: draft.personOf(one) ?? context.formerTitle(draft, one.row),

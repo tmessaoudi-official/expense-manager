@@ -171,9 +171,9 @@ final class MovingRepository {
       row.read<String>('ref'): row.read<String>('id'),
   };
 
-  /// The name here of each person that an import before this one wrote, by the
-  /// one they had in it, as [formerKey] writes that: the user may have given
-  /// them another since, or made two of them one.
+  /// The name here of each person that an import before this one wrote, by
+  /// what in the file says that it is them (see [Mover.whoOf]): the user may
+  /// have given them another since, or made two of them one.
   Future<Map<String, String>> knownPeople() async => {
     for (final row
         in await _db
@@ -478,17 +478,16 @@ final class MovingRepository {
         {...found.of, ...found.removed},
         change,
       );
-      // Nothing of them changed: only who they are in the file is kept.
-      for (final MapEntry(:key, :value) in (await writer.people()).entries) {
-        await _insertTouched(
-          [(table: 'person', id: value, former: const {})],
-          batch,
-          change,
-          refs: {
-            'person': {value: key},
-          },
-        );
-      }
+      // Nothing of them changed: only who they are in the file is kept. One may
+      // be several there.
+      await _insertTouched(
+        [
+          for (final MapEntry(:key, :value) in (await writer.people()).entries)
+            (table: 'person', id: value, former: const {}, ref: key),
+        ],
+        batch,
+        change,
+      );
       if (!plan.isClean) {
         await _startHabits(
           batch,
@@ -749,6 +748,7 @@ final class MovingRepository {
           former: {
             'value': [was, '$since'],
           },
+          ref: null,
         ),
       ],
       batch,
@@ -794,6 +794,10 @@ final class MovingRepository {
   ) async {
     final after = await _rowsNow(batch);
     final there = accounts.values.toSet();
+    final refs = {
+      'account': accounts.map((ref, id) => MapEntry(id, ref)),
+      'transaction': matched,
+    };
     await _insertTouched(
       [
         for (final MapEntry(key: table, value: rows) in after.entries)
@@ -802,16 +806,12 @@ final class MovingRepository {
               for (final former in [_changed(was, row)])
                 if (former.isNotEmpty ||
                     table == 'account' && there.contains(id))
-                  (table: table, id: id, former: former),
+                  (table: table, id: id, former: former, ref: refs[table]?[id]),
             ] else
-              (table: table, id: id, former: null),
+              (table: table, id: id, former: null, ref: refs[table]?[id]),
       ],
       batch,
       change,
-      refs: {
-        'account': accounts.map((ref, id) => MapEntry(id, ref)),
-        'transaction': matched,
-      },
     );
   }
 
@@ -825,15 +825,22 @@ final class MovingRepository {
   };
 
   Future<void> _insertTouched(
-    List<({String table, String id, Map<String, List<Object?>>? former})> rows,
+    List<
+      ({
+        String table,
+        String id,
+        Map<String, List<Object?>>? former,
+        String? ref,
+      })
+    >
+    rows,
     String batch,
-    Change change, {
-    Map<String, Map<String, String>> refs = const {},
-  }) async {
+    Change change,
+  ) async {
     final household = await _db.household();
     await _db.batch((all) {
       all.insertAll(_touched, [
-        for (final (:table, :id, :former) in rows)
+        for (final (:table, :id, :former, :ref) in rows)
           ImportTouchedRow(
             id: change.newId(),
             householdId: household,
@@ -842,7 +849,7 @@ final class MovingRepository {
             batchId: batch,
             touchedTable: table,
             rowId: id,
-            formerRef: refs[table]?[id],
+            formerRef: ref,
             former: former == null ? null : jsonEncode(former),
           ),
       ]);
@@ -1367,11 +1374,10 @@ final class MovingRepository {
       change,
       without: _idsOf(touched, 'cash_count'),
     );
-    final gaps = await StatementGaps(_db).forget(
-      {...had.keys, ...moved},
-      change,
-      since: (await _live())!.createdAt,
-    );
+    // What was said before the import was of what comes back.
+    final since = (await _live())!.createdAt;
+    final gaps = await StatementGaps(_db)
+        .forget({...had.keys, ...moved}, change, since: since);
     // Where the import wrote nothing, what was said of a last day since was
     // said of what the user typed.
     final written = {
@@ -1388,29 +1394,30 @@ final class MovingRepository {
     // What was kept past its last day was of those amounts.
     final kept = await _db.customUpdate(
       'UPDATE kept_amount SET deleted_at = ?1, updated_at = ?1 '
-      'WHERE deleted_at IS NULL '
-      'AND account_id IN (SELECT value FROM json_each(?2)) '
-      'AND id NOT IN (SELECT value FROM json_each(?3))',
+      'WHERE deleted_at IS NULL AND created_at >= ?3 '
+      'AND account_id IN (SELECT value FROM json_each(?2))',
       variables: [
         Variable(change.at.millisecondsSinceEpoch),
         Variable(jsonEncode([...written])),
-        Variable(jsonEncode([..._idsOf(touched, 'kept_amount')])),
+        Variable(since.millisecondsSinceEpoch),
       ],
       updates: {_db.keptAmountTable},
     );
-    final gone = await _forgetGone(written, touched, change);
-    final settled = await _forgetSettled(batch, touched, rests, change);
+    final gone = await _forgetGone(written, touched, since, change);
+    final settled = await _forgetSettled(batch, touched, rests, since, change);
     return isAny || counts || gaps || kept > 0 || gone || settled;
   }
 
-  /// What the user said was gone at its last day, on the accounts [of], was of
-  /// those amounts too: they are asked about again where some is left. The
-  /// expense that this wrote goes, if nobody touched it since. What a bank or
-  /// the user wrote, and was said to have taken it off, happened: it only says
-  /// so no more.
+  /// What the user said [since] was gone at its last day, on the accounts
+  /// [of], was of those amounts too: they are asked about again where some is
+  /// left.
+  /// The expense that this wrote goes, if nobody touched it since. What a bank
+  /// or the user wrote, and was said to have taken it off, happened: it only
+  /// says so no more.
   Future<bool> _forgetGone(
     Set<String> of,
     List<ImportTouchedRow> touched,
+    DateTime since,
     Change change,
   ) async {
     final rows = await _db
@@ -1419,13 +1426,14 @@ final class MovingRepository {
           'AND created_at = updated_at AS is_ours '
           'FROM "transaction" WHERE deleted_at IS NULL '
           'AND expires_on IS NOT NULL AND amount_minor < 0 '
-          'AND transfer_peer_id IS NULL '
+          'AND transfer_peer_id IS NULL AND updated_at >= ?4 '
           'AND account_id IN (SELECT value FROM json_each(?1)) '
           'AND id NOT IN (SELECT value FROM json_each(?2))',
           variables: [
             Variable(jsonEncode([...of])),
             Variable(jsonEncode([..._idsOf(touched, 'transaction')])),
             Variable(EntrySource.manual.name),
+            Variable(since.millisecondsSinceEpoch),
           ],
         )
         .get();
@@ -1458,6 +1466,7 @@ final class MovingRepository {
     String batch,
     List<ImportTouchedRow> touched,
     Map<String, String> rests,
+    DateTime since,
     Change change,
   ) async {
     final count = await _db.customUpdate(
@@ -1478,7 +1487,7 @@ final class MovingRepository {
         Variable(change.at.millisecondsSinceEpoch),
         Variable(jsonEncode([..._idsOf(touched, 'loan_change')])),
         Variable(jsonEncode([...rests.keys])),
-        Variable((await _live())!.createdAt.millisecondsSinceEpoch),
+        Variable(since.millisecondsSinceEpoch),
       ],
       updates: {_db.loanChangeTable},
     );

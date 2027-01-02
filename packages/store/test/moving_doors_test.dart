@@ -837,8 +837,8 @@ void main() {
           former(),
           _said(
             accounts: await _store.moving.knownAccounts(),
-            people: {'karim': known[formerKey('Karim')]!},
-            stillOwed: {formerKey(known[formerKey('Karim')]!)},
+            people: {'karim': known['loan:karim']!},
+            stillOwed: {formerKey(known['loan:karim']!)},
           ),
           readOn: changeAt(1, on: Day(2026, 12, 31)),
         ),
@@ -847,11 +847,44 @@ void main() {
 
     test('eng_043_v_22', () async {
       await started((id) => _store.people.rename(id, 'Karim Ali', _change()));
-      expect(await _store.moving.knownPeople(), {
-        formerKey('Karim'): 'Karim Ali',
-      });
+      expect(await _store.moving.knownPeople(), {'loan:karim': 'Karim Ali'});
       await history();
       expect(await _owed(), {'Karim Ali': 3000});
+    });
+
+    test('they are known by each place that the file has them in', () async {
+      _day = Day(2026, 12, 31);
+      const use = (categoryId: 'food', isIncome: false);
+      await _save(
+        _file(
+          _former([
+            _row(.income, '2024-01-05', '140', category: 'pay'),
+            _row(.expense, '2024-03-01', '40', category: 'karim'),
+            _row(.expense, '2024-03-02', '5', category: 'food'),
+            _row(
+              .expense,
+              '2024-03-03',
+              '6',
+              category: 'food',
+              text: 'Cantine',
+            ),
+          ]),
+          _said().copyWith(
+            texts: const {(use: use, text: 'CANTINE'): ToSomeone('Sami')},
+          ),
+        ),
+      );
+      expect(await _store.moving.knownPeople(), {
+        'loan:karim': 'Karim',
+        'text:food:CANTINE': 'Sami',
+      });
+      final people = await _store.people.watch().first;
+      final sami = people.singleWhere((one) => one.name == 'Sami');
+      await _store.people.rename(sami.id, 'Sami B.', _change());
+      expect(
+        await _store.moving.knownPeople(),
+        containsPair('text:food:CANTINE', 'Sami B.'),
+      );
     });
 
     test('and with somebody they were made one with', () async {

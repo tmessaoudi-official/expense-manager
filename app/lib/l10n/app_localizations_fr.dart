@@ -7918,6 +7918,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get movingRename => 'Changer le nom';
 
   @override
+  String get movingPersonHere =>
+      'Cette personne existe déjà ici. Changez son nom dans « Pour qui », et il changera ici aussi.';
+
+  @override
+  String get movingPeopleHere =>
+      'Plusieurs de ces personnes existent déjà ici. Réunissez-les d’abord dans « Pour qui ».';
+
+  @override
   String get movingSomebody => 'Quelqu’un';
 
   @override
@@ -7929,6 +7937,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get movingGiftsHelp =>
       'Cochez ce qui était un cadeau, et non un prêt. Un cadeau reçu est un revenu, un cadeau fait est une dépense.';
+
+  @override
+  String get movingGiftsHelpClean =>
+      'Ce qui est coché était un cadeau, et non un prêt : il ne compte pas dans ce qui est dû.';
 
   @override
   String get movingEvents => 'Événements';
@@ -9015,7 +9027,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get movingCleanStays =>
-      'Ce que vous avez mis ici reste : rien n’est enlevé.';
+      'Toutes vos opérations restent. Un compte dont la somme change sera à vérifier de nouveau.';
 
   @override
   String get movingStartsToday => 'Commence aujourd’hui avec cette somme';
@@ -9106,7 +9118,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get movingUndoCleanBody =>
-      'Chaque compte reprend la somme d’avant, et les prêts venus du fichier partent. Ce que vous avez ajouté depuis reste.';
+      'Chaque compte reprend la somme d’avant. Les prêts et les opérations qui reviennent, s’ils viennent du fichier, partent. Ce que vous avez ajouté depuis reste.';
 
   @override
   String movingKeptAccounts(String names) {

@@ -104,17 +104,23 @@ class MovingDesk extends Notifier<MovingDraft?> {
   /// Shows what the user says at once, then keeps it.
   Future<void> change(MovingDraft draft) async {
     state = draft;
-    await ref
-        .read(storeProvider)
-        .settings
-        .write(
-          .movingAnswers,
-          draft.toAnswers(),
-          now: ref.read(changeProvider)().at,
-        );
+    await _keep(draft);
   }
+
+  Future<void> _keep(MovingDraft draft) => ref
+      .read(storeProvider)
+      .settings
+      .write(
+        .movingAnswers,
+        draft.toAnswers(),
+        now: ref.read(changeProvider)().at,
+      );
 
   /// The file was brought in. The answers stay: whoever undoes the import to
   /// change one of them would have to give all of them again.
-  void finish() => state = null;
+  Future<void> finish() async {
+    final draft = state;
+    state = null;
+    if (draft != null) await _keep(draft.written);
+  }
 }

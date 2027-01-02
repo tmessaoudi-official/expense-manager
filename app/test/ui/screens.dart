@@ -1741,6 +1741,7 @@ final List<ScreenUnderTest> _movingScreens = [
       [..._movingClean, _part('Comptes', 'Accounts')],
     ),
     ('a clean start, people', [..._movingClean, _part('Personnes', 'People')]),
+    ('a clean start, gifts', [..._movingClean, _part('Cadeaux', 'Gifts')]),
     (
       'a clean start, what comes back',
       [..._movingClean, _part('Ce qui revient', 'What comes back')],

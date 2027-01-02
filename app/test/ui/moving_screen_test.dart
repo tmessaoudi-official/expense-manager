@@ -693,7 +693,7 @@ void main() {
       expect(line('Compte courant', 'Ici maintenant : '), findsOneWidget);
       expect(line('Poche', 'Commence aujourd’hui'), findsOneWidget);
       expect(line('Mariane', 'vous doit 80,00 €'), findsOneWidget);
-      expect(says('rien n’est enlevé'), findsOneWidget);
+      expect(says('Toutes vos opérations restent'), findsOneWidget);
       expect(find.byType(EntryTile), findsNothing);
       await doImport(tester, 'Commencer ici');
       expect(find.text('Nouveau départ fait'), findsOneWidget);
@@ -711,6 +711,75 @@ void main() {
         [for (final one in await accounts(tester, store)) one.opening],
         [for (final one in before) one.opening],
       );
+    });
+
+    testWidgets('a gift that was a loan is said to be one', (tester) async {
+      await readClean(tester);
+      expect(line('Cadeaux', '1 sur 1'), findsOneWidget);
+      await tap(tester, 'Personnes');
+      await say(tester, 'Omar', 'Encore dû');
+      expect(line('Omar', 'vous doit 25,00 €'), findsOneWidget);
+      await back(tester);
+      await tap(tester, 'Cadeaux');
+      expect(says('il ne compte pas dans ce qui est dû'), findsOneWidget);
+      await tapAndSettle(tester, tick('Omar'));
+      await back(tester);
+      await tap(tester, 'Personnes');
+      // 25,00 were lent, 100,00 came back.
+      expect(line('Omar', 'vous devez 75,00 €'), findsOneWidget);
+    });
+
+    testWidgets('who is here keeps their name, and takes in the others', (
+      tester,
+    ) async {
+      final store = await readClean(tester);
+      await tap(tester, 'Personnes');
+      await say(tester, 'Omar', 'Encore dû');
+      await say(tester, 'Mariane', 'Encore dû');
+      await back(tester);
+      await lastLook(tester);
+      await doImport(tester, 'Commencer ici');
+      await tester.runAsync(() async {
+        for (final name in ['Omar', 'Mariane']) {
+          final one = (await store.people.watch().first).singleWhere(
+            (one) => one.name == name,
+          );
+          // What rests on them keeps them here.
+          await store.loans.start(
+            name,
+            Money(100, Currency.of('EUR')),
+            testDay,
+            testChange(),
+          );
+          await store.people.rename(one.id, '$name Ali', testChange());
+        }
+        await store.moving.undo(
+          (await store.moving.watch().first)!.id,
+          testChange(),
+        );
+      });
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Choisir le fichier');
+      await tap(tester, 'Personnes');
+      await say(tester, 'Omar Ali', 'Changer le nom');
+      expect(says('Cette personne existe déjà ici'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      // What was said at the bottom goes away.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      await choose(tester, ['Omar Ali', 'Mariane Ali']);
+      expect(button(tester, 'Réunir').onPressed, isNull);
+      expect(says('Plusieurs de ces personnes'), findsOneWidget);
+      await tap(tester, 'Mariane Ali');
+      await tap(tester, 'Marianne');
+      await tap(tester, 'Réunir');
+      // No name is asked.
+      expect(find.byType(ActionChip), findsNothing);
+      expect(find.text('Marianne'), findsNothing);
+      await tap(tester, 'Omar Ali');
+      await tapAndSettle(tester, says('Ce sont plusieurs personnes'));
+      expect(find.text('Marianne'), findsOneWidget);
     });
 
     testWidgets('asks what is owed in all with somebody of both', (
@@ -1027,6 +1096,11 @@ void main() {
       await tap(tester, 'Continuer');
       await lastLook(tester);
       await keepBackup(tester, store);
+      await tap(tester, 'Caisse de Tunis');
+      await tap(tester, 'Le vrai solde de ce compte');
+      await answer(tester, '40');
+      await save(tester);
+      expect(says('Corrigé de'), findsOneWidget);
       await doImport(tester);
       await tap(tester, 'Annuler l’import');
       await tapAndSettle(tester, find.text('Annuler l’import').last);
@@ -1039,6 +1113,11 @@ void main() {
       await tap(tester, 'Choisir le fichier');
       await tap(tester, 'Comptes');
       expect(line('Poche', 'Votre compte « Espèces »'), findsOneWidget);
+      // That balance was the one of before it.
+      await back(tester);
+      await tap(tester, 'Continuer');
+      await lastLook(tester);
+      expect(says('Corrigé de'), findsNothing);
     });
   });
 }

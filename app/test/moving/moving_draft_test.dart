@@ -903,35 +903,182 @@ void main() {
     );
   });
 
-  test('somebody who has another name here since is that one', () async {
-    final first = (await draftOf(store))
-        .withDoor(.clean)
-        .withOwed('Omar', isOwed: true);
-    await store.moving.save(
-      first.toWrite(),
-      testChange(),
-      stamp: (await store.moving.preview(
-        first.toWrite(),
-        today: testDay,
-        somebody: 'Quelqu’un',
-      )).stamp,
-      words: MovingWords(
-        language: 'fr',
-        somebody: 'Quelqu’un',
-        countryOf: (currency) => Place.ofCurrency(currency).code,
+  group('who was brought in before', () {
+    /// Writes [draft], and keeps its answers as the page does.
+    Future<String> write(MovingDraft draft) async {
+      final batch = await store.moving.save(
+        draft.toWrite(),
+        testChange(),
+        stamp: (await store.moving.preview(
+          draft.toWrite(),
+          today: testDay,
+          somebody: 'Quelqu’un',
+        )).stamp,
+        words: MovingWords(
+          language: 'fr',
+          somebody: 'Quelqu’un',
+          countryOf: (currency) => Place.ofCurrency(currency).code,
+        ),
+      );
+      await store.settings.write(
+        .movingAnswers,
+        draft.written.toAnswers(),
+        now: testNow.toUtc(),
+      );
+      return batch;
+    }
+
+    Future<String> idOf(String name) async => (await store.people.watch().first)
+        .singleWhere((one) => one.name == name)
+        .id;
+
+    Future<void> rename(String from, String to) async =>
+        await store.people.rename(await idOf(from), to, testChange());
+
+    MovedPerson of(MovingDraft draft, String name) =>
+        draft.people.singleWhere((one) => one.name == name);
+
+    Set<String> names(MovingDraft draft) => {
+      for (final one in draft.people) one.name,
+    };
+
+    setUp(
+      () async => await write(
+        (await draftOf(store))
+            .withDoor(.clean)
+            .withOwed('Omar', isOwed: true)
+            .withOwed('Mariane', isOwed: true),
       ),
     );
-    final omar = (await store.people.watch().first).singleWhere(
-      (one) => one.name == 'Omar',
-    );
-    await store.people.rename(omar.id, 'Omar B.', testChange());
-    final next = (await draftOf(store)).withDoor(.history);
-    final names = next.people.map((one) => one.name);
-    expect(names, contains('Omar B.'));
-    expect(names, isNot(contains('Omar')));
-    // What is in the file is theirs.
-    final owed = next.withOwed('Omar B.', isOwed: true);
-    expect(owed.owedInFile('Omar B.'), isNotEmpty);
+
+    test('and has another name here since is that one', () async {
+      await rename('Omar', 'Omar B.');
+      final next = (await draftOf(store)).withDoor(.history);
+      expect(names(next), {'Omar B.', 'Mariane', 'Marianne'});
+      // What is in the file is theirs.
+      expect(next.owedInFile('Omar B.'), isNotEmpty);
+      // The one of after, too.
+      final later = await again(next);
+      await rename('Omar B.', 'Omar C.');
+      expect(names(await again(later)), {'Omar C.', 'Mariane', 'Marianne'});
+    });
+
+    test('is each that one, though they changed names', () async {
+      await rename('Omar', 'Omar B.');
+      await rename('Mariane', 'Omar');
+      final first = await draftOf(store);
+      final next = await again(await again(first));
+      expect(names(next), {'Omar B.', 'Omar', 'Marianne'});
+      expect(of(next, 'Omar B.').categoryIds, {'omar'});
+      expect(of(next, 'Omar').categoryIds, {'mariane'});
+    });
+
+    test('keeps that name, whatever the page says', () async {
+      final next = await draftOf(store);
+      final omar = of(next, 'Omar');
+      expect(next.isHere(omar), isTrue);
+      expect(names(next.withName(omar, 'Omar B.')), names(next));
+      // Somebody new becomes that one, never the other way round.
+      final fresh = of(next, 'Marianne');
+      expect(next.isHere(fresh), isFalse);
+      expect(next.canJoin(['Omar', 'Marianne']), isTrue);
+      expect(next.canJoin(['Omar', 'Mariane']), isFalse);
+      expect(next.nameOfHere(['Marianne', 'Omar']), 'Omar');
+      final one = next.withName(fresh, 'Omar');
+      expect(names(one), {'Omar', 'Mariane'});
+      expect(one.canSeparate(of(one, 'Omar')), isTrue);
+      expect(names(one.withSeparated(of(one, 'Omar'))), {
+        'Omar',
+        'Mariane',
+        'Marianne',
+      });
+      expect(next.alike, [('Mariane', 'Marianne')]);
+      final same = next.withAlike('Marianne', 'Mariane', isOne: true);
+      expect(names(same), {'Omar', 'Mariane'});
+      // And follows them from then on.
+      await rename('Mariane', 'Maria');
+      expect(names(await again(same)), {'Omar', 'Maria'});
+    });
+
+    test('are not two when they are one here', () async {
+      await store.people.merge(
+        from: await idOf('Omar'),
+        into: await idOf('Mariane'),
+        change: testChange(),
+      );
+      final next = await draftOf(store);
+      final one = of(next, 'Mariane');
+      expect(one.categoryIds, {'omar', 'mariane'});
+      expect(next.namesOf(one), isNotEmpty);
+      expect(next.canSeparate(one), isFalse);
+      expect(names(next.withSeparated(one)), names(next));
+    });
+
+    test('is the one for whom something was bought', () async {
+      await store.moving.undo(
+        (await store.moving.watch().first)!.id,
+        testChange(),
+      );
+      const use = (categoryId: 'food', isIncome: false);
+      final said = (await draftOf(store))
+          .withDoor(.history)
+          .withTarget(use, const ToSomeone('Lina'));
+      await write(said);
+      await rename('Lina', 'Lina B.');
+      final next = await draftOf(store);
+      expect(next.choices.targets[use], const ToSomeone('Lina B.'));
+      // It was for somebody else: that is said of the file, not of Lina.
+      final other = next.withTarget(use, const ToSomeone('Sara'));
+      expect(
+        (await again(other)).choices.targets[use],
+        const ToSomeone('Sara'),
+      );
+      expect(
+        other
+            .withTarget(use, const ToNothing())
+            .withTarget(use, const ToSomeone('Lina'))
+            .choices
+            .targets[use],
+        const ToSomeone('Lina'),
+      );
+      // Once it is written, Sara is the one.
+      await store.moving.undo(
+        (await store.moving.watch().first)!.id,
+        testChange(),
+      );
+      await write(await again(other));
+      await rename('Sara', 'Sara B.');
+      expect(
+        (await draftOf(store)).choices.targets[use],
+        const ToSomeone('Sara B.'),
+      );
+    });
+
+    test('is not the one of a loan that the user says is not theirs', () async {
+      await store.moving.undo(
+        (await store.moving.watch().first)!.id,
+        testChange(),
+      );
+      final first = (await draftOf(store)).withDoor(.history);
+      final row = first.unnamed.single.row.id;
+      await write(first.withRowPerson(row, 'Lina'));
+      await rename('Lina', 'Lina B.');
+      final next = await draftOf(store);
+      expect(next.choices.rowPeople, {row: 'Lina B.'});
+      final other = next.withRowPerson(row, 'Omar');
+      expect((await again(other)).choices.rowPeople, {row: 'Omar'});
+    });
+
+    test('a balance that was typed is asked again', () async {
+      final said = (await draftOf(store))
+          .withRealBalance('bank', Money(10000, Currency.of('EUR')))
+          .withOwedInAll('Omar', 'EUR', Money(500, Currency.of('EUR')));
+      expect((await again(said)).choices.realBalances, {'bank': 10000});
+      final next = await again(said.written);
+      expect(next.choices.realBalances, isEmpty);
+      expect(next.choices.owedInAll, isEmpty);
+      expect(next.choices.stillOwed, said.choices.stillOwed);
+    });
   });
 
   test('answers that cannot be read are asked again', () async {

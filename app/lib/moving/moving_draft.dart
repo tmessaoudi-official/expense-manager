@@ -17,7 +17,8 @@ typedef MovingGround = ({
   /// they are in the file: the user may have given them other names since.
   Map<String, String> known,
 
-  /// The names here of those that it wrote, by the key of what they were then.
+  /// The names here of those that it wrote, by what in the file says that it
+  /// is them (see [Mover.whoOf]).
   Map<String, String> people,
   String language,
 });
@@ -198,7 +199,13 @@ final class MovingDraft {
     proposals: proposals,
     mover: _mover,
     proposedTexts: _proposedTexts,
-    choices: choices,
+    // Who is here already is called what they are called here, whatever the
+    // page says: a debt would be there twice.
+    choices: _mover.withPeopleHere(
+      ground.people,
+      choices,
+      except: _others(refused ?? _refused),
+    ),
     refused: refused ?? _refused,
     texts: texts ?? _texts,
     joined: joined ?? _joined,
@@ -250,24 +257,7 @@ final class MovingDraft {
       refused: no,
       texts: texts,
       joined: saved?.joined,
-    )._renamed()._ticking();
-  }
-
-  /// Who was given another name here since an import, or was made one with
-  /// somebody else, is that one: a debt would be there twice.
-  MovingDraft _renamed() {
-    var next = this;
-    for (final MapEntry(:key, :value) in ground.people.entries) {
-      if (formerKey(value) == key) continue;
-      final person = next._everybody
-          .where((one) => formerKey(one.name) == key)
-          .firstOrNull;
-      if (person == null) continue;
-      final isLeft = next._isLeft(person.name);
-      next = next.withName(person, value);
-      if (isLeft) next = next.withPeopleLeft([value], isLeft: true);
-    }
-    return next;
+    )._ticking();
   }
 
   /// The events that were [said], with the rows that they have now, and those
@@ -731,6 +721,7 @@ final class MovingDraft {
       if (!_refused.contains(_alike(one, other)) &&
           !_isLeft(_nameNow(one)) &&
           !_isLeft(_nameNow(other)) &&
+          canJoin([_nameNow(one), _nameNow(other)]) &&
           formerKey(_nameNow(one)) != formerKey(_nameNow(other)))
         (one, other),
   ];
@@ -988,6 +979,9 @@ final class MovingDraft {
         targets: targets,
         texts: _textsWith(targets, _texts, _refused),
       ),
+      refused: _refusing({
+        for (final use in uses) _other(Mover.whoOfUse(use)),
+      }, isOn: target is! ToSomeone),
     )._ticking();
   }
 
@@ -1010,7 +1004,11 @@ final class MovingDraft {
       text: ?target,
     };
     // What was proposed for it does not come back.
-    final refused = _refusing({_textOf(text)}, isOn: target != null);
+    final refused = {
+      ..._refusing({_textOf(text)}, isOn: target != null),
+    };
+    final who = _other(Mover.whoOfText(text));
+    target is ToSomeone ? refused.add(who) : refused.remove(who);
     return _with(
       choices.copyWith(texts: _textsWith(choices.targets, texts, refused)),
       refused: refused,
@@ -1097,6 +1095,45 @@ final class MovingDraft {
     );
   }
 
+  /// Whether an import before this one wrote [person], and they are here
+  /// still: their name is the one that they have here.
+  bool isHere(MovedPerson person) => _whoOf(person).any(_isKnown);
+
+  /// Whether some of [person] can be somebody else.
+  bool canSeparate(MovedPerson person) =>
+      namesOf(person).isNotEmpty && !_whoOf(person).every(_isKnown);
+
+  bool _isKnown(String who) =>
+      ground.people.containsKey(who) && !_refused.contains(_other(who));
+
+  Set<String> _whoOf(MovedPerson person) => {
+    for (final one in loans)
+      if (_mover.whoOf(one, choices) case (:final id, :final name?)
+          when formerKey(name) == formerKey(person.name))
+        id,
+  };
+
+  /// What the user said is somebody else than who is here for the part [who]
+  /// of the file.
+  static String _other(String who) => '$_otherMark$who';
+
+  static const _otherMark = 'who:';
+
+  static Set<String> _others(Set<String> refused) => {
+    for (final one in refused)
+      if (one.startsWith(_otherMark)) one.substring(_otherMark.length),
+  };
+
+  /// What is kept once it was brought in: whoever undoes it to change one
+  /// answer does not give the others again. Not what was only true before it.
+  MovingDraft get written => _with(
+    choices.copyWith(realBalances: const {}, owedInAll: const {}),
+    refused: {
+      for (final one in _refused)
+        if (!one.startsWith(_otherMark)) one,
+    },
+  );
+
   /// Everything of [person] is of somebody called [name].
   MovingDraft withName(MovedPerson person, String name) {
     final was = formerKey(person.name);
@@ -1133,13 +1170,27 @@ final class MovingDraft {
     if (!isOne) {
       return _with(choices, refused: {..._refused, _alike(one, other)});
     }
-    final name = _nameNow(one);
-    final was = formerKey(_nameNow(other));
-    return withName(
-      _everybody.firstWhere((each) => formerKey(each.name) == was),
-      name,
-    );
+    MovedPerson named(String name) {
+      final key = formerKey(_nameNow(name));
+      return _everybody.firstWhere((each) => formerKey(each.name) == key);
+    }
+
+    // Whoever is here keeps their name all the same: see [_with].
+    return withName(named(other), _nameNow(one));
   }
+
+  /// The one of [names] that stays when they become one person: that of who is
+  /// here. Null when the user chooses it.
+  String? nameOfHere(Iterable<String> names) =>
+      names.where(_isNameHere).firstOrNull;
+
+  /// Whether those called [names] can be one: whoever is two people here is
+  /// made one here.
+  bool canJoin(Iterable<String> names) => names.where(_isNameHere).length < 2;
+
+  bool _isNameHere(String name) => _everybody
+      .where((one) => formerKey(one.name) == formerKey(name))
+      .any(isHere);
 
   /// [person] is as many as the file has names for them, each under their own,
   /// and as they were before the user said that they are one.
@@ -1179,12 +1230,14 @@ final class MovingDraft {
     )._ticking();
   }
 
+  /// The loan [rowId] was with [name], and nobody else.
   MovingDraft withRowPerson(String rowId, String name) => _with(
     choices.copyWith(
       rowPeople: {...choices.rowPeople, rowId: name},
       leftPeople: choices.leftPeople.difference({formerKey(name)}),
       owedInAll: _without(choices.owedInAll, {formerKey(name)}),
     ),
+    refused: {..._refused, _other(Mover.whoOfRow(rowId))},
     joined: (
       rows: {
         for (final MapEntry(:key, :value) in _joined.rows.entries)

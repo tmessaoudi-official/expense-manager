@@ -103,13 +103,12 @@ class MovingPeoplePage extends ConsumerWidget {
       (
         name: texts.movingJoin,
         atLeast: 2,
-        refusal: null,
+        refusal: draft.canJoin(names) ? null : texts.movingPeopleHere,
         make: () async {
-          final name = await askName(
-            context,
-            title: texts.movingJoinName,
-            names: names,
-          );
+          // One that is here keeps the name that they have.
+          final name =
+              draft.nameOfHere(names) ??
+              await askName(context, title: texts.movingJoinName, names: names);
           if (name == null) return null;
           var next = draft;
           for (final each in names) {
@@ -230,7 +229,7 @@ class MovingPeoplePage extends ConsumerWidget {
               },
             ),
         plain(const _Rename(), texts.movingRename),
-        if (draft.namesOf(one) case final names when names.isNotEmpty)
+        if (draft.namesOf(one) case final names when draft.canSeparate(one))
           plain(
             const _Separate(),
             texts.movingSeparate,
@@ -251,6 +250,8 @@ class MovingPeoplePage extends ConsumerWidget {
         say(draft.withSeparated(one));
       case _Leave():
         say(draft.withPeopleLeft([one.name], isLeft: true));
+      case _Rename() when draft.isHere(one):
+        tell(context, texts.movingPersonHere);
       case _Rename():
         final name = await pickPersonAmong(
           context,
