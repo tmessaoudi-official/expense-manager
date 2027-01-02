@@ -821,20 +821,24 @@ final class ReminderRepository {
     if ((await choices()).rules.off.contains(ReminderKind.accounts)) {
       return const [];
     }
-    final all = await CheckRepository(_db).on(today);
-    if (all.isEmpty) return const [];
+    final checks = CheckRepository(_db);
+    final all = await checks.on(today);
+    if (all.every((one) => one.state == .still && one.held.balance.isZero)) {
+      return const [];
+    }
     final month = Month.of(today);
+    final next = await checks.on(month.next.first.addDays(dayToCheck - 1));
     final putOff = await SettingRepository(_db).read(.checkPutOff);
     return [
       for (final one in [
         if (all.any((one) => one.state == .toCheck)) month,
         // For a phone that is not looked at for weeks. A check of the last day
-        // of a month is that of the next one too (`ENG-044` rule 2).
+        // of a month is that of the next one too (`ENG-044` rule 2), and one
+        // written down this month waits for the next (rule 4).
         if (all.every((one) => one.state == .still) ||
+            next.any((one) => one.state == .toCheck) ||
             all.any(
-              (one) =>
-                  one.state == .toCheck ||
-                  one.state == .checked && one.checkedOn != month.last,
+              (one) => one.state == .checked && one.checkedOn != month.last,
             ))
           month.plus(1),
         month.plus(2),

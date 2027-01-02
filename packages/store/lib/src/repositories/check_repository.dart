@@ -37,11 +37,15 @@ final class Checked {
     required this._stated,
     this._countId,
     this._gapId,
+    this._freed = const [],
   });
 
   /// The account and its entries as they were.
   final AccountRow _account;
   final List<TransactionRow> _rows;
+
+  /// Those that only a statement dated ahead had confirmed.
+  final List<TransactionRow> _freed;
 
   /// When it was written.
   final DateTime _at;
@@ -130,42 +134,54 @@ final class CheckRepository {
           '(SELECT 1 FROM cash_count c WHERE c.account_id = a.id '
           'AND c.deleted_at IS NULL AND c.counted_on >= t.date '
           'AND c.counted_on <= ?2 '
-          'AND c.created_at >= t.created_at) '
-          "ELSE t.status <> 'reconciled' END "
+          'AND (c.created_at >= t.created_at OR t.created_at >= ?3)) '
+          // A statement dated ahead confirmed nothing.
+          "ELSE t.status <> 'reconciled' OR a.last_reconciled_on > ?2 END "
           'GROUP BY t.account_id',
-          variables: [Variable('$today'), Variable('$until')],
+          variables: [
+            Variable('$today'),
+            Variable('$until'),
+            Variable(_endOf(until)),
+          ],
         )
         .get();
     return {for (final row in rows) row.read('id'): row.read('moved')};
   }
 
   /// The cash accounts whose last count does not hold any more: an entry that
-  /// was there then, or the opening balance, was changed.
+  /// was there then, or the opening balance, was changed, or one was found that
+  /// it did not know.
   ///
   /// An entry that was found since may have taken its part of what a count
-  /// added ([CountRepository.explain]): what was there is off by that much, and
-  /// the count still holds. So it is off by no more than what the counts gave
-  /// up, and by all that was written since of the days before it. Of its own
-  /// day, nothing tells what came before the count and what came after.
+  /// added ([CountRepository.explain]). So what is dated before the count, and
+  /// some of what was written later of its own day, must make what was counted:
+  /// nothing tells which of these came before it (`ENG-044` rule 2).
   Future<Set<String>> _changed(Day until) async {
     final rows = await _db
-        .customSelect(_counted, variables: [Variable('$until')])
+        .customSelect(
+          _counted,
+          variables: [Variable('$until'), Variable(_endOf(until))],
+        )
         .get();
-    final changed = <String>{};
-    for (final row in rows) {
-      final currency = Currency.of(row.read('currency'));
-      Money of(String column) => Money(row.read(column), currency);
-      final found = of('counted') - of('opening') - of('held');
-      final left = found - of('older');
-      if (found < of('less') ||
-          found > of('more') ||
-          left < of('paid') ||
-          left > of('got')) {
-        changed.add(row.read('id'));
-      }
-    }
-    return changed;
+    return {
+      for (final row in rows)
+        if (!_holds(row)) row.read('id'),
+    };
   }
+
+  static bool _holds(QueryRow row) {
+    final currency = Currency.of(row.read('currency'));
+    Money of(String column) => Money(row.read(column), currency);
+    return isMadeOf(of('counted') - of('opening') - of('held'), [
+      for (final one in row.read<String?>('same_day')?.split(',') ?? <String>[])
+        Money(int.parse(one), currency),
+    ]);
+  }
+
+  /// The end of [day] here. What was written after it was written while the
+  /// clock was ahead: when it really was, nothing tells.
+  static int _endOf(Day day) =>
+      DateTime(day.year, day.month, day.day + 1).millisecondsSinceEpoch;
 
   static const _counted = '''
 WITH last AS (
@@ -174,36 +190,19 @@ WITH last AS (
       a.opening_balance_minor AS opening, a.currency, a.is_opening_known,
       a.opening_date,
       row_number() OVER (PARTITION BY c.account_id
-        ORDER BY c.counted_on DESC, c.created_at DESC, c.id DESC) AS place
+        ORDER BY c.created_at DESC, c.id DESC) AS place
     FROM cash_count c JOIN account a ON a.id = c.account_id
     WHERE c.deleted_at IS NULL AND a.deleted_at IS NULL AND a.type = 'cash'
       AND c.counted_on <= ?1)
   WHERE place = 1 AND NOT (is_opening_known AND opening_date > counted_on)
-), given AS (
-  SELECT l.account_id, c.counted_minor AS counted,
-    c.expected_minor AS expected, t.amount_minor AS made
-  FROM last l
-  JOIN cash_count c ON c.account_id = l.account_id AND c.deleted_at IS NULL
-    AND c.created_at <= l.created_at AND c.adjustment_transaction_id NOT NULL
-  LEFT JOIN "transaction" t ON t.id = c.adjustment_transaction_id
-    AND t.deleted_at IS NULL AND t.account_id = c.account_id
 )
 SELECT l.account_id AS id, l.currency, l.opening, l.counted,
-  (SELECT coalesce(sum(min(g.counted - g.expected - ifnull(g.made, 0), 0)), 0)
-    FROM given g WHERE g.account_id = l.account_id) AS less,
-  (SELECT coalesce(sum(max(g.counted - g.expected - ifnull(g.made, 0), 0)), 0)
-    FROM given g
-    WHERE g.account_id = l.account_id) AS more,
-  coalesce(sum(m.amount) FILTER (WHERE NOT m.is_later), 0) AS held,
-  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.is_older), 0) AS older,
-  coalesce(sum(min(m.amount, 0))
-    FILTER (WHERE m.is_later AND NOT m.is_older), 0) AS paid,
-  coalesce(sum(max(m.amount, 0))
-    FILTER (WHERE m.is_later AND NOT m.is_older), 0) AS got
+  coalesce(sum(m.amount) FILTER (WHERE NOT m.is_open), 0) AS held,
+  group_concat(m.amount) FILTER (WHERE m.is_open) AS same_day
 FROM last l LEFT JOIN (
   SELECT t.account_id, t.amount_minor AS amount,
-    t.created_at > c.created_at AS is_later,
-    t.date < c.counted_on AS is_older
+    t.date = c.counted_on AND t.created_at > c.created_at
+      AND t.created_at < ?2 AS is_open
   FROM last c JOIN "transaction" t ON t.account_id = c.account_id
   WHERE t.deleted_at IS NULL AND t.date <= c.counted_on
     AND t.fx_status <> 'unconverted'
@@ -231,10 +230,12 @@ GROUP BY l.account_id''';
       );
     }
     final rows = await _open(accountId, change.today);
+    final freed = await _ahead(account, change.today);
     await _confirm(accountId, change.today, shown, change);
     return Checked._(
       account: account,
       rows: rows,
+      freed: freed,
       at: change.at,
       stated: (day: change.today, minor: shown.minor),
     );
@@ -261,6 +262,7 @@ GROUP BY l.account_id''';
       throw ArgumentError.value(accountId, 'accountId');
     }
     final rows = await _open(accountId, day);
+    final freed = await _ahead(account, change.today, after: day);
     final isSure = rows.every(
       (row) =>
           without.contains(row.id) ||
@@ -282,6 +284,7 @@ GROUP BY l.account_id''';
     return Checked._(
       account: account,
       rows: rows,
+      freed: freed,
       at: change.at,
       stated: (day: day, minor: stated.minor),
       gapId: id,
@@ -329,6 +332,23 @@ GROUP BY l.account_id''';
     final table = _db.transactionTable;
     Expression<bool> isLeft($TransactionTableTable row) =>
         row.status.equalsValue(EntryStatus.reconciled);
+    for (final former in done._freed) {
+      await (_db.update(table)..where(
+            (row) =>
+                row.id.equals(former.id) &
+                row.deletedAt.isNull() &
+                row.status.equalsValue(EntryStatus.cleared) &
+                row.accountId.equals(former.accountId) &
+                row.date.equals('${former.date}') &
+                row.amountMinor.equals(former.amountMinor),
+          ))
+          .write(
+            TransactionTableCompanion(
+              status: const Value(EntryStatus.reconciled),
+              updatedAt: Value(change.at),
+            ),
+          );
+    }
     final guessed = <String>[];
     for (final status in {for (final row in done._rows) row.status}) {
       final ids = [
@@ -407,6 +427,25 @@ GROUP BY l.account_id''';
                 _db.isOpenedWith(row).not(),
           ))
           .get();
+
+  /// What [AccountRepository.reconcile] takes back with a statement that was
+  /// dated after [today].
+  Future<List<TransactionRow>> _ahead(
+    AccountRow account,
+    Day today, {
+    Day? after,
+  }) async => switch (account.lastReconciledOn) {
+    final last? when last > today =>
+      await (_db.select(_db.transactionTable)..where(
+            (row) =>
+                row.accountId.equals(account.id) &
+                row.deletedAt.isNull() &
+                row.status.equalsValue(EntryStatus.reconciled) &
+                row.date.isBiggerThanValue('${after ?? today}'),
+          ))
+          .get(),
+    _ => const [],
+  };
 
   Future<AccountRow> _row(String id) => (_db.select(
     _db.accountTable,

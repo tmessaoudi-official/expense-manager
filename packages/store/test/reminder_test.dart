@@ -691,6 +691,58 @@ void main() {
     expect(checks(await settle()), isEmpty);
   });
 
+  group('the check of the next month', () {
+    final eur = Currency.of('EUR');
+    late String young;
+    Future<List<String>> checks() async => [
+      for (final one in await settle())
+        if (one.kind == .accounts) '${one.about}',
+    ];
+
+    setUp(() async {
+      await reminders.change(
+        (kept) => (
+          rules: const ReminderRules(off: {.pace}),
+          showsAmounts: kept.showsAmounts,
+        ),
+        now: now,
+      );
+      goTo(31, 12);
+      young = await store.accounts.save(
+        Account(
+          name: 'Jeune',
+          type: AccountType.current,
+          country: 'FR',
+          opening: Money.zero(eur),
+          openingDay: Day(2026, 3, 1),
+          isOpeningKnown: false,
+        ),
+        change(),
+      );
+    });
+
+    test('is told of an account written down this month', () async {
+      final held = Money(100000, eur);
+      await store.checks.same(bank, shown: held, change: change());
+      expect(await checks(), ['2026-05-03']);
+      final spent = Money(-57, eur);
+      await store.entries.save([
+        Payment(
+          accountId: young,
+          day: Day(2026, 3, 30),
+          amount: spent,
+          splits: [Split(amount: spent)],
+        ),
+      ], change());
+      expect(await checks(), ['2026-04-03', '2026-05-03']);
+    });
+
+    test('is not told of accounts that hold nothing', () async {
+      await store.accounts.archive(bank, change());
+      expect(await checks(), isEmpty);
+    });
+  });
+
   test('put off, and taken back', () async {
     final id = await bill(10);
     await reminders.putOff(

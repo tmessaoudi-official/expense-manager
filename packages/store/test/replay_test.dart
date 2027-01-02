@@ -533,7 +533,8 @@ Future<Map<String, int>> replay(int seed) async {
     for (final (i, id) in accounts.indexed)
       if (i.isOdd) id,
   ];
-  // What was in each the last time it was counted.
+  // What was in each the last time it was counted: the one written last, even
+  // where the clock was put back.
   final counted = <String, (int, int)>{};
   final categories = [
     for (final row
@@ -1772,7 +1773,7 @@ Future<Map<String, int>> replay(int seed) async {
     );
     await expectLater(save(has + 1), throwsA(isA<BalanceMoved>()));
     await save(has);
-    if (day >= (counted[a]?.$1 ?? 0)) counted[a] = (day, found);
+    counted[a] = (day, found);
     final row = await db
         .customSelect('SELECT * FROM cash_count ORDER BY created_at DESC')
         .get();
@@ -3955,7 +3956,7 @@ Future<Map<String, int>> replay(int seed) async {
     } else if (isCash) {
       final has = inside(a, day);
       sheets.add((a, day, null, has));
-      if (day >= (counted[a]?.$1 ?? 0)) counted[a] = (day, has);
+      counted[a] = (day, has);
     } else {
       statements[a] = (day, of.stated + (made?.minor ?? 0));
       for (final confirm in of.confirms) {
