@@ -11654,10 +11654,6 @@
   "@movingRepeatOther": {
     "description": "Why a repeating entry cannot come."
   },
-  "movingRepeatLoan": "C’est un prêt\u00a0: il ne revient pas.",
-  "@movingRepeatLoan": {
-    "description": "Why a repeating entry cannot come."
-  },
   "movingHabits": "Vos habitudes",
   "@movingHabits": {
     "description": "Since when the app learns from the file."
@@ -11728,14 +11724,6 @@
   "@movingCheckAgain": {
     "description": "The ledger changed since the check."
   },
-  "movingBalances": "Ce que chaque compte tiendra",
-  "@movingBalances": {
-    "description": "The title of a list."
-  },
-  "movingBalancesHelp": "Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.",
-  "@movingBalancesHelp": {
-    "description": "About the balances."
-  },
   "movingCounted": "Corrigé de {amount}",
   "@movingCounted": {
     "description": "A balance that the user typed.",
@@ -11749,10 +11737,6 @@
   "movingNotInFile": "Pas dans le fichier\u00a0: revient à son solde de départ",
   "@movingNotInFile": {
     "description": "An account that the file does not have."
-  },
-  "movingReal": "Ce que ce compte tient vraiment",
-  "@movingReal": {
-    "description": "The title where a balance is typed."
   },
   "movingAsFile": "Comme dans le fichier",
   "@movingAsFile": {
@@ -11867,24 +11851,6 @@
   "movingChecking": "Vérification des soldes…",
   "@movingChecking": {
     "description": "At the end of the import."
-  },
-  "movingUnbalanced": "Rien n’a été importé. {name} tiendrait {found}, et le fichier dit {expected}.",
-  "@movingUnbalanced": {
-    "description": "A balance does not agree.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Compte courant"
-      },
-      "found": {
-        "type": "String",
-        "example": "12,00 €"
-      },
-      "expected": {
-        "type": "String",
-        "example": "13,00 €"
-      }
-    }
   },
   "movingThere": "Un historique est déjà importé. Annulez-le avant d’en importer un autre.",
   "@movingThere": {
@@ -12174,6 +12140,44 @@
         "type": "int",
         "format": "decimalPattern",
         "example": "4"
+      }
+    }
+  },
+  "movingSeparate": "Ce sont plusieurs personnes",
+  "@movingSeparate": {
+    "description": "Gives each name of the file its own person again, after the user said that they were one."
+  },
+  "movingRepeatLoan": "C’est un prêt\u00a0: ajoutez-le vous-même après.",
+  "@movingRepeatLoan": {
+    "description": "Under a repeating entry of the other app that is a loan, and is not made."
+  },
+  "movingBalances": "Le solde de chaque compte",
+  "@movingBalances": {
+    "description": "Heading of the accounts before the import, each with what it will be worth."
+  },
+  "movingBalancesHelp": "Comparez avec votre banque. Touchez un compte pour taper son vrai solde.",
+  "@movingBalancesHelp": {
+    "description": "Under the heading of the accounts before the import."
+  },
+  "movingReal": "Le vrai solde de ce compte",
+  "@movingReal": {
+    "description": "Title of the form where the user types what an account of the other app is really worth."
+  },
+  "movingUnbalanced": "Rien n’a été importé. Le solde de {name} serait {found}, et le fichier dit {expected}.",
+  "@movingUnbalanced": {
+    "description": "Why the import stopped: one account would not have the balance that the file gives it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Compte courant"
+      },
+      "found": {
+        "type": "String",
+        "example": "12,00 €"
+      },
+      "expected": {
+        "type": "String",
+        "example": "13,00 €"
       }
     }
   }

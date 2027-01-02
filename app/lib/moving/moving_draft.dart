@@ -152,7 +152,10 @@ final class MovingDraft {
       },
       texts: {
         for (final MapEntry(:key, :value) in _proposedTexts.entries)
-          if (!no.contains(_textOf(key))) key: value,
+          if (!no.contains(_textOf(key)) &&
+              (!said.targets.containsKey(key.use) ||
+                  _isAsProposed(key.use, said.targets[key.use]!)))
+            key: value,
         for (final MapEntry(:key, :value) in said.texts.entries)
           if (isHere(key.use, value)) key: value,
       },
@@ -206,8 +209,22 @@ final class MovingDraft {
                         !_refused.contains(_repeat(one.repeat.id))))
             one.repeat.id,
       },
+      // What is no double any more would be taken out where nobody sees it.
+      takenOut: choices.takenOut.intersection({
+        for (final one in doubles) one.payment.row.id,
+      }),
     ),
   );
+
+  /// Whether the texts that were proposed for the old category [use] still are
+  /// when it goes to [target]: what was bought for somebody is bought for them
+  /// under another name too.
+  bool _isAsProposed(FormerUse use, MovingTarget target) =>
+      switch (proposals.where((one) => one.use == use).firstOrNull?.target) {
+        ToSomeone() => target is ToSomeone,
+        ToNothing() => target is ToNothing,
+        _ => false,
+      };
 
   /// Each account goes to one that is here under the same name.
   Map<String, String> _accountsFrom(
@@ -340,8 +357,19 @@ final class MovingDraft {
     isOfPerson: (one) => _mover.isOfPerson(one, choices),
   );
 
-  /// Those with whom most is open first.
-  late final List<MovedPerson> people = _named();
+  /// Those with whom most is open first. One who only gave is in no loan.
+  late final List<MovedPerson> people = [
+    for (final one in _everybody)
+      if (one.count > 0) one,
+  ];
+
+  /// Those of the gifts too.
+  late final List<MovedPerson> _everybody = _named();
+
+  bool _isGift(FormerPayment one) => choices.gifts.contains(one.row.id);
+
+  /// How many of the [loans] stay loans.
+  late final int lent = loans.where((one) => !_isGift(one)).length;
 
   List<MovedPerson> _named() {
     final held = <String, List<FormerPayment>>{};
@@ -356,7 +384,7 @@ final class MovingDraft {
     int left(List<FormerPayment> rows) {
       // The furthest of its currencies: only an order.
       final sums = <String, int>{};
-      for (final one in rows) {
+      for (final one in rows.where((one) => !_isGift(one))) {
         final code = one.amount.currency.code;
         sums[code] =
             (sums[code] ?? 0) + one.amount.minor; // one currency: by code
@@ -376,9 +404,13 @@ final class MovingDraft {
       for (final key in keys)
         (
           name: names[key]!,
-          given: sumsOf(held[key]!.where((one) => one.amount.isNegative)),
-          taken: sumsOf(held[key]!.where((one) => !one.amount.isNegative)),
-          count: held[key]!.length,
+          given: sumsOf(
+            held[key]!.where((one) => one.amount.isNegative && !_isGift(one)),
+          ),
+          taken: sumsOf(
+            held[key]!.where((one) => !one.amount.isNegative && !_isGift(one)),
+          ),
+          count: held[key]!.where((one) => !_isGift(one)).length,
           // Not that of a loan which named nobody: the others in it are not
           // theirs.
           categoryIds: {
@@ -388,6 +420,17 @@ final class MovingDraft {
           isOwed: choices.stillOwed.contains(key),
         ),
     ];
+  }
+
+  /// The names that the file has for [person], when the user said that they
+  /// are one.
+  List<String> namesOf(MovedPerson person) {
+    final held = {
+      for (final one in _people.people)
+        if (one.categoryIds.any(person.categoryIds.contains))
+          formerKey(one.name): one.name,
+    };
+    return held.length > 1 ? [...held.values] : const [];
   }
 
   /// Names that may be of one person, that nobody settled yet.
@@ -412,7 +455,23 @@ final class MovingDraft {
         one,
   ];
 
-  late final List<GiftProposal> gifts = proposeGifts(loans, nameOf: personOf);
+  /// With those that the user ticked, whatever was said of a person since: a
+  /// gift that is not listed could not be taken back.
+  late final List<GiftProposal> gifts = _gifts();
+
+  List<GiftProposal> _gifts() {
+    final proposed = {
+      for (final one in proposeGifts(loans, nameOf: personOf))
+        one.payment.row.id: one,
+    };
+    return [
+      for (final one in loans)
+        if (proposed[one.row.id] case final gift?)
+          gift
+        else if (_isGift(one))
+          (payment: one, isSure: false),
+    ];
+  }
 
   late final List<EventProposal> events = proposeEvents(file.ledger, reading);
 
@@ -467,9 +526,32 @@ final class MovingDraft {
     _refusing({_account(old)}, isOn: here != null),
   )._ticking();
 
-  MovingDraft withTarget(FormerUse use, MovingTarget target) =>
-      _with(choices.copyWith(targets: {...choices.targets, use: target}))
-          ._ticking();
+  /// What the user says of a whole old category goes before what was only
+  /// proposed for a text of it, not before what they said of one.
+  MovingDraft withTarget(FormerUse use, MovingTarget target) {
+    final was = _mover.ofUse(use, choices);
+    final proposed = {
+      for (final MapEntry(:key, :value) in _proposedTexts.entries)
+        if (key.use == use && !_refused.contains(_textOf(key))) key: value,
+    };
+    final texts = switch ((
+      _isAsProposed(use, was),
+      _isAsProposed(use, target),
+    )) {
+      (true, false) => {
+        for (final MapEntry(:key, :value) in choices.texts.entries)
+          if (proposed[key] != value) key: value,
+      },
+      (false, true) => {...proposed, ...choices.texts},
+      _ => choices.texts,
+    };
+    return _with(
+      choices.copyWith(
+        targets: {...choices.targets, use: target},
+        texts: texts,
+      ),
+    )._ticking();
+  }
 
   /// What is to be looked at is as it should be.
   MovingDraft withAllSeen() => _with(
@@ -531,9 +613,28 @@ final class MovingDraft {
     final name = _nameNow(one);
     final was = formerKey(_nameNow(other));
     return withName(
-      people.firstWhere((each) => formerKey(each.name) == was),
+      _everybody.firstWhere((each) => formerKey(each.name) == was),
       name,
     );
+  }
+
+  /// [person] is as many as the file has names for them, each under their own.
+  MovingDraft withSeparated(MovedPerson person) {
+    final ids = person.categoryIds;
+    final names = namesOf(person);
+    return _with(
+      choices.copyWith(
+        people: {
+          for (final MapEntry(:key, :value) in choices.people.entries)
+            if (!ids.contains(key)) key: value,
+        },
+        stillOwed: {
+          ...choices.stillOwed,
+          if (person.isOwed)
+            for (final one in names) formerKey(one),
+        },
+      ),
+    )._ticking();
   }
 
   MovingDraft withRowPerson(String rowId, String name) =>

@@ -11986,12 +11986,6 @@ abstract class AppLocalizations {
   /// **'Il n’a pas pu être lu : ajoutez-le vous-même après.'**
   String get movingRepeatOther;
 
-  /// Why a repeating entry cannot come.
-  ///
-  /// In fr, this message translates to:
-  /// **'C’est un prêt : il ne revient pas.'**
-  String get movingRepeatLoan;
-
   /// Since when the app learns from the file.
   ///
   /// In fr, this message translates to:
@@ -12088,18 +12082,6 @@ abstract class AppLocalizations {
   /// **'Vos données ont changé entre-temps. Vérifiez encore, puis importez.'**
   String get movingCheckAgain;
 
-  /// The title of a list.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ce que chaque compte tiendra'**
-  String get movingBalances;
-
-  /// About the balances.
-  ///
-  /// In fr, this message translates to:
-  /// **'Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.'**
-  String get movingBalancesHelp;
-
   /// A balance that the user typed.
   ///
   /// In fr, this message translates to:
@@ -12111,12 +12093,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pas dans le fichier : revient à son solde de départ'**
   String get movingNotInFile;
-
-  /// The title where a balance is typed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ce que ce compte tient vraiment'**
-  String get movingReal;
 
   /// A button that forgets the typed balance.
   ///
@@ -12243,12 +12219,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vérification des soldes…'**
   String get movingChecking;
-
-  /// A balance does not agree.
-  ///
-  /// In fr, this message translates to:
-  /// **'Rien n’a été importé. {name} tiendrait {found}, et le fichier dit {expected}.'**
-  String movingUnbalanced(String name, String found, String expected);
 
   /// The import was refused.
   ///
@@ -12519,6 +12489,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =0{Aucune ligne} one{Une ligne} other{{count} lignes}}'**
   String movingLines(int count);
+
+  /// Gives each name of the file its own person again, after the user said that they were one.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce sont plusieurs personnes'**
+  String get movingSeparate;
+
+  /// Under a repeating entry of the other app that is a loan, and is not made.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est un prêt : ajoutez-le vous-même après.'**
+  String get movingRepeatLoan;
+
+  /// Heading of the accounts before the import, each with what it will be worth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le solde de chaque compte'**
+  String get movingBalances;
+
+  /// Under the heading of the accounts before the import.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparez avec votre banque. Touchez un compte pour taper son vrai solde.'**
+  String get movingBalancesHelp;
+
+  /// Title of the form where the user types what an account of the other app is really worth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le vrai solde de ce compte'**
+  String get movingReal;
+
+  /// Why the import stopped: one account would not have the balance that the file gives it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n’a été importé. Le solde de {name} serait {found}, et le fichier dit {expected}.'**
+  String movingUnbalanced(String name, String found, String expected);
 }
 
 class _AppLocalizationsDelegate

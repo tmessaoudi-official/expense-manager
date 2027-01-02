@@ -7978,9 +7978,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Il n’a pas pu être lu : ajoutez-le vous-même après.';
 
   @override
-  String get movingRepeatLoan => 'C’est un prêt : il ne revient pas.';
-
-  @override
   String get movingHabits => 'Vos habitudes';
 
   @override
@@ -8033,13 +8030,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vos données ont changé entre-temps. Vérifiez encore, puis importez.';
 
   @override
-  String get movingBalances => 'Ce que chaque compte tiendra';
-
-  @override
-  String get movingBalancesHelp =>
-      'Comparez avec votre banque. Touchez un compte pour taper ce qu’il tient vraiment.';
-
-  @override
   String movingCounted(String amount) {
     return 'Corrigé de $amount';
   }
@@ -8047,9 +8037,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get movingNotInFile =>
       'Pas dans le fichier : revient à son solde de départ';
-
-  @override
-  String get movingReal => 'Ce que ce compte tient vraiment';
 
   @override
   String get movingAsFile => 'Comme dans le fichier';
@@ -8147,11 +8134,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get movingChecking => 'Vérification des soldes…';
-
-  @override
-  String movingUnbalanced(String name, String found, String expected) {
-    return 'Rien n’a été importé. $name tiendrait $found, et le fichier dit $expected.';
-  }
 
   @override
   String get movingThere =>
@@ -8410,5 +8392,26 @@ class AppLocalizationsFr extends AppLocalizations {
       zero: 'Aucune ligne',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get movingSeparate => 'Ce sont plusieurs personnes';
+
+  @override
+  String get movingRepeatLoan => 'C’est un prêt : ajoutez-le vous-même après.';
+
+  @override
+  String get movingBalances => 'Le solde de chaque compte';
+
+  @override
+  String get movingBalancesHelp =>
+      'Comparez avec votre banque. Touchez un compte pour taper son vrai solde.';
+
+  @override
+  String get movingReal => 'Le vrai solde de ce compte';
+
+  @override
+  String movingUnbalanced(String name, String found, String expected) {
+    return 'Rien n’a été importé. Le solde de $name serait $found, et le fichier dit $expected.';
   }
 }

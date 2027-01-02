@@ -119,16 +119,27 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
       app.read(rateRefresherProvider).refresh().ignore();
       close();
       return;
-    } on LedgerMoved {
-      await app.read(movingDeskProvider.notifier).renew(language);
-      await _look();
-      _isMoved = true;
       // What was not written is told, whatever stopped it.
       // ignore: avoid_catches_without_on_clauses
     } catch (error) {
-      _problem = error;
+      _problem = error is LedgerMoved ? await _again(app, language) : error;
+      _isMoved = _problem == null;
     }
     if (mounted) setState(() => _isWorking = false);
+  }
+
+  /// Something changed here meanwhile: it is looked at anew. Gives what stopped
+  /// that, and the page can be left all the same.
+  Future<Object?> _again(ProviderContainer app, String language) async {
+    try {
+      await app.read(movingDeskProvider.notifier).renew(language);
+      await _look();
+      return null;
+      // What went wrong is told, whatever it is.
+      // ignore: avoid_catches_without_on_clauses
+    } catch (error) {
+      return error;
+    }
   }
 
   @override
@@ -218,7 +229,10 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     final touched = {
       for (final (:entry, found: _, losses: _) in entries)
         ...switch (entry) {
-          Payment(:final accountId) => [accountId],
+          Payment(:final accountId, :final cover) => [
+            accountId,
+            ?cover?.accountId,
+          ],
           Transfer(:final fromId, :final toId) => [fromId, toId],
         },
     };

@@ -161,6 +161,24 @@ void main() {
     });
   });
 
+  test('two spellings of one name are one person', () {
+    final plan =
+        _File([
+          _row('1', .expense, '40', category: 'karim'),
+          _row('2', .expense, '5', category: 'nora'),
+        ]).plan(
+          const .new(
+            people: {'karim': 'Ben-Ali', 'nora': 'Ben Ali'},
+            rowPeople: {'2': 'Ben Ali'},
+            targets: {(categoryId: 'nora', isIncome: false): ToLoans()},
+          ),
+        );
+    expect(
+      [for (final one in plan.payments) one.person],
+      ['Ben-Ali', 'Ben-Ali'],
+    );
+  });
+
   test('eng_043_v_6', () {
     final plan = _File([
       _row('1', .expense, '40', category: 'nora'),

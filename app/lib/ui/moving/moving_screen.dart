@@ -210,7 +210,7 @@ class _MovingScreenState extends ConsumerState<MovingScreen> {
         line(
           texts.movingPeople,
           [
-            texts.movingLoans(draft.loans.length),
+            texts.movingLoans(draft.lent),
             if (draft.alike.length + draft.unnamed.length case final open
                 when open > 0)
               texts.movingLooks(open),

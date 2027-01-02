@@ -303,9 +303,16 @@ List<DoubleProposal> proposeDoubles(
 }) {
   final accounts = {for (final one in former.accounts) one.id: one.name};
   final seen = <(String, String, int, String?, String)>{};
-  final moved = <FormerMove>{};
+  // By amount and day: a file has many of both, and each pair would be looked
+  // at after each answer.
+  final moves = <(Money, Day), List<FormerMove>>{};
+  for (final move in reading.moves) {
+    (moves[(move.received, move.day)] ??= []).add(move);
+  }
   final found = <DoubleProposal>[];
   for (final one in reading.payments) {
+    // It is in no spending.
+    if (one.isCorrection) continue;
     if (!seen.add((
       '${one.day}',
       one.row.accountId,
@@ -318,20 +325,18 @@ List<DoubleProposal> proposeDoubles(
     }
     final name = someone(one);
     if (name == null) continue;
-    final move = reading.moves
-        .where(
-          (move) =>
-              !moved.contains(move) &&
-              move.received == one.amount.abs() &&
-              move.day.daysSince(one.day).abs() <= _movedDays &&
-              formerHolds(accounts[move.into.accountId] ?? '', [
-                formerKey(name),
-              ]),
-        )
-        .firstOrNull;
-    if (move == null) continue;
-    moved.add(move);
-    found.add((payment: one, reason: .alsoMoved));
+    final words = [formerKey(name)];
+    for (var away = -_movedDays; away <= _movedDays; away++) {
+      final near = moves[(one.amount.abs(), one.day.addDays(away))];
+      if (near == null) continue;
+      final at = near.indexWhere(
+        (move) => formerHolds(accounts[move.into.accountId] ?? '', words),
+      );
+      if (at < 0) continue;
+      near.removeAt(at);
+      found.add((payment: one, reason: .alsoMoved));
+      break;
+    }
   }
   return found;
 }

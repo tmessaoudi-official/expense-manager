@@ -7892,9 +7892,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'It could not be read: add it yourself afterwards.';
 
   @override
-  String get movingRepeatLoan => 'It is a loan: it does not come back.';
-
-  @override
   String get movingHabits => 'Your habits';
 
   @override
@@ -7947,13 +7944,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your data changed in between. Check again, then import.';
 
   @override
-  String get movingBalances => 'What each account will hold';
-
-  @override
-  String get movingBalancesHelp =>
-      'Compare with your bank. Touch an account to type what it really holds.';
-
-  @override
   String movingCounted(String amount) {
     return 'Corrected by $amount';
   }
@@ -7961,9 +7951,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get movingNotInFile =>
       'Not in the file: goes back to its opening balance';
-
-  @override
-  String get movingReal => 'What this account really holds';
 
   @override
   String get movingAsFile => 'As in the file';
@@ -8061,11 +8048,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movingChecking => 'Checking the balances…';
-
-  @override
-  String movingUnbalanced(String name, String found, String expected) {
-    return 'Nothing was imported. $name would hold $found, and the file says $expected.';
-  }
 
   @override
   String get movingThere =>
@@ -8324,5 +8306,26 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No row',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get movingSeparate => 'They are several people';
+
+  @override
+  String get movingRepeatLoan => 'It is a loan: add it yourself afterwards.';
+
+  @override
+  String get movingBalances => 'The balance of each account';
+
+  @override
+  String get movingBalancesHelp =>
+      'Compare with your bank. Touch an account to type its real balance.';
+
+  @override
+  String get movingReal => 'The real balance of this account';
+
+  @override
+  String movingUnbalanced(String name, String found, String expected) {
+    return 'Nothing was imported. The balance of $name would be $found, and the file says $expected.';
   }
 }
