@@ -40,10 +40,14 @@ void main() {
           '${household.balances()}',
         );
       }
-      // The story is one that says something.
-      expect({
-        for (final one in household.phone.rang) one.kind,
-      }, containsAll(['due', 'trialEnds', 'lastDay', 'missed', 'pace']));
+      // The story is one that says something. A limit that will not last is
+      // sure in the first year only: a careful person never has one.
+      expect(
+        {for (final one in household.phone.rang) one.kind},
+        containsAll([
+          'due', 'trialEnds', 'lastDay', 'missed', if (seed == 1) 'pace', //
+        ]),
+      );
       // How much depends on the seed: four are sure in the first year only.
       final least = seed == 1 ? 4 : 1;
       expect(everyDay.proposed.length, greaterThanOrEqualTo(least));

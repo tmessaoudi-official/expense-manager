@@ -152,6 +152,16 @@ void main() {
     await isSeen('');
   });
 
+  test('a limit that will not last, and the phone says nothing', () async {
+    household.phone.rang.removeWhere((one) => one.kind == 'pace');
+    await isSeen(', a limit that will not last');
+  });
+
+  test('a limit that lasts, and the phone says that it will not', () async {
+    household.shortOn.clear();
+    await isSeen(', a limit that will not last');
+  });
+
   test('a fourth suggestion of the week', () async {
     final monday = household.today.addDays(1 - household.today.weekday);
     await store.suggestions.settle(

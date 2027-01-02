@@ -474,5 +474,14 @@ final class EveryDay {
         '$kind $subject $about ${of.wall.of(at).day}',
     ];
     expect(rang.toSet(), hasLength(rang.length), reason: _when);
+    // Once a month, on the first morning that it holds, and never without it.
+    expect(
+      [
+        for (final one in of.phone.rang)
+          if (one.kind == 'pace') of.wall.of(one.at).day,
+      ],
+      [...of.shortOn.values],
+      reason: '$_when, a limit that will not last',
+    );
   }
 }
