@@ -544,6 +544,10 @@
 - [2027-01-01 11:46] ASSUMED (review): import, undo: it takes back cash counts, kept amounts and settled loans made since and says so; it waits for a statement that brought a taken-out line again; the undo of a statement older than the import is refused while the import is there; only entries the file does not hold can be brought back one by one — because the ledger must be what it was. Alternatives: refuse the undo as soon as anything was added.
 - [2027-01-01 11:46] ASSUMED (review): import, scope: the backup has a rule of its own (ENG-043); the tables of other apps (ENG-027) come later; the other app's short text is the title of an entry that has no payee; the first steps of Home offer the import until one is there — because a backup holds transfers, repeats and identifiers that a table does not. Alternatives: read the Excel export.
 - [2027-01-01 12:27] AGREED: The import of Money Manager gets one more round (the sixth), two reviewers on the fixes of round five only, before its app is sent
+- [2027-01-01 12:58] AGREED: Prices, names: the app proposes a full name for a product that a ticket cuts short, and the user can always correct it; what they corrected is remembered for that shop. The readings of 1 January hold for now and are tuned with each new ticket
+- [2027-01-01 12:58] AGREED: Prices, sizes: a size that the ticket does not print is asked once for each product and shop, then remembered and easy to change; where the ticket gives a unit price the app works out what it can and proposes it, never silently
+- [2027-01-01 12:58] AGREED: Prices, same product: grouped by kind, the brand, shop, date and price per kilo written beside each; facts only, never an advice to buy
+- [2027-01-01 12:58] AGREED: Prices, discounts: the price paid counts, the normal price is written beside it
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -670,6 +674,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
 | 61 | WPK-058 Money lent and borrowed | L | done | d17f132 | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
 | 62 | WPK-059 Events, and a stay that is noticed | L | done | 1739572 | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
+| 63 | WPK-015 Import of the backup of Money Manager (first part) | L | done | 7b44c0a | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, packages/store/lib/src/repositories/moving_repository.dart, app/lib/moving/**, app/lib/ui/moving/** |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -902,7 +907,7 @@ and an APK must be signed with the key they have.** A version of the tables that
 is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`).
-**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 (the events, `WPK-059`) went to the user the same day at 09:38 and is frozen; version 27 is for the import (`WPK-015`). Left, in this order:
+**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 (the events, `WPK-059`) went to the user the same day at 09:38 and is frozen; version 27 (the import of Money Manager, `WPK-015`) went to the user the same day at 12:54 and is frozen. The sixth review found that an undo could delete a purchase the user had named as having taken off what was past; that and the rest were repaired in `d7a178f`, each test seen red first, and no review read the repairs. Next: the monthly check of the accounts and the prices of a bill, designed and not written. Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
