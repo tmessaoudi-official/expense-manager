@@ -30,6 +30,7 @@ final class ReceiptReview {
     hand,
     accounts: hand.accounts,
     keepsPhoto: hand.isPhotoKept ? true : null,
+    arePricesLost: hand.arePricesLost,
   );
 
   final ReceiptAtHand hand;
@@ -82,12 +83,10 @@ final class ReceiptReview {
       isShared: isShared,
       isDaySaid: isDaySaid,
       keepsPhoto: keepsPhoto,
-      arePricesLost: arePricesLost || _prices(this.hand) > _prices(hand),
+      arePricesLost:
+          arePricesLost || pricesIn(this.hand.said) > pricesIn(hand.said),
     );
   }
-
-  static int _prices(ReceiptAtHand hand) =>
-      hand.said.values.where((one) => one.amount != null).length;
 
   /// The same once the line of [order] was put right.
   ReceiptReview saying(int order, ItemSaid said) =>

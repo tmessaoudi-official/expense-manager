@@ -15,6 +15,10 @@ import 'package:expense_manager/start/start.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:store/store.dart';
 
+/// How many prices the user put right.
+int pricesIn(Map<int, ItemSaid> said) =>
+    said.values.where((one) => one.amount != null).length;
+
 /// A receipt that the user looks at before its expense is saved (`SCR-005`).
 final class ReceiptAtHand {
   const new({
@@ -29,6 +33,7 @@ final class ReceiptAtHand {
     this.areWaysUnsure = false,
     this.isPhotoKept = false,
     this.isReadAgain = false,
+    this.arePricesLost = false,
   });
 
   /// Of its draft.
@@ -75,6 +80,10 @@ final class ReceiptAtHand {
   /// for the amounts of the first one.
   final bool isReadAgain;
 
+  /// It was opened again for an account of another currency: the prices that
+  /// the user had put right were of the first one.
+  final bool arePricesLost;
+
   /// The same receipt once the user [said] that of the line of [order].
   ReceiptAtHand saying(int order, ItemSaid said) => _with(
     said: {...this.said, order: said}
@@ -93,6 +102,7 @@ final class ReceiptAtHand {
     areWaysUnsure: areWaysUnsure,
     isPhotoKept: isPhotoKept,
     isReadAgain: isReadAgain,
+    arePricesLost: arePricesLost,
   );
 
   /// The same receipt for [entry], which paid [part] of it: the entry becomes
@@ -247,11 +257,18 @@ final class ReceiptDesk {
       }
     }
     final draft = await _understood(kept.lines);
+    final before = await _pricesSaidOf(id);
     // The account may be another one since: what is shown is what is kept.
     if (kept.source != ReceiptSource.none) {
       await _keepRead(id, kept.lines, draft, kept.source);
     }
-    return await _made(id, draft, photo, isPhotoKept: kept.isPhotoKept);
+    return await _made(
+      id,
+      draft,
+      photo,
+      isPhotoKept: kept.isPhotoKept,
+      arePricesLost: await _pricesSaidOf(id) < before,
+    );
   }
 
   /// Reads a receipt again as one in [currency], of a [country]: amounts are
@@ -362,6 +379,9 @@ final class ReceiptDesk {
     );
   }
 
+  Future<int> _pricesSaidOf(String id) async =>
+      pricesIn(await _store.receipts.saidOf(id));
+
   Future<void> _keepRead(
     String id,
     List<String> lines,
@@ -420,6 +440,7 @@ final class ReceiptDesk {
     OpenedPhoto? opened,
     bool isPhotoKept = false,
     bool isReadAgain = false,
+    bool arePricesLost = false,
   }) async {
     // A drawing is read as words too: a name alone is nothing.
     final isRead =
@@ -458,6 +479,7 @@ final class ReceiptDesk {
       opened: opened,
       isPhotoKept: isPhotoKept,
       isReadAgain: isReadAgain,
+      arePricesLost: arePricesLost,
       form: formOfReceipt(
         draft,
         account: accountFor(

@@ -49,6 +49,15 @@ void main() {
       }
     });
 
+    test('is not a known one whose name is nearly its own', () {
+      for (final top in ['AIDI COIFFURE', 'GEANT VERT', 'LIDI BAZAR']) {
+        expect(shop(head: top), top, reason: top);
+      }
+      expect(shop(head: 'GEANT CASINO SETE'), 'Géant Casino');
+      expect(shop(head: 'LIDL SETE CENTRE'), 'Lidl');
+      expect(shop(head: 'LIDI'), 'Lidl');
+    });
+
     test('is well known by other signs that its receipts print', () {
       for (final (foot, name) in [
         ('de vente disponibles sur norauto.fr', 'Norauto'),
@@ -333,6 +342,29 @@ CB 7,80
       );
     });
 
+    test('keeps its first word, whatever stands before four others', () {
+      const names = [
+        'PAIN DE MIE', 'LAIT ENTIER', 'VIN ROUGE', 'SEL FIN', 'RIZ LONG', //
+        'THON BLANC', 'EAU PLATE', 'JUS POMME', '4 YAOURTS NATURE',
+        '6 OEUFS BIO', '3 PIZZAS', '1664 BLONDE',
+      ];
+      final draft = read(
+        'CHEZ LEA\n${[for (final one in names) '$one 1,00'].join('\n')}\n'
+        'TOTAL 12,00',
+      );
+      expect([for (final one in draft.items) one.label], names);
+    });
+
+    test('keeps a bracket that was cut, and its degrees', () {
+      final draft = read(
+        'CHEZ LEA\nYAOURT(BIO 1,00\nALCOOL 90° 2,00\nPA(N 1,00\nTOTAL 4,00',
+      );
+      expect(
+        [for (final one in draft.items) one.label],
+        ['YAOURT(BIO', 'ALCOOL 90°', 'PAIN'],
+      );
+    });
+
     test('of a fuel is one that exists', () {
       for (final (read_, right) in [
         ('SF98 EXC', 'SP98 EXC'),
@@ -418,6 +450,17 @@ CB 7,80
         'TOTAL 3,47',
       );
       expect(draft.items[1].discountOf, 0);
+    });
+
+    test('is of a pack, whatever it weighs', () {
+      const two = (2000, ReceiptUnit.piece, '4.5');
+      expect(one('RIZ 5KG 2 x 4,50 9,00', '9,00'), two);
+      expect(one('2 x RIZ 5KG 4,50 9,00', '9,00'), two);
+      expect(one('2,000 kg x 4,50\nPOMMES 9,00', '9,00'), (
+        2000,
+        ReceiptUnit.kilogram,
+        '4.5',
+      ));
     });
 
     test('is none when it does not make the amount', () {

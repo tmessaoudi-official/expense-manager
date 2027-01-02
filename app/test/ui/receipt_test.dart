@@ -9,6 +9,7 @@ import 'package:expense_manager/platform/receipt_pictures.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/ui/app.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
+import 'package:expense_manager/ui/lock/pin_pad.dart';
 import 'package:expense_manager/ui/receipts/already_paid.dart';
 import 'package:expense_manager/ui/receipts/entry_receipt.dart';
 import 'package:expense_manager/ui/receipts/paper_outline.dart';
@@ -1021,7 +1022,10 @@ void main() {
     }
 
     Future<void> openLines(WidgetTester tester, {int count = 3}) =>
-        tapAndSettle(tester, find.text('$count lignes lues'));
+        tapAndSettle(
+          tester,
+          find.text(count == 1 ? '1 ligne lue' : '$count lignes lues'),
+        );
 
     /// Opens the receipt that waits.
     Future<void> openDraft(WidgetTester tester) async {
@@ -1084,6 +1088,17 @@ void main() {
       expect(lines.first.read, 'PAIN');
       expect(lines.first.amount.minor, 400);
       expect(lines.first.amountRead!.minor, 500);
+    });
+
+    testWidgets('is not lost without a word for another photo', (tester) async {
+      await show(tester);
+      await photograph(tester, form);
+      await openLines(tester);
+      await tapAndSettle(tester, pencil('PAIN'));
+      await tester.enterText(name, 'Pain complet');
+      await keep(tester);
+      await tapAndSettle(tester, find.byTooltip('Reprendre la photo'));
+      expect(says('Quitter sans enregistrer ?'), findsOneWidget);
     });
 
     testWidgets('has its name on the next receipt of that shop', (
@@ -1219,6 +1234,42 @@ void main() {
         says('Les prix que vous aviez corrigés sont de nouveau ceux du ticket'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('has its name back among others, and says its price is lost', (
+      tester,
+    ) async {
+      receipts.lines = [
+        'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 14,000', //
+        'TOTAL 20,00', 'CB 20,00',
+      ];
+      final store = await show(tester);
+      await photograph(tester, form);
+      await openLines(tester, count: 1);
+      await tapAndSettle(tester, pencil('PAIN'));
+      await tester.enterText(name, 'Pain complet');
+      await price(tester, '4');
+      await keep(tester);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      final all = await accounts(tester, store);
+      String of(String name) => all.firstWhere((one) => one.name == name).id!;
+      // In dinars another line is one, and this one is not.
+      for (final name in ['Compte à Tunis', 'Compte courant']) {
+        await tester.runAsync(
+          () => store.settings.write(.lastAccount, of(name), now: testNow),
+        );
+        await openDraft(tester);
+        if (name == 'Compte courant') break;
+        expect(find.text('Pain complet'), findsNothing);
+        await openLines(tester, count: 1);
+        expect(
+          says('Les prix que vous aviez corrigés sont de nouveau ceux'),
+          findsOneWidget,
+        );
+        await tapAndSettle(tester, find.byType(CloseButton));
+      }
+      await openLines(tester, count: 1);
+      expect(find.text('Pain complet'), findsOneWidget);
     });
 
     testWidgets('of an expense that is saved changes nothing of it', (
@@ -1372,6 +1423,28 @@ void main() {
       await openShare(tester);
       expect(find.textContaining('VIN ROUGE'), findsNothing);
       expect(find.textContaining('Masqué avec les montants'), findsOneWidget);
+    });
+
+    testWidgets('asks who is there first', (tester) async {
+      final lock = TestLock();
+      await showApp(
+        tester,
+        ledger: lock.on(ledger: fillLedger),
+        phone: _tall,
+        overrides: [...receipts.overrides, ...lock.overrides],
+      );
+      await tapPin(tester, 'Ouvrir');
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      await photograph(tester, form);
+      await openShare(tester);
+      await tapAndSettle(tester, send);
+      expect(find.byType(PinPad), findsOneWidget);
+      expect(receipts.given, isEmpty);
+      await tapPin(tester, 'Continuer');
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(receipts.given, hasLength(1));
     });
 
     testWidgets('that the phone does not take is told', (tester) async {

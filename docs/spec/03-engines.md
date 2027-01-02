@@ -1285,8 +1285,9 @@ them uses a model, a network request or a paid service.
   16. The name of an article is given as printed, and put right beside it where it cannot be what was printed: a bracket or
       a bar between two capitals (`HU(LE`), a zero between two capitals in a word with no other figure, a hat on an I where
       French has none, a hook in place of an l, the signs at both ends. What could be printed so stays (`YAOURT (X2)`, `CO2`,
-      `7 UP`): only the user knows better. When four names or more, and half of them, begin with a number or with a bit that is no
-      word, that column is not of the names, and every one loses it. A fuel has the name of one that exists (`SF98`, `SP9B`,
+      `YAOURT(BIO`, `7 UP`): only the user knows better. When half of the names have something before them, and four of those, a
+      third of all, begin with a number of three figures or with a bit that is no word, that column is not of the names, and every
+      one loses it: `6 OEUFS` is a count, and no reason. A fuel has the name of one that exists (`SF98`, `SP9B`,
       `spBSE10`).
   17. The price of one is given with its unit, a piece, a kilogram or a litre, when it is printed and the quantity times it makes
       the amount, to half the smallest unit. Otherwise a figure was misread and there is none. One piece has none.

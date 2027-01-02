@@ -1063,7 +1063,7 @@ final class _Reading {
       if (price == null) continue;
       final unit = row.line.ofOneLitre != null || _litres.hasMatch(text)
           ? ReceiptUnit.litre
-          : _kilograms.hasMatch(text)
+          : _isWeighed(text, quantity)
           ? ReceiptUnit.kilogram
           : quantity % _milli == 0
           ? ReceiptUnit.piece
@@ -1073,11 +1073,21 @@ final class _Reading {
     return null;
   }
 
+  /// Whether the [quantity] in [text] is a weight: "RIZ 5KG 2 x 4,50" counts
+  /// bags, whatever one of them weighs.
+  bool _isWeighed(String text, int quantity) =>
+      _ofOneKilogram.hasMatch(text) ||
+      (quantity % _milli == 0 ? _wholeKilograms : _kilograms).hasMatch(text);
+
   static final _anyPrice = RegExp(
     r'(?<![\d.,])(\d{1,5})\s?[.,]\s?(\d{2,3})(?!\d)',
   );
-  static final _kilograms = RegExp(
-    r'\d\s?k[gaq9]\b|/\s?k[gaq9]\b',
+  static final _kilograms = RegExp(r'\d\s?k[gaq9]\b', caseSensitive: false);
+  static final _ofOneKilogram = RegExp(r'/\s?k[gaq9]\b', caseSensitive: false);
+
+  /// "2,000 kg": three places are of a scale.
+  static final _wholeKilograms = RegExp(
+    r'\d[.,]\s?0{3}\s?k[gaq9]\b',
     caseSensitive: false,
   );
   static final _litres = RegExp(

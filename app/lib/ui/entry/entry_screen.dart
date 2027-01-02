@@ -1808,7 +1808,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         onPressed: isSaving
             ? null
             : () async {
-                if (!await mayLeave() || !context.mounted) return;
+                if (!await _mayReplace(hand) || !context.mounted) return;
                 await replaceForm(
                   context,
                   ReceiptScreen.cut(opened, instead: {hand.id}),
@@ -1823,7 +1823,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       onPressed: isSaving
           ? null
           : () async {
-              if (!await mayLeave() || !context.mounted) return;
+              if (!await _mayReplace(hand) || !context.mounted) return;
               await addReceipt(context, isInstead: true, instead: {hand.id});
             },
     ),
@@ -1834,6 +1834,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     ),
     const SizedBox(width: 8),
   ];
+
+  /// A photo taken or cut again is another receipt: what was put right on the
+  /// lines of this one goes with it.
+  Future<bool> _mayReplace(ReceiptAtHand hand) =>
+      mayLeave(isLost: hand.said.isNotEmpty);
 
   Future<void> _discard(ReceiptAtHand hand) async {
     final texts = context.texts;

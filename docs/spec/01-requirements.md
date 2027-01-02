@@ -669,7 +669,8 @@ later are at feature level: a title, a phase and a short description.
       what the user said is remembered, never a proposal of the app. A price that a saved expense holds in another category is not changed there.
   14. A receipt that was read wrong can be given to who will look at it, by a button under it. A page first shows all that would go: the photo, or the
       pages of the PDF as pictures, and the text that was read; and it says what a receipt may tell of its owner. The user then picks the
-      app that takes the file. The app itself sends nothing (`TRU-005`), and its copy is deleted once that is done.
+      app that takes the file. The app itself sends nothing (`TRU-005`), and its copy is deleted once that is done. Android may still
+      be reading the one it was lent: that one stays in the private files of the app until the next start, the next sharing, or the erasing.
 - **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31; 13 and 14: `DCN-046`
 
 ### CAP-008 — OFX, QIF and PDF statement import
