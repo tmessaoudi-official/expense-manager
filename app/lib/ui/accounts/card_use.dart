@@ -93,6 +93,7 @@ Future<void> _say(
   required String? done,
   required Future<void> Function(Store store, Change change) write,
   required Future<void> Function(Store store, Change change) undo,
+  String? entryId,
 }) async {
   final (messenger, texts) = (undoMessenger(context), context.texts);
   final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
@@ -103,6 +104,7 @@ Future<void> _say(
     texts,
     done: (_) => done,
     onUndo: () => undo(store, change()),
+    entryId: entryId,
   );
 }
 
@@ -163,6 +165,7 @@ class _AskOne extends ConsumerWidget {
                       ),
                       undo: (store, change) =>
                           store.cards.answer(entry.id!, change, isByCard: null),
+                      entryId: entry.id,
                     ),
                   ),
                 ),

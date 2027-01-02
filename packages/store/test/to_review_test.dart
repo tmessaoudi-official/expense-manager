@@ -176,6 +176,28 @@ void main() {
       await store.transfers.part(out, change());
       expect(((await store.entries.read(out))! as Payment).isByCard, isFalse);
     });
+
+    test('of another account since, the card of the first says nothing of '
+        'it', () async {
+      final out = await save(paid(-4000, isByCard: false));
+      await save(paid(4000, from: savings));
+      await store.transfers.join(await pair(), change());
+      final other = await account('Other', .current);
+      final joined = (await store.entries.read(out))! as Transfer;
+      await save(
+        Transfer(
+          id: joined.id,
+          fromId: other,
+          toId: joined.toId,
+          day: joined.day,
+          sent: joined.sent,
+          received: joined.received,
+        ),
+      );
+      await store.transfers.part(out, change());
+      final now = (await store.entries.read(out))! as Payment;
+      expect((now.accountId, now.isByCard), (other, null));
+    });
   });
 
   test('how it was paid is of a purchase only', () async {

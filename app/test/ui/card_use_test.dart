@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/accounts/card_use.dart';
+import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Split;
@@ -167,6 +168,25 @@ void main() {
       );
       expect(find.text('Déjà fait ce mois-ci'), findsNothing);
     });
+
+    testWidgets('the undo of an answer goes once the answer is another one', (
+      tester,
+    ) async {
+      final store = await open(tester);
+      await openAccounts(tester);
+      await tapAndSettle(tester, find.text(_bank));
+      await tapAndSettle(tester, find.text('Pas par carte'));
+      expect(find.text('Annuler'), findsOneWidget);
+      while (find.byType(BackButton).evaluate().isNotEmpty) {
+        await tapAndSettle(tester, find.byType(BackButton));
+      }
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Monoprix'));
+      await tapAndSettle(tester, tile(byCard));
+      await save(tester);
+      expect((await paidTo(tester, store, 'Monoprix')).isByCard, isTrue);
+      expect(find.text('Annuler'), findsNothing);
+    });
   });
 
   group('the form of an expense', () {
@@ -264,12 +284,104 @@ void main() {
       );
       await tapAndSettle(tester, find.text('Opérations'));
       await findAndTap(tester, find.text('Monoprix'));
-      expect(isOn(tester, byCard), isTrue);
-      await tapAndSettle(tester, tile(byCard));
+      await tapAndSettle(tester, chip('Pas par carte'));
       await save(tester);
       // No question came, and the page is closed.
-      expect(tile(byCard), findsNothing);
+      expect(chip('Pas par carte'), findsNothing);
       expect((await paidTo(tester, store, 'Monoprix')).isByCard, isFalse);
+      // Once answered, it is the switch.
+      await findAndTap(tester, find.text('Monoprix'));
+      expect(isOn(tester, byCard), isFalse);
+    });
+
+    testWidgets('an old one that nobody told is asked about, and never '
+        'answered by itself', (tester) async {
+      final store = await open(tester);
+      await tapAndSettle(tester, find.text('Opérations'));
+      await findAndTap(tester, find.text('Monoprix'));
+      expect(tile(byCard), findsNothing);
+      bool isPicked(String text) => tester.widget<RawChip>(chip(text)).selected;
+      expect(
+        (isPicked('Par carte'), isPicked('Pas par carte')),
+        (false, false),
+      );
+      await tapAndSettle(tester, chip('À revoir'));
+      await save(tester);
+      var now = await paidTo(tester, store, 'Monoprix');
+      expect((now.isToReview, now.isByCard), (true, null));
+      // Nor by a change of something else.
+      await findAndTap(tester, find.text('Monoprix'));
+      // 24,50 becomes 24.
+      for (var i = 0; i < 2; i++) {
+        await tapAndSettle(tester, find.byIcon(Icons.backspace_outlined).last);
+      }
+      await save(tester);
+      now = await paidTo(tester, store, 'Monoprix');
+      expect((now.amount.minor == -2450, now.isByCard), (false, null));
+      await findAndTap(tester, find.text('Monoprix'));
+      await tapAndSettle(tester, chip('Par carte'));
+      expect((isPicked('Par carte'), isPicked('Pas par carte')), (true, false));
+      await save(tester);
+      expect((await paidTo(tester, store, 'Monoprix')).isByCard, isTrue);
+    });
+
+    testWidgets('the button says what is written of the card, when the switch '
+        'is out of sight', (tester) async {
+      await open(tester);
+      await expenseOn(tester, _bank);
+      await type(tester, '9');
+      await save(tester);
+      // The next one is on the same account.
+      tester.view.physicalSize =
+          const Size(320, 568) * tester.view.devicePixelRatio;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await add(tester);
+      await type(tester, '12');
+      Finder onButton(String text) =>
+          find.descendant(of: find.byType(SaveBar), matching: find.text(text));
+      expect(tile(byCard).hitTestable(), findsNothing);
+      expect(onButton('payé par carte'), findsOneWidget);
+      await findAndTap(tester, tile(byCard));
+      expect(onButton('pas payé par carte'), findsOneWidget);
+    });
+
+    testWidgets('what was said of one account is not said of another', (
+      tester,
+    ) async {
+      await open(tester);
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      expect(tile(byCard), findsNothing);
+      Future<void> restOn(String from, String to) async {
+        await tapAndSettle(tester, chip('Le reste sur $from'));
+        await tapAndSettle(tester, find.text(to).last);
+      }
+
+      await restOn('Compte courant', _bank);
+      expect(isOn(tester, byCard), isTrue);
+      await tapAndSettle(tester, tile(byCard));
+      expect(isOn(tester, byCard), isFalse);
+      await restOn(_bank, 'Compte courant');
+      expect(tile(byCard), findsNothing);
+      await restOn('Compte courant', _bank);
+      expect(isOn(tester, byCard), isTrue);
+    });
+
+    testWidgets('a draft brought to its own day keeps who pays', (
+      tester,
+    ) async {
+      await open(tester);
+      await expenseOn(tester, 'Carte resto');
+      await type(tester, '32');
+      await tapAndSettle(tester, chip('Le reste sur Compte courant'));
+      await tapAndSettle(tester, find.text(_bank).last);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      await tapAndSettle(tester, find.text('Opérations'));
+      await tapAndSettle(tester, find.text('Calendrier'));
+      await tapAndSettle(tester, find.text('22'));
+      await findAndTap(tester, find.text('Ajouter une dépense ce jour-là'));
+      expect(chip('Le reste sur $_bank'), findsOneWidget);
     });
   });
 

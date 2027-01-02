@@ -403,11 +403,12 @@ later are at feature level: a title, a phase and a short description.
   1. Every test vector of `ENG-039` passes.
   2. Where such an account pays an expense, or what another one leaves, the form has a switch "Paid by card". It starts as
      the last answer for the same bill, or for the same name. Without one it is on, unless the category is that of bank
-     fees or the entry settles an automatic charge. It is always seen before it is saved. Where the text of the
-     bank tells it already, nothing is asked.
+     fees or the entry settles an automatic charge. The button that saves says under its word what is written, since the switch
+     may be out of sight. Where the text of the bank tells it already, nothing is asked. What was said of one account is not kept for another.
   3. An entry of which nobody said how it was paid (from a file whose text does not tell, or older than the rule) never ends
      the reminder by itself. The page of the account lists those of the month and asks: "By card" or "Not by card". The
-     answer holds for the next payments of the same bill, or to the same name.
+     answer holds for the next payments of the same bill, or to the same name. Such an entry, once opened, asks the same in place of
+     the switch, and saving something else of it answers nothing.
   4. "Already done this month" can be said without an entry, and taken back. It holds for that month only.
   5. The account says it on its line and on its page until it is done, with the cost when it is known; once done, only its page does.
   6. It is reminded of (`NTF-013`), with a switch of its own. The help says to pay some days before the end of the month: a bank may

@@ -116,7 +116,13 @@ List<PayChoice> whichCard(
         for (final (index, one) in accounts.indexed)
           (
             index,
-            _place(one, day: day, amount: amount, isThisMonth: isThisMonth),
+            _place(
+              one,
+              day: day,
+              today: today,
+              amount: amount,
+              isThisMonth: isThisMonth,
+            ),
           ),
       ]..sort((a, b) {
         final (first, second) = (a.$2, b.$2);
@@ -161,6 +167,7 @@ typedef _Placed = ({
 _Placed _place(
   PayingAccount one, {
   required Day day,
+  required Day today,
   required Money? amount,
   required bool isThisMonth,
 }) {
@@ -184,7 +191,10 @@ _Placed _place(
   final isStrange = one._isLimited && !one.hasPaidSuch;
   final soon = [
     for (final of in one.untils)
-      if (of.until >= day && !of.left.isZero && !of.left.isNegative)
+      if (of.until >= day &&
+          of.until >= today &&
+          !of.left.isZero &&
+          !of.left.isNegative)
         if (of.until <= day.addDays(_soonDays)) of,
   ]..sort((a, b) => a.until.compareTo(b.until));
   final mustBeUsed = one.mustBeUsed && isThisMonth;

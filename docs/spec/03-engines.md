@@ -1907,8 +1907,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   2. What could: money that left by a purchase, one that waits for its rate too, and the part of a purchase of another
      account that this one covered (`LED-014`). With `purchase_or_withdrawal`, a transfer to a cash account too. Never a fee,
      an entry of the category of bank fees, money that came in, any other transfer, nor what takes off money that has passed (`ENG-034`).
-  3. A purchase makes it done when it was paid by card. The text of the bank comes first, when it tells: a withdrawal is one,
-     whatever else the text says, then a direct debit, a transfer or a cheque is no card, then a card is one. Else what the
+  3. A purchase makes it done when it was paid by card. The text of the bank comes first, when it tells: what the bank takes for
+     itself ("CB COTISATION", "FRAIS") tells nothing; a withdrawal is one, whatever else the text says ("CB RETRAIT 12/12"), then a direct debit, a transfer or a cheque is no card, then a card is one. Else what the
      user said of it. Else the last answer the user gave, in the 365 days before it, of a payment from the same account: of
      the same series when it settles a date of one, else to the same name among those that settle none. An entry without
      either has no earlier answer. A withdrawal makes it done where the rule takes one, a transfer to cash or not.
@@ -1955,7 +1955,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   4. All its reasons are told, not only the one that placed it: what is lost after which day, what the month costs otherwise, what it still pays today,
      where it works.
   5. An account has a reason to be first when it is placed by one of the first three cases of rule 1, and rules 2 and 3 do not hold it back.
-  6. Money already past its last day is no reason. The card that must be used is a reason only for a purchase dated in the month of today.
+  6. Money past its last day, on the day of the purchase or today, is no reason. The card that must be used is a reason only for a purchase dated in the month of today.
 - **Test vectors:**
   1. A meal card with a most of 25,00 per day and 40,00 until 28 February, a current account, 10 January, food, which the card already paid → the
      meal card, "40,00 are lost after 28 February".

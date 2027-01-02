@@ -117,9 +117,12 @@ class FormTitle extends StatelessWidget {
 
 /// The one button that saves, always in sight at the bottom.
 class SaveBar extends StatelessWidget {
-  const new({required this.onSave, this.label, super.key});
+  const new({required this.onSave, this.label, this.also, super.key});
 
   final VoidCallback? onSave;
+
+  /// What it writes that may be out of sight.
+  final String? also;
 
   /// What is missing before it can save.
   final String? label;
@@ -139,7 +142,24 @@ class SaveBar extends StatelessWidget {
                     .onSurface,
               ),
         onPressed: onSave,
-        child: Text(label ?? context.texts.save, textAlign: TextAlign.center),
+        child: switch ((label, also)) {
+          (null, final also?) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(context.texts.save, textAlign: TextAlign.center),
+              Text(
+                also,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: onSave == null
+                      ? null
+                      : Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+            ],
+          ),
+          _ => Text(label ?? context.texts.save, textAlign: TextAlign.center),
+        },
       ),
     ),
   );

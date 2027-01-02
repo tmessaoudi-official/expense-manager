@@ -235,7 +235,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           : day;
       _start(switch ((draft, widget.day)) {
         // It stays on that day, even when it is saved after midnight.
-        (final draft?, _) when day != null => draft.copyWith(day: () => day),
+        (final draft?, _) when day != null => draft.copyWith(
+          day: () => day,
+          // On its own day, nothing of it changes.
+          cover: _broughtTo == null ? () => draft.cover : null,
+        ),
         (final draft?, _) => draft,
         (null, final day?) => start.copyWith(day: () => day),
         (null, null) => start,
@@ -569,7 +573,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     }
     if (isByCard != null) form = form.copyWith(isByCard: () => isByCard);
     final awaited = _awaited(form);
-    if (awaited == null) form = form.agreed();
+    // Before the category is agreed to: a mark says nothing of it.
     final only = form.onlySaid;
     if ((only.mark || only.card) &&
         awaited == null &&
@@ -577,6 +581,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         widget.after == null) {
       return await _saveSaid(form, only);
     }
+    if (awaited == null) form = form.agreed();
     final messenger = undoMessenger(context);
     final asker = AlwaysAsker(context, ref);
     final texts = context.texts;
@@ -1155,7 +1160,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 if (one.covers(account)) one,
             ],
             hasLimits: isJudged,
-            onChanged: (cover) => _change(_form!.copyWith(cover: () => cover)),
+            onChanged: (cover) => _change(
+              _form!.copyWith(
+                cover: () => cover,
+                // What was said of the card of the one that leaves.
+                isByCard:
+                    asking?.id == shares.other?.id &&
+                        cover?.accountId != asking?.id
+                    ? () => null
+                    : null,
+              ),
+            ),
           ),
         if (above != null) AboveHeldView(above, account, key: _sharesKey),
         LimitSaidView(said),
@@ -1196,12 +1211,29 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           cards: cards,
           isShared: ways != null,
         ),
-        if (card != null)
+        if (card case (:final isByCard, isAsked: true, isRead: _)) ...[
+          FormTitle(texts.cardAsk),
+          Chips(
+            children: [
+              for (final (isIt, text) in [
+                (true, texts.cardYes),
+                (false, texts.cardNo),
+              ])
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: ChipText(text),
+                  selected: isByCard == isIt,
+                  onSelected: (_) =>
+                      _change(_form!.copyWith(isByCard: () => isIt)),
+                ),
+            ],
+          ),
+        ] else if (card != null)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(texts.paidByCard),
             subtitle: Text(texts.paidByCardWhy(asking!.title)),
-            value: card.isByCard,
+            value: card.isByCard ?? false,
             onChanged: (isOn) => _change(_form!.copyWith(isByCard: () => isOn)),
           ),
         if (current.kind != EntryKind.transfer) ...[
@@ -1266,6 +1298,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       },
     );
     final left = current.leftToAssign(typedIn);
+    // What the user did not say of an old one is not written for them.
+    final writes = card == null || card.isAsked ? null : card.isByCard;
     final saving = SaveBar(
       onSave:
           gap == null &&
@@ -1274,9 +1308,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               areLimitsRead &&
               (card?.isRead ?? true) &&
               !isSaving
-          ? () =>
-                _save(current, known, rates, repayment, shares, card?.isByCard)
+          ? () => _save(current, known, rates, repayment, shares, writes)
           : null,
+      also: switch (writes) {
+        true => texts.saveByCard,
+        false => texts.saveNotByCard,
+        null => null,
+      },
       label: switch (gap) {
         null => waits,
         FormGap.amount => texts.gapAmount,
@@ -1434,8 +1472,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// Whether the card of [account] pays the expense: what the user said, or
   /// what is most likely (`LED-018` acceptance 2). Null when the bank says it
-  /// itself: nobody has to.
-  ({bool isByCard, bool isRead})? _cardOf(
+  /// itself: nobody has to. An entry that was saved without an answer is asked
+  /// about, with what counts for it meanwhile.
+  ({bool? isByCard, bool isAsked, bool isRead})? _cardOf(
     EntryForm form,
     Account account, {
     required Day day,
@@ -1443,8 +1482,13 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   }) {
     final saved = form.saved;
     if (saved is Payment && wayOf(saved.rawText ?? '') != null) return null;
+    final isAsked =
+        saved is Payment &&
+        saved.isByCard == null &&
+        form.kind == EntryKind.expense &&
+        {saved.accountId, saved.cover?.accountId}.contains(account.id);
     if (form.isByCard case final isByCard?) {
-      return (isByCard: isByCard, isRead: true);
+      return (isByCard: isByCard, isAsked: isAsked, isRead: true);
     }
     final isUnread = saved?.id != null && isSeriesUnread(ref);
     final of =
@@ -1475,7 +1519,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               categories.any((one) => one.id == id && one.nameKey == _bankFees),
         );
     return (
-      isByCard: last?.value ?? !(isFee || (of?.facts.isAutopay ?? false)),
+      isByCard:
+          last?.value ??
+          (isAsked ? null : !(isFee || (of?.facts.isAutopay ?? false))),
+      isAsked: isAsked,
       // What cannot be read stops nothing.
       isRead:
           !(isUnread && ref.watch(seriesProvider).isLoading) &&

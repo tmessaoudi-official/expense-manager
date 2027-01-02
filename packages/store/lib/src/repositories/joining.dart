@@ -66,6 +66,9 @@ const keptTags = 'tags';
 const _review = 'is_to_review';
 const _card = 'is_by_card';
 
+/// The account that what was said of the card was about.
+const _cardOf = 'card_account_id';
+
 /// The row that [merge] made the other side of its row. Null when it completed
 /// the row, and joined nothing.
 String? peerJoinedBy(ImportMergeRow merge) =>
@@ -141,6 +144,7 @@ extension JoinedRows on StoreDatabase {
           'splits': await partsOf(row),
           _review: rows[row]!.isToReview,
           _card: rows[row]!.isByCard,
+          _cardOf: rows[row]!.accountId,
           ...?former[row],
         },
         written: {
@@ -225,8 +229,10 @@ extension JoinedRows on StoreDatabase {
         isToReview: isUndo && row.isToReview == written[_review]
             ? former[_review] as bool?
             : null,
-        // The user may have turned it round since.
-        isByCard: row.amountMinor < 0 ? former[_card] as bool? : null,
+        // The user may have turned it round since, or changed its account.
+        isByCard: row.amountMinor < 0 && row.accountId == former[_cardOf]
+            ? former[_card] as bool?
+            : null,
       );
       await _giveBackWords(merge, change);
       // Those deleted with the row too: they must not come back with it.
