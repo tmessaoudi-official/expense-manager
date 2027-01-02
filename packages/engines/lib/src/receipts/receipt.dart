@@ -251,6 +251,9 @@ final class _Line {
   /// The row of a tax that it is.
   _Tax? tax;
 
+  /// "0,175kg X 6,99Eur/kg", and nothing else: what was weighed.
+  _Weighed? weighed;
+
   /// The line above, when that is where the name stands.
   String? name;
 
@@ -293,7 +296,7 @@ final class _Row {
   final _Line line;
   final String label;
   final Money amount;
-  final int? quantityMilli;
+  int? quantityMilli;
 
   /// What is left of the price once its discounts are taken off.
   Money left;
@@ -304,6 +307,9 @@ final class _Row {
 }
 
 typedef _Tax = ({int rateBp, Money tax, Money? gross});
+
+/// How much of a thing, and what that makes.
+typedef _Weighed = ({int quantityMilli, Money amount});
 
 final class _Reading {
   new(
@@ -322,6 +328,7 @@ final class _Reading {
               : text,
         ),
     ];
+    _dropCodes();
     _join();
     _sort();
     _fill();
@@ -470,6 +477,45 @@ final class _Reading {
   static final _priceAndCount = RegExp(r'^\s+([1-9]\d?|[Il|\]])\s+\S{2,}');
   static const _milli = 1000; // not money: a quantity in thousandths
 
+  /// "A 1X LAIT 1,50" over "A 5,50% ...": the letter of the tax stands before
+  /// each name. One that begins most names and heads a tax, or begins three, is
+  /// such a letter; "M PROPRE" keeps its own.
+  void _dropCodes() {
+    final end = lines.indexWhere(_isTotal);
+    final above = lines.take(end < 0 ? lines.length : end);
+    final rows = [
+      for (final line in above)
+        if (line.amount != null && !line.holds(const {'SOUS'})) line,
+    ];
+    final heads = {for (final line in lines) ?_codeOfRate(line)};
+    final all = [for (final line in rows) ?_codeOf(line)];
+    final codes = {
+      for (final code in all)
+        if (heads.contains(code) || all.where((it) => it == code).length > 2)
+          code,
+    };
+    if (all.where(codes.contains).length * 2 <= rows.length) return;
+    for (final (at, line) in above.toList().indexed) {
+      if (!codes.contains(_codeOf(line))) continue;
+      lines[at] = _read(
+        line.text.replaceFirst(_letterFirst, '').replaceFirst(_wornOne, '1X '),
+      );
+    }
+  }
+
+  static String? _codeOf(_Line line) => _code.firstMatch(line.words)?[1];
+  static String? _codeOfRate(_Line line) =>
+      _codeBeforeRate.firstMatch(line.words)?[1];
+  static final _code = RegExp(r'^([A-Z])\s(?=[A-Z0-9])');
+  static final _codeBeforeRate = RegExp(r'^([A-Z])\s\d{1,2}[.,]\d{1,2}\s?%');
+  static final _letterFirst = RegExp(r'^\p{L}\s+', unicode: true);
+
+  /// "1X" before a name, when it was misread: "IX", "1%", "TX".
+  static final _wornOne = RegExp(
+    r'^[1Il|T]\s?[Xx×%YŸ]\s+(?=\p{L}{2})',
+    unicode: true,
+  );
+
   /// "FONTAINE EAU" over "6 X 1,24 EUR 7,44 EUR", or over a bar code and its
   /// price: one article.
   void _join() {
@@ -579,7 +625,9 @@ final class _Reading {
     var isPaid = false;
     for (final line in lines) {
       if (line.isName) continue;
-      line.tax = _taxOf(line);
+      line
+        ..tax = _taxOf(line)
+        ..weighed = _weighedOf(line.text);
       if (_isTotal(line)) {
         line.kind = _Kind.total;
         isAfterTotal = true;
@@ -594,6 +642,7 @@ final class _Reading {
           !_startsWith(_withoutCount(line.words), totalWords) &&
           !line.holds(neverItems) &&
           !_isPartly(line) &&
+          line.weighed == null &&
           (!_isLoyalty(line) || (line.amount?.isNegative ?? false)) &&
           line.tax == null) {
         // "-30% -5,00" is a discount without a name.
@@ -757,8 +806,14 @@ final class _Reading {
     // The article that a discount right under it is of.
     _Row? last;
     final unread = <_Row>[];
+    final weighed = <({_Weighed it, int at})>[];
     String? shop;
     for (final line in lines.take(end)) {
+      if (line.weighed case final it?) {
+        weighed.add((it: it, at: rows.length));
+        above = null;
+        continue;
+      }
       final own = _quantity(line);
       if (line.kind != _Kind.item) {
         above = own;
@@ -801,6 +856,7 @@ final class _Reading {
       }
       above = null;
     }
+    _weighIn(rows, weighed);
     _tie(rows, unread);
     _spread(rows, unread);
     return [
@@ -815,6 +871,20 @@ final class _Reading {
           },
         ),
     ];
+  }
+
+  /// What was weighed is told over the article in one shop, and under it in
+  /// another: it is of the one whose price it makes, to the smallest unit.
+  static void _weighIn(List<_Row> rows, List<({_Weighed it, int at})> weighed) {
+    for (final (:it, :at) in weighed) {
+      for (final near in [at, at - 1]) {
+        final row = near < 0 ? null : rows.elementAtOrNull(near);
+        if (row == null || row.quantityMilli != null) continue;
+        if ((row.amount - it.amount).minor.abs() > 1) continue;
+        row.quantityMilli = it.quantityMilli;
+        break;
+      }
+    }
   }
 
   /// A discount is of the article that it names, or else of the one just above
@@ -1019,6 +1089,28 @@ final class _Reading {
     r'(?=\d{1,4}\s?[.,]\s?\d{2,3}(?!\d|[.,]\d|\s?(?:[CM]?L|K?G|[CM]?M)(?!\p{L})))',
     caseSensitive: false,
     unicode: true,
+  );
+
+  /// "0,175kg X 6,99Eur/kg", alone in its line. A "g" is read as an "a".
+  _Weighed? _weighedOf(String text) {
+    final match = _weight.firstMatch(text);
+    if (match == null) return null;
+    final quantity =
+        int.parse(match[1]!) * _milli + int.parse(match[2]!.padRight(3, '0'));
+    final decimals = match[4]!.length;
+    if (decimals < currency.storageExponent) return null;
+    final unit = _milli * _tens(decimals - currency.storageExponent);
+    final product = quantity * int.parse('${match[3]}${match[4]}');
+    return (
+      quantityMilli: quantity,
+      amount: Money((product + unit ~/ 2) ~/ unit, currency),
+    );
+  }
+
+  static final _weight = RegExp(
+    r'^(\d{1,3})[.,](\d{1,3})\s?(?:k[gaq9]|l)?\s?[x×*][\s_]*'
+    r'(\d{1,4})\s?[.,]\s?(\d{2,3})\s?(?:€|EUR|DT|TND)?\s?/\s?(?:k[gaq9]|l)\W*$',
+    caseSensitive: false,
   );
 
   /// "25,00 x SP95 45,00".
@@ -1706,6 +1798,12 @@ final class _Reading {
         final (first, middle, last) = (match[1]!, match[3]!, match[4]!);
         final isYearFirst = first.length == 4;
         if (isYearFirst ? last.length != 2 : last.length == 3) continue;
+        // "t4/12/2026": a figure was read as a letter, and the day is another.
+        if (first.length == 1 &&
+            match.start > 0 &&
+            _letters.hasMatch(match.input[match.start - 1])) {
+          continue;
+        }
         final year = isYearFirst ? first : last;
         final day = _dayOf(
           int.parse(year.length == 2 ? '20$year' : year),

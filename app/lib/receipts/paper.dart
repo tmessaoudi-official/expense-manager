@@ -329,6 +329,16 @@ Uint8List forReader(Pixels paper) {
   return _blurred(grey, width, height, 1);
 }
 
+/// The edges of the print made clearer: what each point has more than those
+/// around it counts twice. Two figures that touch are told apart.
+Uint8List sharpened(Uint8List grey, int width, int height) {
+  final around = _blurred(grey, width, height, 2);
+  return Uint8List.fromList([
+    for (final (at, one) in grey.indexed)
+      (one + one - around[at]).clamp(0, 255),
+  ]);
+}
+
 /// Of the three colours of a point the weakest, over a square of [step].
 int _darkest(Pixels photo, int left, int top, int step) {
   var (sum, count) = (0, 0);

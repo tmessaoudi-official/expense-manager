@@ -102,9 +102,10 @@ const firstDiscountWords = {
 };
 
 /// Under the total, amounts that never say anything against it: a tax, the
-/// company, what a meal card may pay.
+/// company, what a meal card may pay, the program of the till.
 const besideTotal = {
   'HT', 'TVA', 'CAPITAL', 'SIRET', 'RCS', 'TEL', 'ELIGIBLE', 'ELIGIBLES', //
+  'VERSION', 'LOGICIEL',
 };
 
 /// Beside "SOLDE": the points or the savings of a customer.

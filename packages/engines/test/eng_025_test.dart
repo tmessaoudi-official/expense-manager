@@ -1195,6 +1195,130 @@ DE 9H A 20H''';
     ], isEmpty);
   });
 
+  // The layout of a grocer seen on 2027-01-01: the letter of the tax and the
+  // number stand before the name, what was weighed is told one line above, and
+  // the version of the till ends as an amount does.
+  const coded =
+      'LE PRE VERT / 12/12/2026 17:10:22 / LIBELLE Montant / '
+      'A 1X LAIT FERME 1.50€ / A 2X YAOURT NATURE F 4.20€ / '
+      '0,250kg X 8,00Eur-kg / A FETA COUPE - MAISON 2.00€ / '
+      'A 1X HUILE OLIVE 6.30€ / SOUS-TOTAL 14.00€ / TOTAL 14.00€ / '
+      'CARTE 14.00€ / TVA HT TVA TTC / A 5.50% 13.27 0.73 14.00 / '
+      'TOTAL 13.27 0.73 14.00 / TillSoft version Store-Pos :8.27Z / '
+      'CARTE BANCAIRE';
+  // A slash separates the lines of a test.
+  ReceiptDraft readCoded([String Function(String)? change]) => readReceipt(
+    (change?.call(coded) ?? coded)
+        .split(' / ')
+        .map((line) => line.replaceFirst('Eur-kg', 'Eur/kg'))
+        .toList(),
+    country: 'FR',
+    accountCurrency: euro,
+    payees: PayeeFinder(const []),
+    today: today,
+  );
+  List<(String, int, int?)> told(ReceiptDraft draft) => [
+    for (final one in draft.items)
+      (one.label, one.amount.minor, one.quantityMilli),
+  ];
+
+  test('eng_025_v_38', () {
+    final draft = readCoded();
+    expect(draft.total, Money(1400, euro));
+    expect(draft.proof, TotalProof.proven);
+    expect(told(draft), [
+      ('LAIT FERME', 150, 1000),
+      ('YAOURT NATURE F', 420, 2000),
+      ('FETA COUPE - MAISON', 200, 250),
+      ('HUILE OLIVE', 630, 1000),
+    ]);
+    expect(vat(draft), [(550, 73)]);
+    expect(draft.unread, 0);
+  });
+
+  test('the letter of a tax is taken off as it was misread too', () {
+    final draft = readCoded(
+      (text) => text
+          .replaceFirst('A 1X LAIT', 'À IX LAIT')
+          .replaceFirst('A 1X HUILE', 'A 1% HUILE')
+          .replaceFirst('0,250kg X 8', '0,250ka X_ 8')
+          // The rate was not read: the other lines say enough.
+          .replaceFirst('5.50%', '5.504'),
+    );
+    expect(told(draft), [
+      ('LAIT FERME', 150, 1000),
+      ('YAOURT NATURE F', 420, 2000),
+      ('FETA COUPE - MAISON', 200, 250),
+      ('HUILE OLIVE', 630, 1000),
+    ]);
+    expect(draft.total, Money(1400, euro));
+  });
+
+  test('a name that begins with one letter keeps it', () {
+    final some = [
+      // No tax bears this letter, and most names have none.
+      'L OREAL SHAMPOING 4,00 / PAIN 1,00 / LAIT 1,00 / TOTAL 6,00',
+      'M PROPRE 4,00 / TOTAL 4,00 / CB 4,00',
+      // Two of them, and nothing that says a tax.
+      'M PROPRE 4,00 / L OREAL 2,00 / TOTAL 6,00 / CB 6,00',
+    ];
+    expect(
+      [for (final text in some) items(read(text)).first.$1],
+      ['L OREAL SHAMPOING', 'M PROPRE', 'M PROPRE'],
+    );
+    // "A PAYER" is the total, whatever letter the taxes have.
+    final draft = readCoded(
+      (text) => text.replaceFirst('/ TOTAL 14', '/ A PAYER 14'),
+    );
+    expect(draft.total, Money(1400, euro));
+    expect(draft.items, hasLength(4));
+  });
+
+  test('what was weighed is of the article that it makes the price of', () {
+    List<(String, int?)> of(String text) => [
+      for (final one in readReceipt(
+        text.split(' ; '),
+        country: 'FR',
+        accountCurrency: euro,
+        payees: PayeeFinder(const []),
+        today: today,
+      ).items)
+        (one.label, one.quantityMilli),
+    ];
+    const weight = '0,250 kg x 8,00 €/kg';
+    expect(of('PAIN 1,00 ; $weight ; FETA 2,00 ; TOTAL 3,00'), [
+      ('PAIN', null),
+      ('FETA', 250),
+    ]);
+    expect(of('FETA 2,00 ; $weight ; PAIN 1,00 ; TOTAL 3,00'), [
+      ('FETA', 250),
+      ('PAIN', null),
+    ]);
+    // Neither: one of the figures was misread, and none of them is given it.
+    expect(of('PAIN 1,00 ; $weight ; FETA 2,90 ; TOTAL 3,90'), [
+      ('PAIN', null),
+      ('FETA', null),
+    ]);
+  });
+
+  test('a day whose first figure was read as a letter is none', () {
+    expect(read('SHOP / t4/12/2026 10:02 / TOTAL 2,00').day, isNull);
+    // A word that touches it takes no figure away.
+    expect(read('SHOP / LE14/12/2026 / TOTAL 2,00').day, Day(2026, 12, 14));
+    expect(read('SHOP / LE 4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
+    expect(
+      read('SHOP / t4/12/2026 10:02 / TOTAL 2,00 / 14/12/2026').day,
+      Day(2026, 12, 14),
+    );
+  });
+
+  test('a tip under the version of the till still takes the certainty', () {
+    final draft = readCoded(
+      (text) => text.replaceFirst('/ CARTE BANCAIRE', '/ SERVICE 2.00€'),
+    );
+    expect(draft.proof, TotalProof.doubtful);
+  });
+
   test('a long receipt is read at once', () {
     for (final text in [
       List.filled(80, 'TOTAL 1,00').join(' / '),
