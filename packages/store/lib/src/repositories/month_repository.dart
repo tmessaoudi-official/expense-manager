@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/repayment_repository.dart';
+import 'package:store/src/repositories/series_repository.dart';
 
 /// What was read of some months.
 final class Months {
@@ -45,6 +50,17 @@ final class MonthRepository {
     ...EntryRepository(_db).readTables,
     _db.categoryTable,
   }, () => _db.monthsBetween(first, last, until));
+
+  /// The days of a [month], what is planned [today] and after it too
+  /// (`ENG-037`), again after each change.
+  Stream<MonthDays> watchDays(Month month, {required Day today}) =>
+      _db.watching({
+        ...EntryRepository(_db).readTables,
+        ...SeriesRepository(_db).readTables,
+        _db.categoryTable,
+        _db.fxRateTable,
+        _db.settingTable,
+      }, () => _db.daysOf(month, today));
 }
 
 /// Every figure of a month, and every list that one opens, is read here.
@@ -70,6 +86,104 @@ extension MonthsRead on StoreDatabase {
         final day? => Month.of(day),
         null => null,
       },
+    );
+  }
+
+  Future<MonthDays> daysOf(Month month, Day today) async {
+    final (first, last) = (month.first, month.last);
+    final household = await householdOrNull();
+    final hasPast = household != null && first <= today;
+    final hasFuture = household != null && last > today;
+    final tomorrow = today.addDays(1);
+    final recorded = hasPast
+        ? await entriesBetween(first, last < today ? last : today, until: today)
+        : const <MonthEntry>[];
+    // What is dated is told with all that comes back for it, however late.
+    final dated = hasFuture
+        ? await entriesBetween(
+            first < tomorrow ? tomorrow : first,
+            last,
+            until: _end,
+          )
+        : const <MonthEntry>[];
+    final known = {for (final one in recorded) one.id};
+    final older = [
+      for (final one in dated)
+        if (one.day <= today && !known.contains(one.id)) one.id,
+    ];
+    return MonthDays.of(
+      recorded: [
+        ...recorded,
+        if (older.isNotEmpty) ...await _asOf(today, older),
+      ],
+      dated: dated,
+      moved: household == null
+          ? const {}
+          : await _movedOn([
+              Variable(household),
+              Variable('$first'),
+              Variable('$last'),
+            ]),
+      planned: hasFuture || month == Month.of(today)
+          ? await _plannedOn(today)
+          : const {},
+      today: today,
+      from: first,
+      until: last,
+    );
+  }
+
+  /// No entry is dated after it.
+  static final Day _end = Day(9999, 12, 31);
+
+  /// The purchases [ids], with what came back for them until [today].
+  Future<List<MonthEntry>> _asOf(Day today, List<String> ids) async => [
+    for (final MapEntry(key: id, value: back) in (await paidBack(
+      'p.id IN (SELECT value FROM json_each(?))',
+      [Variable(jsonEncode(ids))],
+      until: today,
+    )).entries)
+      _onlyBack(id, back),
+  ];
+
+  /// The days when money moved between two accounts, or came back.
+  Future<Set<Day>> _movedOn(List<Variable> range) async => {
+    for (final row in await customSelect(
+      'SELECT DISTINCT t.date FROM "transaction" t '
+      'WHERE t.deleted_at IS NULL AND ${_within('t')} '
+      'AND (t.transfer_peer_id IS NOT NULL OR (${isIncoming('t')} '
+      'AND EXISTS (SELECT 1 FROM "transaction" p '
+      'WHERE p.id = t.repays_transaction_id AND ${isOutgoing('p')})))',
+      variables: range,
+    ).get())
+      Day.parse(row.read<String>('date')),
+  };
+
+  /// The dates of every account, on budget or not. What the user dated after
+  /// today is an entry already.
+  Future<Map<String, List<PocketFlow>>> _plannedOn(Day today) async {
+    final codes = {
+      for (final one in await AccountRepository(this).balancesOn(today))
+        one.account.id: one.balance.currency.code,
+    };
+    final all = await SeriesRepository(this).all(today);
+    final rates = await ratesOn(today);
+    return pocketFlows(
+      today: today,
+      [
+        for (final one in all)
+          if (!one.isAccountClosed)
+            (id: one.id, dates: one.dates, isSure: one.facts.isCountedOn),
+      ],
+      codeOf: (id) => codes[id],
+      convert: (price, code) =>
+          switch (convert(price, Currency.of(code), rates: rates, day: today)) {
+            Converted(:final money) => money,
+            Unconverted() => null,
+          },
+      estimated: all.estimated,
+      late: all.late,
+      isEachMove: true,
     );
   }
 
@@ -194,18 +308,19 @@ extension MonthsRead on StoreDatabase {
           ),
       // Out of the range, a purchase only tells what came back beyond it.
       for (final MapEntry(key: id, value: back) in repaid.entries)
-        if (!firsts.containsKey(id))
-          MonthEntry(
-            id: id,
-            day: back.day,
-            currency: back.currency,
-            parts: const [],
-            isKnown: back.sum != null,
-            repaid: _repayments(back),
-            backOn: back.days,
-          ),
+        if (!firsts.containsKey(id)) _onlyBack(id, back),
     ];
   }
+
+  static MonthEntry _onlyBack(String id, PaidBack back) => MonthEntry(
+    id: id,
+    day: back.day,
+    currency: back.currency,
+    parts: const [],
+    isKnown: back.sum != null,
+    repaid: _repayments(back),
+    backOn: back.days,
+  );
 
   static Money? _original(QueryRow row, String column) => switch ((
     row.read<int?>(column),

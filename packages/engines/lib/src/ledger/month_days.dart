@@ -77,7 +77,7 @@ final class MonthDays {
       for (final one in all) {
         // What is late is planned today.
         final day = one.day < today ? today : one.day;
-        if (!isShown(day)) continue;
+        if (!isShown(day) || day > lastPlanned(today)) continue;
         (flows[day] ??= []).add(one);
         final isCounted = switch (one.kind) {
           .out => one.date?.terms.toAccountId == null,

@@ -1688,6 +1688,21 @@ Future<Map<String, int>> replay(int seed) async {
         .watch(first: month, last: month, until: d(until))
         .first;
     expect(read.recorded, isRecorded ? {month} : isEmpty, reason: why);
+    // The days of the calendar add up to the month (`ENG-037` rule 1).
+    final days = await store.months.watchDays(month, today: d(until)).first;
+    for (final code in {...codes.values}) {
+      var (moneyIn, moneyOut) = (0, 0);
+      for (var day = month.first; day <= d(until); day = day.addDays(1)) {
+        final one = days.on(day, Currency.of(code));
+        moneyIn += one.moneyIn.minor;
+        moneyOut += one.moneyOut.minor;
+      }
+      expect(
+        (moneyIn, moneyOut),
+        (sums[(code, 'in')] ?? 0, sums[(code, 'out')] ?? 0),
+        reason: 'the days of $code $why',
+      );
+    }
     for (final code in {...codes.values}) {
       final one = read.results[(month, code)];
       int of(String what) => sums[(code, what)] ?? 0;
