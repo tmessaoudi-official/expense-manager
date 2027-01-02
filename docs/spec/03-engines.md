@@ -2128,7 +2128,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   2. An account is checked when its last check is of this month or of the last day of the month before, when most statements close. One that no longer agrees is to be checked all the same: what the
      statement held was changed, or what was there when the cash was counted, or the opening balance. An entry that was found since, and that the count held, changes nothing of it. One that was
      found since, dated before the count, and that the count did not hold does: one of the two is wrong. What was written later and is of the day of the count may have come before it or after it: the count holds
-     when all that is dated before it, and some or none of these, make exactly what was counted.
+     when all that is dated before it, and some or none of these, make exactly what was counted. What is dated after it is not in it, unless an earlier count of a later day held it: the phone
+     went west, and the day began again.
   3. Otherwise it is to be checked when something moved since: an entry dated up to today that no statement holds; for cash, one dated after the last count, or written after it. An
      entry that was history when it was written (`GRD-016`) is no movement, nor one that waits for a rate, nor what the opening balance holds.
   4. An account that was never checked is to be checked too when it holds something. One that was written down this month is not, unless it no longer agrees: what it holds was typed
@@ -2148,6 +2149,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   11. The same, and 10,00 bought later on 4 January → checked; the expense of December changes → to check.
   12. Cash counted at 50,00 on 4 January, as the app said; the day after, a forgotten expense of 20,00 of 20 December is typed → to check.
   13. The same, with 20,00 withdrawn later on 4 January and a forgotten expense of 5,00 → to check.
+  14. An expense of 5,00 planned for 10 January; cash counted at 50,00 on 4 January, then at 50,00 on 5 January → checked, on 5 January and on 10 January.
 - **Source:** LED-022
 
 ### ENG-045 — What a bill cost through time

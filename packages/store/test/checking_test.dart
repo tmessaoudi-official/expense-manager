@@ -407,6 +407,29 @@ void main() {
       expect(row.agrees, isTrue);
     });
 
+    test('eng_044_v_14', () async {
+      await _store.entries.save([
+        Payment(
+          accountId: _cash,
+          day: Day(2027, 1, 10),
+          amount: _euros(-500),
+          splits: [Split(amount: _euros(-500))],
+        ),
+      ], changeAt(_minute++, on: Day(2027, 1, 4)));
+      await count(5000, 5000);
+      await _store.counts.save(
+        _cash,
+        counted: _euros(5000),
+        expected: _euros(5000),
+        change: changeAt(_minute++, on: Day(2027, 1, 5)),
+      );
+      for (final day in [Day(2027, 1, 5), Day(2027, 1, 10)]) {
+        final row = (await _store.checks.on(day))
+            .firstWhere((one) => one.held.account.id == _cash);
+        expect(row.agrees, isTrue, reason: '$day');
+      }
+    });
+
     test('more than the difference is to be checked', () async {
       await count(4300, 5000);
       final found = _paid(-700, 21, account: _cash);
