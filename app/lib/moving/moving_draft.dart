@@ -16,6 +16,9 @@ typedef MovingGround = ({
   /// The accounts here that an import before this one made or took, by what
   /// they are in the file: the user may have given them other names since.
   Map<String, String> known,
+
+  /// The names here of those that it wrote, by the key of what they were then.
+  Map<String, String> people,
   String language,
 });
 
@@ -247,7 +250,24 @@ final class MovingDraft {
       refused: no,
       texts: texts,
       joined: saved?.joined,
-    )._ticking();
+    )._renamed()._ticking();
+  }
+
+  /// Who was given another name here since an import, or was made one with
+  /// somebody else, is that one: a debt would be there twice.
+  MovingDraft _renamed() {
+    var next = this;
+    for (final MapEntry(:key, :value) in ground.people.entries) {
+      if (formerKey(value) == key) continue;
+      final person = next._everybody
+          .where((one) => formerKey(one.name) == key)
+          .firstOrNull;
+      if (person == null) continue;
+      final isLeft = next._isLeft(person.name);
+      next = next.withName(person, value);
+      if (isLeft) next = next.withPeopleLeft([value], isLeft: true);
+    }
+    return next;
   }
 
   /// The events that were [said], with the rows that they have now, and those
@@ -296,6 +316,9 @@ final class MovingDraft {
   /// done after each answer that these rest on: the same answers make the same
   /// draft when the file is picked again.
   MovingDraft _ticking() {
+    // A clean start writes none of them: what was said waits for the other way
+    // in.
+    if (isClean) return _ticked();
     // What is no double any more would be taken out where nobody sees it. It
     // is a loan, or a bill, before those are ticked.
     final twice = {for (final one in doubles) one.payment.row.id};
@@ -758,12 +781,19 @@ final class MovingDraft {
   late final List<EventUse> events = _eventUses();
 
   List<EventUse> _eventUses() {
+    final ids = {for (final one in _proposedEvents) ...one.rowIds};
+    final written = {
+      for (final one in reading.payments)
+        if (ids.contains(one.row.id) && _isWritten(one)) one.row.id,
+    };
     final found = <EventUse>[];
     final said = <EventChoice>{};
     for (final one in _proposedEvents) {
       final choice = _saidOf(one, choices.events);
       if (choice != null && !said.add(choice)) continue;
       final (:name, :kind, :first, :last, :rowIds) = choice ?? _chosen([one]);
+      // Nothing of it is brought in: it would be an event of no expense.
+      if (!rowIds.any(written.contains)) continue;
       found.add((
         of: choice == null
             ? [one]
@@ -775,7 +805,7 @@ final class MovingDraft {
         kind: kind,
         first: first,
         last: last,
-        rowIds: rowIds,
+        rowIds: rowIds.intersection(written),
         isOn: choice != null,
       ));
     }
@@ -1233,6 +1263,24 @@ final class MovingDraft {
       },
     },
   )._ticked();
+
+  /// Those of [ids] are one, called [name]: one of them goes on, and the others
+  /// are not expected. Null when none of them can.
+  MovingDraft? withRepeatsJoined(Set<String> ids, String name) {
+    final some = [
+      for (final one in repeats)
+        if (ids.contains(one.repeat.id) && one.fault == null) one.repeat.id,
+    ];
+    final stays =
+        some.where(choices.repeats.contains).firstOrNull ?? some.firstOrNull;
+    if (stays == null) return null;
+    return withRepeatsOff(ids.difference({stays}))
+        .withRepeat(stays, isOn: true)
+        .withRepeatName(stays, name);
+  }
+
+  MovingDraft withRepeatsOff(Iterable<String> ids) =>
+      ids.fold(this, (next, id) => next.withRepeat(id, isOn: false));
 
   MovingDraft withRepeatName(String id, String name) =>
       _with(choices.copyWith(repeatNames: {...choices.repeatNames, id: name}));

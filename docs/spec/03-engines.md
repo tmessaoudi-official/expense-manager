@@ -2140,6 +2140,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   8. A loan that says a birth, a wedding or a gift is proposed as a gift, ticked. One that says nothing is proposed without a tick, when 5 people or more gave within 60 days, and nothing had been
      lent to that person in the year before. What was ticked stays listed, whatever is said afterwards, and counts in nobody's loans.
   9. Everybody starts settled at the last day of the file, except those the user marks as still owing or owed, in the currency that was lent. What was lent here since is not settled with it.
+     What was written here as "owed before the app" up to that day goes: the history has it. The user sees each such sum before the yes. Two names are one person here when they are equal without case, accents
+     and signs.
   10. An old category that names a wedding, an engagement, a birth, a trip, a pilgrimage or a move is proposed as an event. Trips are cut where 45 days or more lie between two rows; one of fewer
      than 3 rows is not ticked.
   11. Two rows of one day, account, amount, category and text may be one typed twice; so may money given to somebody that also arrived on an account with their name, 3 days away at most: the user sees them. One that is taken out is written as a correction, for the other app counted it in its balance.
@@ -2157,7 +2159,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      its last day since on what the import brought, and says so; an expense that a bank or the user wrote, and that was said to have taken off what was past, stays and says so no more. A statement that completed a row of the import, or that brought again one that was taken out, typed ones as well, is undone first; so is the import, before a statement
      that was there before it.
      An account that the import made and that was used since stays, with its sum; so does what somebody owed before, while a later loan or return rests on it. The app says what stays. A later import knows again the
-     accounts of the one before, whatever their name is now.
+     accounts and the people of the one before, whatever their name is now, and with whomever a person was made one.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
   18. There are two ways in. A clean start writes no row: each account begins with what it holds today, the balance of the file with the later entries that are here (rule 22), or the one the user typed. One that is made opens
      today. One that is here keeps its entries and its first day, and its opening balance moves by what is missing; when that was not known, its first day is the one of its earliest entry. An account whose
@@ -2167,7 +2169,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   20. What the user removes is not written: a category, one of its texts, a person, an account. What its rows moved goes into the opening balance of each account that stays, so that the balance of today is the same. When an account is
      removed, so does each transfer between it and another one; what was lent from it is still lent, and is written as owed before the app. What comes back on it is not offered.
   21. What the user makes one becomes one: accounts of one currency, whose transfers between each other then go, and whose entries that come back between each other are not offered; categories; people; events; what comes back, of which one stays, under
-     the name the user gave. A name that the user gave is the name written.
+     the name the user gave. A name that the user gave is the name written. Two accounts that are each one of here already are not made one: the money of the second would stay beside the sum of both. An event of which every row is removed
+     is none.
   22. The day of the import is the one on which the file was first read: what was still to come then is not written later, when the same file is picked again. An entry that is here, that is no row of the file, and that
      is dated after its last day is later than the file; so is one of its last day that was written after the file was first read. Nothing of the other app says anything of it: it stays. Typed balances are asked again on another day.
 - **Test vectors:**
@@ -2194,6 +2197,9 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   20. Clean start on 31 December with 100,00; an account renamed, 30,00 spent and 10,00 of a debt of 40,00 paid back in January; undone; the history with the same file on 1 February → the account of the file less 30,00 plus 10,00, under its new
      name, and 30,00 still owed.
   21. Nothing is learned → 200 rows of groceries on 30 weeks say no usual week, no usual amount and no category.
+  22. Clean start on 31 December: Karim owes 40,00. He is given another name here, and 10,00 come back in January; undone; the history with the same file → 30,00, under the new name alone.
+  23. Karim owes 40,00 in the file, which ends on 31 December. Here: 9,00 and, with Omar, 7,00 owed before the app; 10,00 that Karim gave back on 2 January; 6,00 lent to Sami on 3 January → shown before, and true after: Karim 30,00,
+     Sami 6,00. Shown as going: 9,00 and 7,00.
 - **Source:** DCN-043, DCN-045. The layout is that of a real backup of 31 December 2026, read on that day.
 
 ### ENG-044 — Which accounts are to be checked this month

@@ -11819,7 +11819,7 @@
   "@movingAsk": {
     "description": "A question."
   },
-  "movingAskBody": "{rows, plural, one{Une opération vient} other{{rows} opérations viennent}} du fichier.",
+  "movingAskBody": "{rows, plural, =0{Aucune opération ne vient} one{Une opération vient} other{{rows} opérations viennent}} du fichier.",
   "@movingAskBody": {
     "description": "What a yes does.",
     "placeholders": {
@@ -11856,7 +11856,7 @@
   "@movingFailed": {
     "description": "The import failed."
   },
-  "movingDone": "{count, plural, one{Une opération importée} other{{count} opérations importées}}",
+  "movingDone": "{count, plural, =0{Aucune opération importée} one{Une opération importée} other{{count} opérations importées}}",
   "@movingDone": {
     "description": "What came.",
     "placeholders": {
@@ -12093,7 +12093,7 @@
   "@movingHabitsFrom": {
     "description": "The choice to learn habits only from a day on."
   },
-  "movingAccountsNew": "{count, plural, one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}",
+  "movingAccountsNew": "{count, plural, =0{Aucun compte} one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}",
   "@movingAccountsNew": {
     "description": "How many accounts the file holds, and how many of them are not in this app yet.",
     "placeholders": {
@@ -13037,6 +13037,26 @@
   "movingHereRemoved": "Aussi dans le fichier, mais vous l’avez retiré.",
   "@movingHereRemoved": {
     "description": "Entries here whose row was removed"
+  },
+  "movingNotInFileSame": "Pas dans le fichier\u00a0: ne change pas",
+  "@movingNotInFileSame": {
+    "description": "An account here that an import from another app leaves as it is"
+  },
+  "movingHereKeeps": "Aucune opération d’ici ne sera enlevée.",
+  "@movingHereKeeps": {
+    "description": "The ledger has entries, and all of them stay"
+  },
+  "movingUnsaid": "Ce que vous aviez noté ici comme dû avant l’application sera enlevé\u00a0: Money Manager a raison.",
+  "@movingUnsaid": {
+    "description": "Above the people whose debt of before the app goes with the import"
+  },
+  "movingJoinHere": "Plusieurs de ces comptes existent déjà ici, chacun avec son argent. Touchez-en un et choisissez d’abord «\u00a0Nouveau compte\u00a0».",
+  "@movingJoinHere": {
+    "description": "Why two accounts of the other app cannot be made one yet"
+  },
+  "movingJoinFaulty": "Aucune de ces lignes ne peut être suivie.",
+  "@movingJoinFaulty": {
+    "description": "Why several things that come back cannot be made one"
   },
   "movingStays": "{count, plural, one{Une opération plus récente que le fichier reste.} other{{count} opérations plus récentes que le fichier restent.}}",
   "@movingStays": {

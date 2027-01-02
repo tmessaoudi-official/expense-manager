@@ -121,14 +121,12 @@ class MovingPeoplePage extends ConsumerWidget {
           return next;
         },
       ),
-      // In a clean start, somebody who owes nothing does not come.
-      if (!draft.isClean)
-        (
-          name: texts.removeAction,
-          atLeast: 1,
-          refusal: null,
-          make: () async => draft.withPeopleLeft(names, isLeft: true),
-        ),
+      (
+        name: texts.removeAction,
+        atLeast: 1,
+        refusal: null,
+        make: () async => draft.withPeopleLeft(names, isLeft: true),
+      ),
     ];
   }
 
@@ -200,6 +198,7 @@ class MovingPeoplePage extends ConsumerWidget {
     final said = _sumsOf(draft, one.name);
     final inFile = draft.owedInFile(one.name);
     final here = draft.openWith(one.name);
+    final codes = {...said.keys, ...inFile.keys, ...here.keys};
     MovingOption<_About> plain(_About about, String name, {String? more}) =>
         (value: about, name: name, more: more, isChosen: false);
     final about = await pickOption<_About>(
@@ -220,12 +219,13 @@ class MovingPeoplePage extends ConsumerWidget {
           isChosen: one.isOwed,
         ),
         if (draft.isClean && one.isOwed)
-          for (final code in {...said.keys, ...inFile.keys, ...here.keys})
+          for (final code in codes)
             plain(
               _Sum(code),
               texts.movingOwedInAll,
               more: switch (said[code]) {
                 final sum? => context.owedSaid(sum),
+                null when codes.length > 1 => context.currencyName(.of(code)),
                 null => null,
               },
             ),
@@ -236,12 +236,11 @@ class MovingPeoplePage extends ConsumerWidget {
             texts.movingSeparate,
             more: names.join(' · '),
           ),
-        if (!draft.isClean)
-          plain(
-            const _Leave(),
-            texts.removeAction,
-            more: texts.movingRemovePersonMore,
-          ),
+        plain(
+          const _Leave(),
+          texts.removeAction,
+          more: texts.movingRemovePersonMore,
+        ),
       ],
     );
     if (about == null || !context.mounted) return;

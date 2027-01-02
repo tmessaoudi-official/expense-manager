@@ -362,6 +362,10 @@ CB 7,80
           'T-SHIRT S VERT',
         ],
         ['CRF 1L LAIT', 'CRF 500G FARINE', 'CRF X6 OEUFS', 'CRF 33CL COCA'],
+        ['LOT 100 SACS', 'LOT 250 VIS', 'LOT 500 CLOUS', 'LOT 120 PINCES'],
+        ['CRF 250 BISCUITS', 'CRF 500 FARINE', 'CRF 250 RIZ', 'CRF 100 THE'],
+        ['T-SHIRT BLANC', 'V-NECK NOIR', 'MI-BAS BEIGE', '4-PACK BIERE'],
+        ['T-SHIRT XL NOIR', 'MI-BAS 38 NOIR', 'VIT-C TUBE', '2-EN-1 SHAMPOING'],
         ['1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE'],
       ]) {
         final names = [

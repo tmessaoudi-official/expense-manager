@@ -4638,7 +4638,7 @@ Future<Map<String, int>> replay(int seed) async {
         gifts: (given: const ToNothing(), received: const ToNothing()),
       ).plan(choices, today: today),
     );
-    final here = await store.moving.preview(file, today: today);
+    final here = await store.moving.preview(file, today: today, somebody: 'x');
     final had = {for (final one in await store.entries.readWhole()) one.id};
     met['moved in'] = met['moved in']! + 1;
     met['started clean'] =

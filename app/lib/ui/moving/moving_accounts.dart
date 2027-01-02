@@ -86,6 +86,9 @@ class MovingAccountsPage extends StatelessWidget {
         atLeast: 2,
         refusal: {for (final one in some) one.balance.currency.code}.length > 1
             ? texts.movingJoinCurrency
+            // The money of the second one would stay beside the sum of both.
+            : some.where((one) => one.here != null).length > 1
+            ? texts.movingJoinHere
             : null,
         make: () async {
           // One that is here keeps the name that it has.

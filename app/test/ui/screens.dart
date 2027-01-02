@@ -1703,12 +1703,30 @@ final List<ScreenUnderTest> _movingScreens = [
     ('gifts', [..._movingRest, _part('Cadeaux', 'Gifts')]),
     ('events', [..._movingRest, _part('Événements', 'Events')]),
     (
+      'events, one chosen',
+      [
+        ..._movingRest,
+        _part('Événements', 'Events'),
+        Icons.checklist,
+        'Voyage Lisbonne',
+      ],
+    ),
+    (
       'doubles',
       [..._movingRest, _part('Doublons possibles', 'Possible doubles')],
     ),
     (
       'what comes again',
       [..._movingRest, _part('Ce qui revient', 'What comes back')],
+    ),
+    (
+      'what comes again, one that cannot',
+      [
+        ..._movingRest,
+        _part('Ce qui revient', 'What comes back'),
+        Icons.checklist,
+        'Musique',
+      ],
     ),
     ('habits', [..._movingRest, _part('Vos habitudes', 'Your habits')]),
     (
@@ -1733,6 +1751,7 @@ final List<ScreenUnderTest> _movingScreens = [
     ),
   ])
     _filled('moving, $name', path),
+  _filled('moving, what goes', _movingCheck, ledger: fillOwedBefore),
   _filled('moving, done', _moving, ledger: fillMoved),
 ];
 

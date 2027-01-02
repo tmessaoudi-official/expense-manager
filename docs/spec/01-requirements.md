@@ -765,7 +765,7 @@ later are at feature level: a title, a phase and a short description.
   12. 20,000 rows come in within 60 seconds on the reference phone of `NFR-001`, with visible progress.
   13. First the user chooses between a clean start and the whole history, each with what it gives and what it costs. The choice can be changed until the yes, and nothing that was said is lost.
   14. Accounts, categories and loans come first, then all the rest. In each list one can give another name, make several one, and remove several at once; what was removed stays listed, and comes back with one touch.
-  15. The check says what each account will hold, what goes into its starting sum, and who owes what, before the yes.
+  15. The check says what each account will hold, those that the file does not have too, what goes into its starting sum, and who owes what, with what was said here and goes, before the yes.
   16. A clean start takes out nothing of this app, and asks for no backup. The whole history leaves in place what was written here after the file.
   17. A clean start, a month of use, its undo, and then the whole history with the same file give what the file and that month say.
 - **Source:** DCN-023, DCN-043, DCN-045. Layout of the backup: [Source: a real one, read on 2026-12-31]. Layout of the export: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;

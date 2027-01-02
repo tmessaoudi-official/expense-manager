@@ -99,6 +99,7 @@ MovingChoices _said({
   Set<String> leftPeople = const {},
   Set<String> repeats = const {},
   Map<String, String> repeatNames = const {},
+  Map<String, String> people = const {},
   bool learnsNothing = false,
 }) => MovingChoices(
   door: door,
@@ -113,7 +114,7 @@ MovingChoices _said({
         (categoryId: id, isIncome: isIncome): const ToLoans(),
     ...targets,
   },
-  people: const {'karim': 'Karim', 'sami': 'Sami'},
+  people: {'karim': 'Karim', 'sami': 'Sami', ...people},
   realBalances: realBalances,
   stillOwed: stillOwed,
   owedInAll: owedInAll,
@@ -161,7 +162,11 @@ MovingFile _file(FormerLedger former, MovingChoices choices, {Change? readOn}) {
 Future<String> _save(MovingFile file) async => await _store.moving.save(
   file,
   _change(),
-  stamp: (await _store.moving.preview(file, today: _day)).stamp,
+  stamp: (await _store.moving.preview(
+    file,
+    today: _day,
+    somebody: _words.somebody,
+  )).stamp,
   words: _words,
 );
 
@@ -305,7 +310,11 @@ void main() {
         _said(door: .clean, accounts: {'bank': here}),
       );
       expect(
-        (await _store.moving.preview(file, today: today)).entries,
+        (await _store.moving.preview(
+          file,
+          today: today,
+          somebody: _words.somebody,
+        )).entries,
         isEmpty,
       );
     });
@@ -575,7 +584,11 @@ void main() {
         _row(.expense, '2026-12-31', '12', category: 'food'),
       ]);
       final file = _file(former, _said(accounts: {'bank': here}), readOn: read);
-      final seen = await _store.moving.preview(file, today: _day);
+      final seen = await _store.moving.preview(
+        file,
+        today: _day,
+        somebody: _words.somebody,
+      );
       expect({for (final one in seen.staying) one.id}, {after, later});
       expect(seen.later, {'bank': _euros(-1500)});
       expect(
@@ -601,7 +614,11 @@ void main() {
           targets: {(categoryId: 'bets', isIncome: false): const ToStart()},
         ),
       );
-      final seen = await _store.moving.preview(file, today: _day);
+      final seen = await _store.moving.preview(
+        file,
+        today: _day,
+        somebody: _words.somebody,
+      );
       expect(
         {for (final one in seen.entries) one.entry.id: one.found},
         {bet: HereFound.removed},
@@ -646,7 +663,11 @@ void main() {
         _former([_row(.expense, '2026-12-10', '30', category: 'food')]),
         _said(accounts: {'bank': here}),
       );
-      final seen = await _store.moving.preview(file, today: _day);
+      final seen = await _store.moving.preview(
+        file,
+        today: _day,
+        somebody: _words.somebody,
+      );
       expect(seen.entries.single.losses, isEmpty);
       await _save(file);
       final repaid = await _store.repayments.watchRepaid(back).first;
@@ -686,6 +707,39 @@ void main() {
   });
 
   group('undone', () {
+    test('a line of a statement that stayed is none that came again', () async {
+      final here = await _open('Banque', 100000, Day(2026, 11, 1));
+      final typed = await _pay(here, -1234, Day(2026, 12, 10));
+      final seen = await _store.imports.judge(here, [
+        StatementLine(
+          line: 1,
+          day: Day(2026, 12, 12),
+          amount: _euros(-1234),
+          label: 'CB AILLEURS',
+        ),
+      ]);
+      await _store.imports.save(
+        StatementImport(
+          accountId: here,
+          fileName: 'releve.csv',
+          sha256: 'releve',
+          lines: [(seen: seen.single, choice: const CreateEntry())],
+        ),
+        _change(),
+      );
+      final before = await wholeOf(_db);
+      final file = _file(
+        _former([_row(.expense, '2026-12-11', '5', category: 'food')]),
+        _said(accounts: {'bank': here}),
+      );
+      final batch = await _save(file);
+      expect(await _ids(), isNot(contains(typed)));
+      // Counted, for the app shows it as what is out.
+      expect(await _store.moving.takenOut(batch), hasLength(1));
+      await _store.moving.undo(batch, _change());
+      await expectAs(_db, before);
+    });
+
     test('what was used since stays, and is told', () async {
       final batch = await _save(
         _file(
@@ -753,6 +807,200 @@ void main() {
       expect(await _owed(), {'Karim': 3000});
       expect(await _ids(), containsAll([spent, back]));
     });
+  });
+
+  group('who owes what, whatever their name is', () {
+    FormerLedger former() => _former([
+      _row(.income, '2024-01-05', '140', category: 'pay'),
+      _row(.expense, '2024-03-01', '40', category: 'karim'),
+    ]);
+    final owing = {formerKey('Karim')};
+
+    /// A clean start, 10,00 that came back since, then [named], and the undo.
+    Future<void> started(Future<void> Function(String person) named) async {
+      _day = Day(2026, 12, 31);
+      final first = await _save(
+        _file(former(), _said(door: .clean, stillOwed: owing)),
+      );
+      _day = Day(2027, 1, 20);
+      final made = (await _accounts())['Compte']!;
+      await _lend(made.id!, 1000, Day(2027, 1, 12), 'Karim');
+      await named((await _store.people.watch().first).single.id);
+      _day = Day(2027, 2, 1);
+      await _store.moving.undo(first, _change());
+    }
+
+    Future<void> history() async {
+      final known = await _store.moving.knownPeople();
+      await _save(
+        _file(
+          former(),
+          _said(
+            accounts: await _store.moving.knownAccounts(),
+            people: {'karim': known[formerKey('Karim')]!},
+            stillOwed: {formerKey(known[formerKey('Karim')]!)},
+          ),
+          readOn: changeAt(1, on: Day(2026, 12, 31)),
+        ),
+      );
+    }
+
+    test('eng_043_v_22', () async {
+      await started((id) => _store.people.rename(id, 'Karim Ali', _change()));
+      expect(await _store.moving.knownPeople(), {
+        formerKey('Karim'): 'Karim Ali',
+      });
+      await history();
+      expect(await _owed(), {'Karim Ali': 3000});
+    });
+
+    test('and with somebody they were made one with', () async {
+      await started((id) async {
+        final account = (await _accounts())['Compte']!;
+        await _lend(account.id!, -500, Day(2027, 1, 13), 'Ali');
+        final all = await _store.people.watch().first;
+        await _store.people.merge(
+          from: id,
+          into: all.singleWhere((one) => one.name == 'Ali').id,
+          change: _change(),
+        );
+      });
+      await history();
+      expect(await _owed(), {'Ali': 3500});
+    });
+
+    test('a hyphen makes nobody else', () async {
+      _day = Day(2026, 12, 31);
+      final here = await _open('Banque', 100000, Day(2026, 12, 1));
+      await _lend(here, -2000, Day(2026, 12, 2), 'Jean-Pierre');
+      final choices = _said(
+        door: .clean,
+        people: {'karim': 'Jean Pierre'},
+        stillOwed: {formerKey('Jean Pierre')},
+        owedInAll: {
+          formerKey('Jean Pierre'): {'EUR': 7000},
+        },
+      );
+      final first = await _save(_file(former(), choices));
+      expect(await _owed(), {'Jean-Pierre': 7000});
+      await _store.moving.undo(first, _change());
+      await _save(
+        _file(
+          former(),
+          _said(
+            people: {'karim': 'Jean Pierre'},
+            stillOwed: {formerKey('Jean Pierre')},
+          ),
+        ),
+      );
+      // What was lent here is later than the file.
+      expect(await _owed(), {'Jean-Pierre': 6000});
+    });
+
+    test('eng_043_v_23', () async {
+      _day = Day(2026, 12, 31);
+      final here = await _open('Banque', 100000, Day(2024, 1, 1));
+      await _store.loans.start(
+        'Karim',
+        _euros(900),
+        Day(2024, 1, 2),
+        _change(),
+      );
+      await _store.loans.start('Omar', _euros(700), Day(2024, 1, 3), _change());
+      _day = Day(2027, 1, 5);
+      await _lend(here, 1000, Day(2027, 1, 2), 'Karim');
+      await _lend(here, -600, Day(2027, 1, 3), 'Sami');
+      await _lend(here, -50, Day(2027, 1, 9), 'Sami');
+      final file = _file(
+        former(),
+        _said(accounts: {'bank': here}, stillOwed: owing),
+      );
+      final told = await _store.moving.preview(
+        file,
+        today: _day,
+        somebody: _words.somebody,
+      );
+      Map<String, int> sums(Iterable<PersonOwes> some) => {
+        for (final (:name, :sum) in some) name: sum.minor,
+      };
+      expect(sums(told.owed), {'Karim': 3000, 'Sami': 600});
+      expect(sums(told.unsaid), {'Karim': 900, 'Omar': 700});
+      await _save(file);
+      expect({
+        for (final MapEntry(:key, :value) in (await _owed()).entries)
+          if (value != 0) key: value,
+      }, sums(told.owed));
+    });
+
+    test('is told before a clean start too', () async {
+      _day = Day(2026, 12, 31);
+      final here = await _open('Banque', 100000, Day(2024, 1, 1));
+      await _lend(here, -600, Day(2026, 12, 3), 'Sami');
+      await _lend(here, -100, Day(2026, 12, 3), 'Karim');
+      final file = _file(
+        former(),
+        _said(
+          door: .clean,
+          stillOwed: owing,
+          owedInAll: {
+            formerKey('Karim'): {'EUR': 5000},
+          },
+        ),
+      );
+      final told = await _store.moving.preview(
+        file,
+        today: _day,
+        somebody: _words.somebody,
+      );
+      expect(told.unsaid, isEmpty);
+      await _save(file);
+      expect(
+        {for (final (:name, :sum) in told.owed) name: sum.minor},
+        {'Karim': 5000, 'Sami': 600},
+      );
+      expect(await _owed(), {'Karim': 5000, 'Sami': 600});
+    });
+  });
+
+  group('an account that the file leaves alone', () {
+    test('has only a day to come, and holds what the user says', () async {
+      final here = await _open('Banque', 0, today);
+      await _pay(here, -500, today.addDays(10));
+      await _save(
+        _file(
+          _former([]),
+          _said(accounts: {'bank': here}, realBalances: {'bank': 9000}),
+        ),
+      );
+      expect(await _holds(), {'Banque': 9000});
+      _day = today.addDays(11);
+      expect(await _holds(), {'Banque': 8500});
+    });
+
+    test('is not in it, and is told with what stays on it', () async {
+      final here = await _open('Ailleurs', 5000, Day(2024, 1, 1));
+      await _pay(here, -700, Day(2024, 1, 20));
+      final last = Day(2024, 1, 5);
+      final file = _file(
+        _former([_row(.income, '$last', '140', category: 'pay')]),
+        _said(),
+        readOn: changeAt(0, on: last),
+      );
+      await _pay(here, -300, Day(2024, 2, 1));
+      final told = await _store.moving.preview(
+        file,
+        today: today,
+        somebody: _words.somebody,
+      );
+      await _save(file);
+      expect(told.others, {here: _euros((await _holds())['Ailleurs']!)});
+    });
+  });
+
+  test('a history that brings nothing is none the less a history', () async {
+    await _save(_file(_former([]), _said()));
+    final record = (await _store.moving.watch().first)!;
+    expect((record.isClean, record.period), (false, null));
   });
 
   group('nothing is learned', () {

@@ -15,6 +15,9 @@ enum HereFound { once, removed, several, never }
 /// An entry of this app, which an import from another app takes out.
 typedef EntryHere = ({Entry entry, HereFound found, Set<MovingLoss> losses});
 
+/// What is between the user and somebody: above zero, they owe the user.
+typedef PersonOwes = ({String name, Money sum});
+
 /// What an import would do to the ledger that is here.
 final class MovingHere {
   const new({
@@ -22,6 +25,9 @@ final class MovingHere {
     required this.staying,
     required this.later,
     required this.waiting,
+    required this.others,
+    required this.owed,
+    required this.unsaid,
     required this.stamp,
   });
 
@@ -37,6 +43,18 @@ final class MovingHere {
   /// The accounts here where one of these waits for its rate: what they hold
   /// changes once it is known.
   final Set<String> waiting;
+
+  /// What each account here that is none of the file will hold, by its
+  /// identifier.
+  final Map<String, Money> others;
+
+  /// What will be between the user and each person, by name, in each currency
+  /// where that is something.
+  final List<PersonOwes> owed;
+
+  /// What the user had said that somebody owed before the app, and that goes:
+  /// the file says it (`ENG-043` rule 9).
+  final List<PersonOwes> unsaid;
 
   /// What the ledger was when the user saw this: the import asks for it.
   final String stamp;

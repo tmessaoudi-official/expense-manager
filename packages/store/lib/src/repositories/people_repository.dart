@@ -173,6 +173,19 @@ UNION SELECT person_id FROM loan_change''').get())
           updatedAt: Value(change.at),
         ),
       );
+      // Who the file of another app calls by the first name is this one now.
+      await (_db.update(_db.importTouchedTable)..where(
+            (row) =>
+                row.touchedTable.equals('person') &
+                row.rowId.equals(from) &
+                row.formerRef.isNotNull(),
+          ))
+          .write(
+            ImportTouchedTableCompanion(
+              rowId: Value(into),
+              updatedAt: Value(change.at),
+            ),
+          );
     }
     await _write(
       from,

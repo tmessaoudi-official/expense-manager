@@ -13,6 +13,7 @@ import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/known_entries.dart';
+import 'package:store/src/repositories/loan_repository.dart';
 import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
@@ -54,6 +55,15 @@ typedef MovingFile = ({
   MovingPlan plan,
   MovingChoices choices,
 });
+
+extension on MovingFile {
+  /// Whether what was said here of a day, written at a moment, is later than
+  /// the file (`ENG-043` rule 22).
+  bool Function(Day day, DateTime at) laterThan(Day today) {
+    final last = reading.lastDay ?? today;
+    return (day, at) => day > last || day == last && at.isAfter(readAt);
+  }
+}
 
 /// What an import from another app brought.
 typedef MovingRecord = ({
@@ -139,8 +149,8 @@ final class MovingRepository {
       leftOut: row.leftOutCount,
       accounts: row.createdAccountCount,
       categories: row.createdCategoryCount,
-      // Each account of a history has a row, or a correction of its balance.
-      isClean: row.createdCount == 0 && row.periodEnd == null,
+      // A history has an end, whatever it brought.
+      isClean: row.periodEnd == null,
     );
   });
 
@@ -161,6 +171,23 @@ final class MovingRepository {
       row.read<String>('ref'): row.read<String>('id'),
   };
 
+  /// The name here of each person that an import before this one wrote, by the
+  /// one they had in it, as [formerKey] writes that: the user may have given
+  /// them another since, or made two of them one.
+  Future<Map<String, String>> knownPeople() async => {
+    for (final row
+        in await _db
+            .customSelect(
+              'SELECT h.former_ref AS ref, p.name FROM import_touched h '
+              'JOIN person p ON p.id = h.row_id '
+              "WHERE h.touched_table = 'person' "
+              'AND h.former_ref IS NOT NULL AND p.deleted_at IS NULL '
+              'ORDER BY h.created_at, h.id',
+            )
+            .get())
+      row.read<String>('ref'): row.read<String>('name'),
+  };
+
   Future<ImportBatchRow?> _live() =>
       (_db.select(_batches)..where(
             (row) =>
@@ -172,9 +199,11 @@ final class MovingRepository {
   /// What the import would do to what is here. In a history every entry goes
   /// out but the later ones, for the other app is the truth, and what was added
   /// to one that is there too is given to its row. A clean start takes none.
+  /// [somebody] is whoever was lent to without a name.
   Future<MovingHere> preview(
     MovingFile file, {
     required Day today,
+    required String somebody,
   }) => _db.transaction(() async {
     final here = await EntryRepository(_db).readWhole();
     final found = await _found(here, file);
@@ -186,7 +215,16 @@ final class MovingRepository {
         // back.
         loss == .receipt && found.of.containsKey(id) ||
         loss == .repayment && repaid.contains(id);
+    final (:owed, :unsaid) = await _loansAfter(
+      file,
+      found.later,
+      today: today,
+      somebody: somebody,
+    );
     return MovingHere(
+      others: await _othersAfter(file, later, today),
+      owed: owed,
+      unsaid: unsaid,
       stamp: await _db.movingStamp(),
       later: _laterOf(later, file, today),
       waiting: {
@@ -218,6 +256,94 @@ final class MovingRepository {
       ],
     );
   });
+
+  /// What each account that the file does not know will hold.
+  Future<Map<String, Money>> _othersAfter(
+    MovingFile file,
+    List<TransactionRow> later,
+    Day today,
+  ) async {
+    final plan = file.plan;
+    final there = {for (final id in plan.held.keys) ?file.choices.accounts[id]};
+    return {
+      for (final one in await AccountRepository(_db).balancesOn(today))
+        if (!there.contains(one.account.id))
+          one.account.id!: plan.isClean
+              ? one.balance
+              : _leftOn(one.account, later, today),
+    };
+  }
+
+  /// Who owes what once the [file] is written, and what was said here of before
+  /// the app that goes with it.
+  Future<({List<PersonOwes> owed, List<PersonOwes> unsaid})> _loansAfter(
+    MovingFile file,
+    Set<String> later, {
+    required Day today,
+    required String somebody,
+  }) async {
+    final plan = file.plan;
+    final said = {
+      for (final MapEntry(:key, :value) in plan.owed.entries)
+        for (final sum in value.values)
+          (formerKey(key.isEmpty ? somebody : key), sum.currency.code): (
+            name: key.isEmpty ? somebody : key,
+            sum: sum,
+          ),
+    };
+    final there = {
+      for (final one in plan.payments)
+        if (one.target is ToLoans)
+          (
+            formerKey(one.person ?? somebody),
+            (one.payment.original ?? one.payment.amount).currency.code,
+          ),
+      for (final MapEntry(:key, :value) in plan.owedBefore.entries)
+        for (final code in value.keys)
+          (formerKey(key.isEmpty ? somebody : key), code),
+    };
+    final isLater = file.laterThan(today);
+    final owed = <PersonOwes>[];
+    final unsaid = <PersonOwes>[];
+    for (final one in await LoanRepository(_db).all(today)) {
+      final key = (formerKey(one.name), one.currency.code);
+      final inFile = said.remove(key)?.sum;
+      if (plan.isClean) {
+        owed.add((name: one.name, sum: inFile ?? one.trail.now));
+        continue;
+      }
+      var sum = inFile ?? Money.zero(one.currency);
+      for (final LoanLine(:move) in one.trail.lines) {
+        final isKept = switch (move.from) {
+          .entry => later.contains(move.id),
+          .start =>
+            isLater(move.day, DateTime.fromMillisecondsSinceEpoch(move.at)) &&
+                !there.contains(key),
+          .settled =>
+            isLater(move.day, DateTime.fromMillisecondsSinceEpoch(move.at)) &&
+                !file.choices.stillOwed.contains(key.$1) &&
+                !(one.name == somebody && file.choices.stillOwed.contains('')),
+        };
+        if (!isKept) {
+          if (move.from == .start) {
+            unsaid.add((name: one.name, sum: move.amount));
+          }
+        } else if (move.from == .settled) {
+          sum = Money.zero(one.currency);
+        } else if (move.day <= today) {
+          sum += move.amount;
+        }
+      }
+      owed.add((name: one.name, sum: sum));
+    }
+    return (
+      owed: [
+        for (final one in [...said.values, ...owed])
+          if (!one.sum.isZero) one,
+      ],
+      unsaid: unsaid,
+    );
+  }
 
   Future<HereInFile> _found(List<Entry> here, MovingFile file) => _db.matchesOf(
     here,
@@ -322,6 +448,7 @@ final class MovingRepository {
         since: _firstOf(later),
         onProgress: onProgress,
       );
+      await writer.readPeople();
       if (plan.isClean) {
         await _startFrom(writer, change);
       } else {
@@ -351,6 +478,17 @@ final class MovingRepository {
         {...found.of, ...found.removed},
         change,
       );
+      // Nothing of them changed: only who they are in the file is kept.
+      for (final MapEntry(:key, :value) in (await writer.people()).entries) {
+        await _insertTouched(
+          [(table: 'person', id: value, former: const {})],
+          batch,
+          change,
+          refs: {
+            'person': {value: key},
+          },
+        );
+      }
       if (!plan.isClean) {
         await _startHabits(
           batch,
@@ -430,11 +568,9 @@ final class MovingRepository {
       if (await _db.isOfLoan(id)) continue;
       await SeriesRepository(_db).link(series, day, id, change);
     }
-    final last = file.reading.lastDay ?? change.today;
     await writer.settleLoans(
-      last,
-      isLater: (day, at) =>
-          day > last || day == last && at.isAfter(file.readAt),
+      file.reading.lastDay ?? change.today,
+      isLater: file.laterThan(change.today),
     );
   }
 
@@ -493,7 +629,9 @@ final class MovingRepository {
             fileSha256: file.sha256,
             importedAt: change.at,
             periodStart: days.firstOrNull,
-            periodEnd: days.lastOrNull,
+            periodEnd: file.plan.isClean
+                ? null
+                : days.lastOrNull ?? file.reading.lastDay ?? change.today,
             rowCount: file.former.rows.length,
             createdCount:
                 file.plan.payments.length +
@@ -765,7 +903,10 @@ final class MovingRepository {
                 'AND t.import_hash IS NOT NULL AND (t.import_hash IN '
                 '(SELECT value FROM json_each(?1)) OR t.import_batch_id IN '
                 "(SELECT b.id FROM import_batch b WHERE b.kind = 'statement')) "
-                // One of before the import is no line that came since.
+                // One of before the import is no line that came since, whether
+                // it was taken out or stays.
+                'AND t.created_at > '
+                '(SELECT created_at FROM import_batch WHERE id = ?2) '
                 'AND NOT EXISTS (SELECT 1 FROM import_touched h '
                 "WHERE h.row_id = t.id AND h.touched_table = 'transaction' "
                 'AND h.deleted_at IS NULL) ORDER BY t.date, t.id',
@@ -773,6 +914,7 @@ final class MovingRepository {
                   Variable(
                     jsonEncode([for (final one in out) ?one.importHash]),
                   ),
+                  Variable(batch),
                 ],
               )
               .get())

@@ -177,6 +177,12 @@ class MovingEventsPage extends StatelessWidget {
           return name == null ? null : draft.withEventsJoined(some, name);
         },
       ),
+      (
+        name: context.texts.removeAction,
+        atLeast: 1,
+        refusal: null,
+        make: () async => draft.withEventsOff(some),
+      ),
     ];
   }
 
@@ -275,6 +281,7 @@ class MovingRepeatsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MovingPage(
     title: context.texts.movingRepeats,
+    several: _several,
     parts: (context, draft, say) {
       final texts = context.texts;
       if (draft.repeats.isEmpty) {
@@ -283,44 +290,97 @@ class MovingRepeatsPage extends StatelessWidget {
       return [
         MovingNote(texts.movingRepeatsHelp),
         for (final one in draft.repeats)
-          _Tick(
-            title: switch (draft.repeatName(one.repeat)) {
-              '' => context.repeatTitle(draft, one.repeat),
-              final name => name,
-            },
-            said: [
-              if (one.amount case final amount?) context.money(amount),
-              if ((one.repeat.pace, one.next) case (
-                final pace?,
-                final next?,
-              )) ...[
-                context.scheduleName(formerRecurrence(pace, next)),
-                texts.seriesNext(context.dayInside(next, today: draft.today)),
-              ],
-              if (one.fault case final fault?)
-                context.repeatFault(fault)
-              else if (one.isHere)
-                texts.movingRepeatHere,
-            ],
-            isOn: draft.choices.repeats.contains(one.repeat.id),
-            onChanged: one.fault == null
-                ? (isOn) => say(draft.withRepeat(one.repeat.id, isOn: isOn))
-                : null,
-            onMore: one.fault == null
-                ? () async {
-                    final name = await askName(
-                      context,
-                      title: texts.movingRename,
-                      start: draft.repeatName(one.repeat),
-                    );
-                    if (name == null) return;
-                    say(draft.withRepeatName(one.repeat.id, name));
-                  }
-                : null,
-          ),
+          if (isChoosing(context))
+            MovingLine(
+              id: one.repeat.id,
+              title: _nameOf(context, draft, one),
+              said: _said(context, draft, one),
+              onTap: () {},
+            )
+          else
+            _Tick(
+              title: _nameOf(context, draft, one),
+              said: _said(context, draft, one),
+              isOn: draft.choices.repeats.contains(one.repeat.id),
+              onChanged: one.fault == null
+                  ? (isOn) => say(draft.withRepeat(one.repeat.id, isOn: isOn))
+                  : null,
+              onMore: one.fault == null
+                  ? () async {
+                      final name = await askName(
+                        context,
+                        title: texts.movingRename,
+                        start: draft.repeatName(one.repeat),
+                      );
+                      if (name == null) return;
+                      say(draft.withRepeatName(one.repeat.id, name));
+                    }
+                  : null,
+            ),
       ];
     },
   );
+
+  static String _nameOf(
+    BuildContext context,
+    MovingDraft draft,
+    RepeatProposal one,
+  ) => switch (draft.repeatName(one.repeat)) {
+    '' => context.repeatTitle(draft, one.repeat),
+    final name => name,
+  };
+
+  static List<String> _said(
+    BuildContext context,
+    MovingDraft draft,
+    RepeatProposal one,
+  ) => [
+    if (one.amount case final amount?) context.money(amount),
+    if ((one.repeat.pace, one.next) case (final pace?, final next?)) ...[
+      context.scheduleName(formerRecurrence(pace, next)),
+      context.texts.seriesNext(context.dayInside(next, today: draft.today)),
+    ],
+    if (one.fault case final fault?)
+      context.repeatFault(fault)
+    else if (one.isHere)
+      context.texts.movingRepeatHere,
+  ];
+
+  static List<MovingDeed> _several(
+    BuildContext context,
+    MovingDraft draft,
+    Set<String> chosen,
+  ) {
+    final texts = context.texts;
+    final some = [
+      for (final one in draft.repeats)
+        if (chosen.contains(one.repeat.id)) one,
+    ];
+    return [
+      (
+        name: texts.movingJoin,
+        atLeast: 2,
+        refusal: some.any((one) => one.fault == null)
+            ? null
+            : texts.movingJoinFaulty,
+        make: () async {
+          final name = await askName(
+            context,
+            title: texts.movingJoinName,
+            names: {for (final one in some) _nameOf(context, draft, one)}
+                .toList(),
+          );
+          return name == null ? null : draft.withRepeatsJoined(chosen, name);
+        },
+      ),
+      (
+        name: texts.removeAction,
+        atLeast: 1,
+        refusal: null,
+        make: () async => draft.withRepeatsOff(chosen),
+      ),
+    ];
+  }
 }
 
 enum _Habits { all, since, none }

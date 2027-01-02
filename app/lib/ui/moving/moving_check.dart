@@ -48,9 +48,14 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
   /// The ledger changed since the user looked at this page.
   bool _isMoved = false;
 
+  /// What is not looked at yet waits for the language of the page.
+  bool _isNew = true;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_isNew) return;
+    _isNew = false;
     unawaited(_look());
   }
 
@@ -63,7 +68,11 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
       here = await ref
           .read(storeProvider)
           .moving
-          .preview(draft.toWrite(), today: ref.read(todayProvider));
+          .preview(
+            draft.toWrite(),
+            today: ref.read(todayProvider),
+            somebody: context.texts.movingSomebody,
+          );
       // Every failure of the storage ends the same way for the user.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {}
@@ -91,6 +100,7 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
                       ),
                       if (here.entries.isNotEmpty)
                         texts.movingHereGoes(here.entries.length),
+                      if (here.unsaid.isNotEmpty) texts.movingUnsaid,
                     ])
               .join('\n\n'),
       action: draft.isClean ? texts.movingDoClean : texts.movingDo,
@@ -165,7 +175,7 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     final isReady = draft != null && here != null;
     final needsBackup =
         here != null &&
-        here.entries.isNotEmpty &&
+        (here.entries.isNotEmpty || here.unsaid.isNotEmpty) &&
         !(ref.watch(movingBackedUpProvider).value ?? false);
     return PopScope(
       canPop: !_isWorking,
@@ -255,7 +265,7 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
         ),
       ],
       ..._balances(context, draft, here),
-      ..._owed(context, draft),
+      ..._owed(context, here),
       if (draft.isClean)
         MovingNote(texts.movingCleanStays)
       else
@@ -285,12 +295,6 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
           Transfer(:final fromId, :final toId) => [fromId, toId],
         },
     };
-    final others = [
-      for (final one in draft.ground.accounts)
-        if (touched.contains(one.id) &&
-            !draft.accounts.any((each) => each.here?.id == one.id))
-          one,
-    ];
     List<String> said(FormerAccountUse one, Money balance) {
       final id = one.account.id;
       final had = now[one.here?.id];
@@ -328,47 +332,43 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
             money: balance,
             onTap: () => openRealBalance(context, one, now: balance),
           ),
-      for (final one in others)
-        LedgerTile(
-          leading: LookBadge(
-            icon: accountIcon(one.type),
-            colour: LookColour.blue,
+      // Each of the others: money that nobody looks at would be counted beside
+      // that of the file.
+      for (final one in draft.ground.accounts)
+        if (here.others[one.id] case final balance?
+            when touched.contains(one.id) || !balance.isZero)
+          LedgerTile(
+            leading: LookBadge(
+              icon: accountIcon(one.type),
+              colour: LookColour.blue,
+            ),
+            title: one.title,
+            subtitle: [
+              if (touched.contains(one.id))
+                texts.movingNotInFile
+              else
+                texts.movingNotInFileSame,
+              if (touched.contains(one.id) && balance != one.opening)
+                texts.movingWithLater,
+              if (here.waiting.contains(one.id)) texts.movingNoRateYet,
+            ].join(' · '),
+            money: balance,
+            onTap: null,
           ),
-          title: one.title,
-          subtitle: texts.movingNotInFile,
-          money: one.opening,
-          onTap: null,
-        ),
     ];
   }
 
-  /// Who owes what once it is written. What is open here with somebody the file
-  /// does not speak of stays in a clean start.
-  List<Widget> _owed(BuildContext context, MovingDraft draft) {
-    final texts = context.texts;
-    final owed = draft.plan.owed;
-    final open = [
-      for (final MapEntry(:key, :value) in owed.entries)
-        for (final sum in value.values)
-          if (!sum.isZero)
-            (name: key.isEmpty ? texts.movingSomebody : key, sum: sum),
-      if (draft.isClean)
-        for (final one in draft.ground.loans)
-          if (!one.trail.now.isZero &&
-              !owed.entries.any(
-                (each) =>
-                    formerKey(each.key) == formerKey(one.name) &&
-                    each.value.containsKey(one.currency.code),
-              ))
-            (name: one.name, sum: one.trail.now),
-    ];
-    return [
-      MovingHeading(texts.movingOwedAfter),
-      if (open.isEmpty) MovingNote(texts.movingOwedNone),
-      for (final (:name, :sum) in open)
-        LedgerTile(title: name, subtitle: context.owedSaid(sum), onTap: null),
-    ];
-  }
+  /// Who owes what once it is written, with what stays of here.
+  List<Widget> _owed(BuildContext context, MovingHere here) => [
+    MovingHeading(context.texts.movingOwedAfter),
+    if (here.owed.isEmpty) MovingNote(context.texts.movingOwedNone),
+    ..._sums(context, here.owed),
+  ];
+
+  List<Widget> _sums(BuildContext context, List<PersonOwes> some) => [
+    for (final (:name, :sum) in some)
+      LedgerTile(title: name, subtitle: context.owedSaid(sum), onTap: null),
+  ];
 
   List<Widget> _gone(BuildContext context, MovingHere here) {
     final texts = context.texts;
@@ -376,12 +376,16 @@ class _MovingCheckState extends ConsumerState<MovingCheck> {
     return [
       MovingHeading(texts.movingHere),
       MovingNote(
-        entries.isEmpty
+        entries.isNotEmpty
+            ? texts.movingHereGoes(entries.length)
+            : here.staying.isEmpty && here.unsaid.isEmpty
             ? texts.movingHereNone
-            : texts.movingHereGoes(entries.length),
+            : texts.movingHereKeeps,
       ),
       if (here.staying.isNotEmpty)
         MovingNote(texts.movingStays(here.staying.length)),
+      if (here.unsaid.isNotEmpty) MovingNote(texts.movingUnsaid),
+      ..._sums(context, here.unsaid),
       for (final found in const [
         HereFound.never,
         HereFound.several,

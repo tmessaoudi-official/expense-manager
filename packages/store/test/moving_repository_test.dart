@@ -177,7 +177,11 @@ MovingFile _file(
 Future<String> _save(MovingFile file) async => await _store.moving.save(
   file,
   _change(),
-  stamp: (await _store.moving.preview(file, today: today)).stamp,
+  stamp: (await _store.moving.preview(
+    file,
+    today: today,
+    somebody: _words.somebody,
+  )).stamp,
   words: _words,
 );
 
@@ -375,7 +379,11 @@ void main() {
       final tried = await _add(_paid(-999, day));
       final elsewhere = await _add(_paid(-100, day, account: _other));
       final file = _file(_former(), _choices());
-      final here = await _store.moving.preview(file, today: today);
+      final here = await _store.moving.preview(
+        file,
+        today: today,
+        somebody: _words.somebody,
+      );
       expect(
         {for (final one in here.entries) one.entry.id: one.found},
         {tried: HereFound.never, elsewhere: HereFound.never},
@@ -388,7 +396,11 @@ void main() {
 
     test('is refused when the ledger moved on, or when one is there', () async {
       final file = _file(_former(), _choices());
-      final stamp = (await _store.moving.preview(file, today: today)).stamp;
+      final stamp = (await _store.moving.preview(
+        file,
+        today: today,
+        somebody: _words.somebody,
+      )).stamp;
       await _add(_paid(-999, today));
       final before = await wholeOf(_db);
       await expectLater(
@@ -492,7 +504,11 @@ void main() {
         ),
       );
       final file = _file(_former(), _choices());
-      final here = await _store.moving.preview(file, today: today);
+      final here = await _store.moving.preview(
+        file,
+        today: today,
+        somebody: _words.somebody,
+      );
       expect(here.entries.single.found, HereFound.once);
       await _save(file);
       expect(await _store.entries.read(was), isNull);

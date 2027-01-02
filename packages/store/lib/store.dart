@@ -5,7 +5,7 @@ library;
 export 'src/change.dart' show Change;
 export 'src/moving/money_manager_file.dart';
 export 'src/moving/moving_here.dart'
-    show EntryHere, HereFound, MovingHere, MovingLoss;
+    show EntryHere, HereFound, MovingHere, MovingLoss, PersonOwes;
 export 'src/moving/moving_writer.dart' show MovingWords;
 export 'src/opening/cipher.dart'
     show CipherMissing, FileDoesNotOpen, StoreFailure, keyLength;

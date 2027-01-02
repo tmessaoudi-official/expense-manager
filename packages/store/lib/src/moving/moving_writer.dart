@@ -71,14 +71,20 @@ final class MovingWriter {
 
   /// Those of our accounts that were here and start from something else now.
   final moved = <String>{};
+
+  /// The name here of each person, by [formerKey]: a hyphen or a bracket makes
+  /// nobody else of them.
+  final _names = <String, String>{};
   int createdAccounts = 0;
   int createdCategories = 0;
 
-  /// The days of each account of the file.
+  /// The days of each account of the file. What is still to come begins
+  /// nothing: an account is open today.
   late final Map<String, Day> _firstDays = () {
     final days = <String, Day>{
       for (final MapEntry(:key, :value) in _choices.accounts.entries)
-        key: ?_since[value],
+        if (_since[value] case final first?)
+          key: first > _change.today ? _change.today : first,
     };
     void see(String member, Day day) {
       final account = _plan.accounts[member]!;
@@ -152,6 +158,37 @@ final class MovingWriter {
     for (final MapEntry(key: member, value: root) in _plan.accounts.entries) {
       accounts[member] = accounts[root]!;
     }
+  }
+
+  /// Who is here already.
+  Future<void> readPeople() async {
+    for (final row in await _living()) {
+      _names[formerKey(row.name)] ??= row.name;
+    }
+  }
+
+  Future<List<PersonRow>> _living() => (_db.select(
+    _db.personTable,
+  )..where((row) => row.deletedAt.isNull())).get();
+
+  /// What somebody of the file is called here. Without a name there, they are
+  /// whoever that is in the user's language.
+  String _personOf(String? name) {
+    final said = name == null || name.isEmpty ? _words.somebody : name;
+    return _names[formerKey(said)] ?? said;
+  }
+
+  /// The identifier of each person that the file names, by [formerKey] of the
+  /// name they have in it.
+  Future<Map<String, String>> people() async {
+    final ids = {for (final row in await _living()) foldName(row.name): row.id};
+    return {
+      for (final name in {
+        for (final one in _plan.payments) ?one.person,
+        ..._plan.owed.keys,
+      })
+        if (name.isNotEmpty) formerKey(name): ?ids[foldName(_personOf(name))],
+    };
   }
 
   /// Those closed in the other app, once nothing is written on them any more.
@@ -369,7 +406,7 @@ final class MovingWriter {
         accountId: account,
         day: one.payment.day,
         amount: amount,
-        splits: [Split(amount: amount, person: one.person ?? _words.somebody)],
+        splits: [Split(amount: amount, person: _personOf(one.person))],
         status: .cleared,
         source: .migration,
         rawText: _text(row.text),
@@ -411,7 +448,10 @@ final class MovingWriter {
   List<Split> _splits(MovingPayment one, Payment? had) {
     final FormerPayment(:amount, :original) = one.payment;
     final parts = had == null || had.isLoan ? const <Split>[] : had.splits;
-    final person = one.person;
+    final person = switch (one.person) {
+      final name? => _personOf(name),
+      null => null,
+    };
     if (parts.length > 1 && original == null && had!.foreign == null) {
       return [
         for (final part in parts)
@@ -482,7 +522,7 @@ final class MovingWriter {
     final repository = LoanRepository(_db);
     final here = await repository.all(_change.today);
     for (final MapEntry(key: name, value: sums) in _plan.owed.entries) {
-      final person = name.isEmpty ? _words.somebody : name;
+      final person = _personOf(name);
       for (final said in sums.values) {
         final had = here
             .where(
@@ -518,8 +558,7 @@ final class MovingWriter {
     final sums = await _lent();
     final before = {
       for (final MapEntry(:key, :value) in _plan.owedBefore.entries)
-        for (final code in value.keys)
-          (foldName(key.isEmpty ? _words.somebody : key), code),
+        for (final code in value.keys) (foldName(_personOf(key)), code),
     };
     final isKept = {
       for (final row in said)
@@ -554,8 +593,7 @@ final class MovingWriter {
     for (final MapEntry(key: name, value: some) in _plan.owedBefore.entries) {
       for (final amount in some.values) {
         if (amount.isZero) continue;
-        final person = name.isEmpty ? _words.somebody : name;
-        await repository.start(person, amount, lastDay, _change);
+        await repository.start(_personOf(name), amount, lastDay, _change);
       }
     }
     await repository.settleAgain({

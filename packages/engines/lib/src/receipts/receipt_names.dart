@@ -65,6 +65,7 @@ const _fewest = 4;
 String _first(String before) => before.split(_spaces).first;
 
 bool _isWord(String bit) =>
+    _dashed.hasMatch(_first(bit)) ||
     !_noWord.hasMatch(bit) && _vowel.hasMatch(bit) && !_mixed.hasMatch(bit);
 
 String _wordRight(String word) {
@@ -119,7 +120,18 @@ final _before = RegExp(
   r'{1,2}?)(?=[\p{L}\p{N}]*\p{L}{3}|\()',
   unicode: true,
 );
-final _number = RegExp(r'(?:^|\s)#?\d{3,}\s');
+
+/// The number of an article. One of three or four figures after a longer bit is
+/// a count: "LOT 100 SACS".
+final _number = RegExp(r'^(?:\S{1,2}\s+)?#?\d{3,}\s|\s#?\d{5,}\s');
+
+/// "T-SHIRT", "4-PACK" and "2-EN-1": words with a dash, not "AB-1234".
+final _dashed = RegExp(
+  r'^(?!\S*\d{3})(?=\S*(?<!\p{L})(?=\p{L}{3})(?=\p{L}*[AEIOUYÀ-Ý])|\d-EN-\d)'
+  r'[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+$',
+  unicode: true,
+  caseSensitive: false,
+);
 final _few = RegExp(
   r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×]|\d{1,3}(?:[.,]\d{1,2})?\s?%'
   r'|\d{1,2}\s?[x×]\s?\d{1,4}'

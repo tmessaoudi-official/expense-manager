@@ -34,9 +34,10 @@ List<Override> withFormer(FakeFormerFiles files) => [
 FormerFile formerFile({
   String sha256 = 'abc',
   List<FormerRow> more = const [],
-}) => (name: 'histoire.mmbak', sha256: sha256, ledger: _former(more));
+  List<FormerRepeat> repeats = const [],
+}) => (name: 'histoire.mmbak', sha256: sha256, ledger: _former(more, repeats));
 
-FormerLedger _former(List<FormerRow> more) {
+FormerLedger _former(List<FormerRow> more, List<FormerRepeat> repeats) {
   var id = 0;
   FormerRow row(
     FormerKind kind,
@@ -130,8 +131,8 @@ FormerLedger _former(List<FormerRow> more) {
       row(.expense, '2026-12-20', '6', of: 'garden', text: 'JARDINERIE'),
       ...more,
     ],
-    repeats: const [
-      FormerRepeat(
+    repeats: [
+      const FormerRepeat(
         id: 'rent',
         kind: .expense,
         pace: .monthly,
@@ -141,7 +142,7 @@ FormerLedger _former(List<FormerRow> more) {
         categoryId: 'food',
         text: 'Loyer du garage',
       ),
-      FormerRepeat(
+      const FormerRepeat(
         id: 'odd',
         kind: .expense,
         pace: null,
@@ -150,6 +151,7 @@ FormerLedger _former(List<FormerRow> more) {
         amount: '9.99',
         text: 'Musique',
       ),
+      ...repeats,
     ],
   );
 }
@@ -166,10 +168,24 @@ Future<MovingDraft> draftOf(Store store, [FormerFile? file]) async =>
         series: await store.series.all(testDay),
         loans: await store.loans.all(testDay),
         known: await store.moving.knownAccounts(),
+        people: await store.moving.knownPeople(),
         language: 'fr',
       ),
       saved: await store.settings.read(.movingAnswers),
     );
+
+/// The same life, with what was said to be owed before the app.
+Future<void> fillOwedBefore(Store store) async {
+  await fillLedger(store);
+  for (final (name, minor) in const [('Salma', 2000), ('Omar', -1500)]) {
+    await store.loans.start(
+      name,
+      Money(minor, Currency.of('EUR')),
+      Day(2026, 12, 10),
+      testChange(),
+    );
+  }
+}
 
 /// The ledger once that history took the place of what was typed in it.
 Future<void> fillMoved(Store store) async {
@@ -178,7 +194,11 @@ Future<void> fillMoved(Store store) async {
   await store.moving.save(
     file,
     testChange(),
-    stamp: (await store.moving.preview(file, today: testDay)).stamp,
+    stamp: (await store.moving.preview(
+      file,
+      today: testDay,
+      somebody: 'Quelqu’un',
+    )).stamp,
     words: MovingWords(
       language: 'fr',
       somebody: 'Quelqu’un',

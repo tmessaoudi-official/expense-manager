@@ -608,6 +608,39 @@ void main() {
       expect(isOn(tester, tick('Garage')), isTrue);
     });
 
+    testWidgets('events and what comes back are removed', (tester) async {
+      await readRest(tester);
+      await tap(tester, 'Événements');
+      await choose(tester, ['Voyage Lisbonne']);
+      expect(button(tester, 'Réunir').onPressed, isNull);
+      await tap(tester, 'Retirer');
+      expect(isOn(tester, tick('Voyage Lisbonne')), isFalse);
+      await back(tester);
+      await tap(tester, 'Ce qui revient');
+      await choose(tester, ['Loyer du garage']);
+      await tap(tester, 'Retirer');
+      expect(isOn(tester, tick('Loyer du garage')), isFalse);
+      await choose(tester, ['Loyer du garage', 'Musique']);
+      await tap(tester, 'Réunir');
+      await tapAndSettle(tester, find.widgetWithText(ActionChip, 'Musique'));
+      // The one that can be followed goes on, under that name.
+      expect(tick('Loyer du garage'), findsNothing);
+      expect(tick('Musique'), findsNWidgets(2));
+      await back(tester);
+      expect(line('Ce qui revient', '1 sur 2'), findsOneWidget);
+    });
+
+    testWidgets('two that are here already are not made one', (tester) async {
+      await read(tester);
+      await tap(tester, 'Comptes');
+      await say(tester, 'Poche', 'Quel compte d’ici');
+      await tap(tester, 'Espèces');
+      await choose(tester, ['Compte courant', 'Poche']);
+      expect(button(tester, 'Réunir').onPressed, isNull);
+      expect(says('existent déjà ici'), findsOneWidget);
+      expect(button(tester, 'Retirer').onPressed, isNotNull);
+    });
+
     testWidgets('nothing is learned from the history', (tester) async {
       await readRest(tester);
       await tap(tester, 'Vos habitudes');
@@ -648,7 +681,10 @@ void main() {
       final before = await accounts(tester, store);
       await tap(tester, 'Personnes');
       await tap(tester, 'Mariane');
-      expect(find.text('Retirer'), findsNothing);
+      await tap(tester, 'Retirer');
+      expect(find.text('Retiré'), findsOneWidget);
+      await tap(tester, 'Mariane');
+      await tap(tester, 'Mariane');
       await tap(tester, 'Encore dû');
       await back(tester);
       expect(line('Personnes', 'Encore dû avec une personne'), findsOneWidget);
@@ -714,6 +750,49 @@ void main() {
       await back(tester);
       await lastLook(tester);
       expect(line('Mariane', 'vous doit 45,00 €'), findsOneWidget);
+    });
+
+    testWidgets('tells what stays, and what was said here and goes', (
+      tester,
+    ) async {
+      final store = await readClean(
+        tester,
+        ledger: (store) async {
+          await fillLedger(store);
+          for (final (name, minor) in [('Omar', 2000), ('Salma', -1500)]) {
+            await store.loans.start(
+              name,
+              Money(minor, Currency.of('EUR')),
+              Day(2026, 12, 10),
+              testChange(),
+            );
+          }
+        },
+      );
+      await lastLook(tester);
+      expect(line('Omar', 'vous doit 20,00 €'), findsOneWidget);
+      expect(line('Salma', 'vous devez 15,00 €'), findsOneWidget);
+      expect(
+        line('Espèces', 'Pas dans le fichier : ne change pas'),
+        findsOneWidget,
+      );
+      expect(says('noté ici comme dû'), findsNothing);
+      await back(tester);
+      await tap(tester, 'Nouveau départ');
+      await tap(tester, 'Mon historique');
+      await tap(tester, 'Continuer');
+      await lastLook(tester);
+      expect(says('noté ici comme dû avant l’application'), findsOneWidget);
+      expect(line('Salma', 'vous devez 15,00 €'), findsOneWidget);
+      await keepBackup(tester, store);
+      await tapAndSettle(tester, find.widgetWithText(FilledButton, 'Importer'));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: says('noté ici comme dû'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a closed account is taken when the user says so', (

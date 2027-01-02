@@ -8033,6 +8033,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$rowsString entries come',
       one: 'One entry comes',
+      zero: 'No entry comes',
     );
     return '$_temp0 from the file.';
   }
@@ -8063,6 +8064,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$countString entries imported',
       one: 'One entry imported',
+      zero: 'No entry imported',
     );
     return '$_temp0';
   }
@@ -8249,6 +8251,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count accounts',
       one: 'One account',
+      zero: 'No account',
     );
     String _temp1 = intl.Intl.pluralLogic(
       fresh,
@@ -8959,6 +8962,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movingHereRemoved => 'Also in the file, but you removed it.';
+
+  @override
+  String get movingNotInFileSame => 'Not in the file: does not change';
+
+  @override
+  String get movingHereKeeps => 'No entry here will be taken out.';
+
+  @override
+  String get movingUnsaid =>
+      'What you had noted here as owed before the app will be taken out: Money Manager is right.';
+
+  @override
+  String get movingJoinHere =>
+      'Several of these accounts are here already, each with its money. Touch one and choose “New account” first.';
+
+  @override
+  String get movingJoinFaulty => 'None of these lines can be followed.';
 
   @override
   String movingStays(int count) {

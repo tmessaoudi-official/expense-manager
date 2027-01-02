@@ -1,4 +1,5 @@
 import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/moving/moving_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
@@ -707,6 +708,58 @@ void main() {
       expect(off.events.first.isOn, isFalse);
     });
 
+    test('an event of which nothing is brought in is not proposed', () async {
+      final first = await draftOf(store);
+      expect(first.events.single.rowIds, hasLength(3));
+      final trip = first.categories
+          .map((one) => one.proposal.use)
+          .where((one) => one.categoryId == 'trip');
+      final out = first.withTargets(trip, const ToStart());
+      expect(out.events, isEmpty);
+      final back = out.withTargets(trip, null);
+      expect(back.events.single.rowIds, hasLength(3));
+    });
+
+    test('several that come back are one, or are not expected', () async {
+      final first = await draftOf(
+        store,
+        formerFile(
+          repeats: const [
+            FormerRepeat(
+              id: 'second',
+              kind: .expense,
+              pace: .monthly,
+              next: '2027-01-09',
+              accountId: 'bank',
+              amount: '20',
+            ),
+          ],
+        ),
+      );
+      expect(first.choices.repeats, {'rent', 'second'});
+      final one = first.withRepeatsJoined({'rent', 'second'}, 'Garage')!;
+      expect(one.choices.repeats, hasLength(1));
+      final stays = one.repeats.singleWhere(
+        (each) => one.choices.repeats.contains(each.repeat.id),
+      );
+      expect(one.repeatName(stays.repeat), 'Garage');
+      // One that is not ticked comes after one that is.
+      final ticked = first.withRepeatsOff(['rent']).withRepeatsJoined({
+        'rent',
+        'second',
+      }, 'Garage')!;
+      expect(ticked.choices.repeats, {'second'});
+      // The rhythm of this one is not known.
+      final faulty = first.repeats.singleWhere((each) => each.fault != null);
+      final both = {'rent', faulty.repeat.id};
+      expect(first.withRepeatsJoined(both, 'Garage')!.choices.repeats, {
+        'rent',
+        'second',
+      });
+      expect(first.withRepeatsJoined({faulty.repeat.id}, 'Garage'), isNull);
+      expect(first.withRepeatsOff({'rent', 'second'}).choices.repeats, isEmpty);
+    });
+
     test('what comes back has the name that was said', () async {
       final draft = (await draftOf(store)).withRepeatName('rent', 'Garage');
       final later = await again(draft);
@@ -754,6 +807,41 @@ void main() {
         expect(history.choices.repeats, {'rent'});
       },
     );
+
+    test('keeps the doubles that were ticked for the other way in', () async {
+      final file = formerFile(
+        more: [
+          for (final id in const ['o1', 'o2'])
+            FormerRow(
+              id: id,
+              kind: .expense,
+              day: '2024-03-10',
+              accountId: 'old',
+              amount: '7',
+              text: 'pain',
+            ),
+        ],
+      );
+      final first = (await draftOf(store, file)).withDoor(.history);
+      final double = first.doubles.firstWhere(
+        (one) => one.payment.row.id == 'o2',
+      );
+      final said = first.withTakenOut([double.payment.row.id], isOn: true);
+      expect(said.choices.takenOut, {'o2'});
+      final back = said.withDoor(.clean).withDoor(.history);
+      expect(back.choices.takenOut, {'o2'});
+    });
+
+    test('leaves out a person who is removed', () async {
+      final clean = (await draftOf(store))
+          .withDoor(.clean)
+          .withOwed('Omar', isOwed: true);
+      expect(clean.plan.owed.keys, contains('Omar'));
+      final out = clean.withPeopleLeft(['Omar'], isLeft: true);
+      expect(out.people.map((one) => one.name), isNot(contains('Omar')));
+      expect(out.plan.owed.keys, isNot(contains('Omar')));
+      expect(out.leftPeople.map((one) => one.name), ['Omar']);
+    });
 
     test('asks what is owed in all when something is open here too', () async {
       await store.loans.start(
@@ -813,6 +901,37 @@ void main() {
         );
       },
     );
+  });
+
+  test('somebody who has another name here since is that one', () async {
+    final first = (await draftOf(store))
+        .withDoor(.clean)
+        .withOwed('Omar', isOwed: true);
+    await store.moving.save(
+      first.toWrite(),
+      testChange(),
+      stamp: (await store.moving.preview(
+        first.toWrite(),
+        today: testDay,
+        somebody: 'Quelqu’un',
+      )).stamp,
+      words: MovingWords(
+        language: 'fr',
+        somebody: 'Quelqu’un',
+        countryOf: (currency) => Place.ofCurrency(currency).code,
+      ),
+    );
+    final omar = (await store.people.watch().first).singleWhere(
+      (one) => one.name == 'Omar',
+    );
+    await store.people.rename(omar.id, 'Omar B.', testChange());
+    final next = (await draftOf(store)).withDoor(.history);
+    final names = next.people.map((one) => one.name);
+    expect(names, contains('Omar B.'));
+    expect(names, isNot(contains('Omar')));
+    // What is in the file is theirs.
+    final owed = next.withOwed('Omar B.', isOwed: true);
+    expect(owed.owedInFile('Omar B.'), isNotEmpty);
   });
 
   test('answers that cannot be read are asked again', () async {

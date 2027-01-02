@@ -94,6 +94,7 @@ class MovingDesk extends Notifier<MovingDraft?> {
         series: await store.series.all(today),
         loans: await store.loans.all(today),
         known: await store.moving.knownAccounts(),
+        people: await store.moving.knownPeople(),
         language: language,
       ),
       saved: saved,

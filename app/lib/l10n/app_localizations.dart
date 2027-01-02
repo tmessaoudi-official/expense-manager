@@ -12199,7 +12199,7 @@ abstract class AppLocalizations {
   /// What a yes does.
   ///
   /// In fr, this message translates to:
-  /// **'{rows, plural, one{Une opération vient} other{{rows} opérations viennent}} du fichier.'**
+  /// **'{rows, plural, =0{Aucune opération ne vient} one{Une opération vient} other{{rows} opérations viennent}} du fichier.'**
   String movingAskBody(int rows);
 
   /// While the entries are written.
@@ -12229,7 +12229,7 @@ abstract class AppLocalizations {
   /// What came.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, one{Une opération importée} other{{count} opérations importées}}'**
+  /// **'{count, plural, =0{Aucune opération importée} one{Une opération importée} other{{count} opérations importées}}'**
   String movingDone(int count);
 
   /// From which file, and when.
@@ -12463,7 +12463,7 @@ abstract class AppLocalizations {
   /// How many accounts the file holds, and how many of them are not in this app yet.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}'**
+  /// **'{count, plural, =0{Aucun compte} one{Un compte} other{{count} comptes}}, {fresh, plural, =0{aucun nouveau} one{un nouveau} other{{fresh} nouveaux}}'**
   String movingAccountsNew(int count, int fresh);
 
   /// How many categories the file uses.
@@ -13371,6 +13371,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aussi dans le fichier, mais vous l’avez retiré.'**
   String get movingHereRemoved;
+
+  /// An account here that an import from another app leaves as it is
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas dans le fichier : ne change pas'**
+  String get movingNotInFileSame;
+
+  /// The ledger has entries, and all of them stay
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération d’ici ne sera enlevée.'**
+  String get movingHereKeeps;
+
+  /// Above the people whose debt of before the app goes with the import
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous aviez noté ici comme dû avant l’application sera enlevé : Money Manager a raison.'**
+  String get movingUnsaid;
+
+  /// Why two accounts of the other app cannot be made one yet
+  ///
+  /// In fr, this message translates to:
+  /// **'Plusieurs de ces comptes existent déjà ici, chacun avec son argent. Touchez-en un et choisissez d’abord « Nouveau compte ».'**
+  String get movingJoinHere;
+
+  /// Why several things that come back cannot be made one
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune de ces lignes ne peut être suivie.'**
+  String get movingJoinFaulty;
 
   /// Entries here that are not taken out
   ///
