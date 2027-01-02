@@ -71,7 +71,12 @@ class SharesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (shares.other) {
-    null => _Stopped(whyShared(context, shares, day)!, key: amountsKey),
+    null => _Told(
+      whyShared(context, shares, day)!,
+      icon: Icons.block,
+      colour: Theme.of(context).colorScheme.error,
+      key: amountsKey,
+    ),
     final other => _shared(context, other),
   };
 
@@ -158,30 +163,45 @@ class SharesView extends StatelessWidget {
   }
 }
 
-class _Stopped extends StatelessWidget {
-  const new(this.why, {super.key});
+/// Under the amount of a purchase that is above what the app knows its account
+/// to hold: it is said, and stops nothing.
+class AboveHeldView extends StatelessWidget {
+  const new(this.held, this.account, {super.key});
 
-  final String why;
+  final Money held;
+  final Account account;
 
   @override
-  Widget build(BuildContext context) {
-    final colour = Theme.of(context).colorScheme.error;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.block, size: 20, color: colour),
-            const SizedBox(width: 8),
-            Expanded(
-              child: WholeWords(why, style: TextStyle(color: colour)),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => _Told(
+    context.texts.limitAboveHeld(account.title, context.money(held)),
+    icon: Icons.info_outline,
+    colour: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
+}
+
+class _Told extends StatelessWidget {
+  const new(this.what, {required this.icon, required this.colour, super.key});
+
+  final String what;
+  final IconData icon;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: colour),
+          const SizedBox(width: 8),
+          Expanded(
+            child: WholeWords(what, style: TextStyle(color: colour)),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

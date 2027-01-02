@@ -1,6 +1,7 @@
 import 'package:expense_manager/ledger/insights.dart';
 import 'package:expense_manager/ledger/suggestions.dart';
 import 'package:expense_manager/ui/formats.dart';
+import 'package:expense_manager/ui/insights/forgetting.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
 import 'package:expense_manager/ui/insights/suggestion_card.dart';
@@ -22,6 +23,7 @@ class InsightsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
     final theme = Theme.of(context);
+    forgetWhatIsSorted(ref);
     final insights = [
       for (final insight
           in ref.watch(insightsProvider).value ?? const <Insight>[])

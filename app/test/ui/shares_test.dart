@@ -2,6 +2,7 @@ import 'package:engines/engines.dart' hide Series;
 import 'package:expense_manager/ledger/series.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
 import 'package:expense_manager/ui/entry/entry_list.dart';
+import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/entry/keypad.dart';
 import 'package:expense_manager/ui/entry/shares_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,6 +230,31 @@ void main() {
       final paid = await newest<Payment>(tester, store);
       expect((paid.amount.minor, paid.cover), (-3200, null));
       expect((await balances(tester, store))['Carte resto'], 15000 - 4700);
+    });
+
+    testWidgets('is only told of what the card holds, and is saved', (
+      tester,
+    ) async {
+      final store = await payWithCard(
+        tester,
+        '20',
+        ledger: (store) =>
+            fillMealCard(store, beyond: BeyondLimit.stop, spent: 0, held: 1200),
+      );
+      const told =
+          'C’est plus que ce qu’il reste sur Carte resto dans l’application : '
+          '12,00 €.';
+      expect(find.byType(SharesView), findsNothing);
+      expect(says(told), findsOneWidget);
+      await save(tester);
+      expect(find.text('Carte resto ne paie pas tout'), findsNothing);
+      final paid = await newest<Payment>(tester, store);
+      expect((paid.amount.minor, paid.cover), (-2000, null));
+      // As it was saved, it is judged no more.
+      await tapAndSettle(tester, find.byIcon(Icons.receipt_long_outlined));
+      await tapAndSettle(tester, find.byType(EntryTile).first);
+      expect(find.byType(EntryScreen), findsOneWidget);
+      expect(says('plus que ce qu’il reste'), findsNothing);
     });
 
     testWidgets('in another currency, even where another account could pay', (

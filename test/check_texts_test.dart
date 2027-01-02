@@ -151,6 +151,14 @@ Two words
       ]);
     });
 
+    test('eng_017_v_2', () {
+      refuses('insightA', [
+        'Vous avez dépensé 40 % de plus',
+        'You spent 40 % more',
+      ]);
+      accepts('insightA', ['Vous avez dépensé {percent} de plus']);
+    });
+
     test('guard_no_free_digits: a figure comes from the ledger or the '
         'code', () {
       for (final key in ['insightA', 'reminderA', 'horizonA', 'reviewA']) {

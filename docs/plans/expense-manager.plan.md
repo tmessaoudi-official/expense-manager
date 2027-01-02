@@ -789,19 +789,21 @@ The round before the certificate of this step is still to run, on the statement 
 
 ### Handoff — resume here (written 2026-12-22, brought up to date 2026-12-23, cloud session)
 
-**Where it stopped: 2026-12-31, 11:00, at the user's word, clean.** Nothing is half done. The code is that of `c66c990`, green on the build
-server (all nine jobs); later commits change this plan and the spec, no code. The newest app the user has is `5962330` (settings by section, first day of the week,
-calendars), the same app code. By likely hours, 845 of the 1,254 of step 1 are in packages that are wholly built (67 %; 32 % on 2026-12-27): 26 packages of 34. Partly:
-`WPK-006`, `014`, `030`, `040`, `041`. Not begun: `015`, `017`, `024`. The user then answered the five questions of "Needs input"
-and lands the branch before anything else is built. **First thing to do, once it is on `master`: build what they answered.** The spec says it already, the
-code does not yet:
+**Where it stopped: 2026-12-31, 11:00, at the user's word, clean.** Nothing is half done. The code was then that of `c66c990`, green on the build
+server (all nine jobs). The newest app the user has is `5962330` (settings by section, first day of the week,
+calendars), the same app code. By likely hours, 877 of the 1,254 of step 1 are in packages that are wholly built (70 %; 32 % on 2026-12-27): 27 packages of 34. Partly:
+`WPK-006`, `014`, `040`, `041`. Not begun: `015`, `017`, `024`. The user then answered the five questions of "Needs input".
+The landing stopped at 11:36 on the simulated years: a year whose groceries never run out had no reminder of it, and the test asked for
+one of every year. Repaired (the test alone). At 12:00 the user asked to go on, so what they answered is **built, 2026-12-31**:
 
 - `OBL-001` acceptance 4: a line on the page of a bill whose payee is already in the usual week.
 - `LED-014` acceptance 8: a line in the form of an entry, on an account set to "Stop me", when the amount is above what it holds.
-- `INS-011`: at a look with 10 or fewer entries without a category, forget that the card was put away. A new column means version 22 of the tables.
-- `ENG-017`: a named test for each of its three vectors, then its line in `tool/built_engines.txt`; `WPK-030` is then built (27 packages of 34).
+- `INS-011`: at a look with 10 or fewer entries without a category, forget that the card was put away. No table changed.
+- `ENG-017`: a named test for each of its three vectors, and its line in `tool/built_engines.txt`; `WPK-030` is built.
 
-Then one app for the user, and ask for a bank file: it begins point 3 below.
+Then one app for the user. The first receipt came the same day, on paper and from the app of the shop: `samples/receipts/` of the
+session, never in git. The same purchase has another number and another second on each: two receipts are never told apart, or judged
+the same, by the exact time. A bank file is still to come: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
@@ -940,7 +942,7 @@ In order:
    Google Drive that has begun is not cut by erasing, written in 06 §5.2, and the first point of "Not proven about erasing" below); an unfinished entry whose amount a key replaces while hidden, to ask the user); export (`TRU-003`, `ENG-028`) built
    2026-12-30, without the photos (none are kept yet) and without its way back in, which comes with the import of `CAP-012`: vectors 2 to 5 wait for it. Then, as ruled on 2026-12-30: reminders and
    alerts (`WPK-022`) and what is ahead (`WPK-023`: what can be spent, the 45 days, the warning), both built that day; the end of the month and
-   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031`, Hijri dates and zakat (`WPK-035`, `WPK-036`), all built on 2026-12-31; what `WPK-030` still asks is one question for the user: may the results the engines give, each of its own type, count as the registry it describes; the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
+   of the year with the third switch of occasional expenses (`WPK-025`, built that day); "Can I afford it?" (`WPK-033`) and the owner of an account, a label (both built that day); the suggestions with their results (`WPK-032`, built that day but `SUG-004`, which waits for the ratings of `WPK-034`); then `WPK-034`, the rest of `WPK-031`, Hijri dates and zakat (`WPK-035`, `WPK-036`), all built on 2026-12-31; `WPK-030`: the results the engines give, each of its own type, count as the registry it describes (the user's yes of 2026-12-31); the import screens (`WPK-014` slice 4) once the user has a file from a bank; then the history of Money Manager; receipts
    once there are some. Then the panels of milestones B, C and D: three reviewers on a commit where all of it stands.
 
 **Seen on 2026-12-31, for the import screens** (`WPK-014` slice 4): a line of which the file gives the amount in another currency is

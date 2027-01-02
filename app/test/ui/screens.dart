@@ -733,6 +733,18 @@ final List<ScreenUnderTest> _ledgerScreens = [
       const (key: '2'),
       ...last,
     ], ledger: ledger),
+  _filled(
+    'a purchase above what the card holds',
+    [
+      Icons.add,
+      Icons.account_balance_outlined,
+      const (inSheet: ['Carte resto']),
+      const (key: '2'),
+      const (key: '0'),
+    ],
+    ledger: (store) =>
+        fillMealCard(store, beyond: BeyondLimit.stop, spent: 0, held: 1200),
+  ),
   _filled('accounts, one with limits', [
     _profile,
     Icons.account_balance_outlined,
@@ -939,6 +951,10 @@ final List<ScreenUnderTest> _ledgerScreens = [
   ])
     _filled(name, path, ledger: fillAhead),
   _filled('home, a bill that waits', [], ledger: fillLate),
+  _filled('a bill that was written down late', [
+    _plan,
+    (series: 'Volta'),
+  ], ledger: fillLateBill),
   for (final (name, held) in [
     ('home, out of the reserve', 80000),
     ('home, more than the reserve', 5000),

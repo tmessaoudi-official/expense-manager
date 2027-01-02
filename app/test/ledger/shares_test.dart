@@ -118,6 +118,55 @@ void main() {
     expect(of(stops), isNull);
   });
 
+  group('above what the account holds', () {
+    int? held(
+      int minor, {
+      BeyondLimit beyond = .stop,
+      int? balance = 1000,
+      int? dayMost,
+      String? onlyAt,
+      int? dollars,
+    }) => aboveHeld(
+      EntryForm(
+        kind: EntryKind.expense,
+        amount: typed(dollars ?? minor),
+        other: typed(dollars == null ? 0 : minor),
+        currency: dollars == null ? null : Currency.of('USD'),
+        accountId: 'card',
+      ),
+      accounts: accounts,
+      limits: LimitsOnDay(
+        account: accounts['card']!,
+        limits: AccountLimits(
+          beyond: beyond,
+          restAccountId: beyond == .rest ? 'bank' : null,
+          dayMostMinor: dayMost,
+          onlyAt: onlyAt,
+        ),
+        spent: Money.zero(eur),
+        balance: balance == null ? null : Money(balance, eur),
+      ),
+      day: day,
+    )?.minor;
+
+    test('is said where the user is stopped, with what is held', () {
+      expect(held(1001), 1000);
+      expect(held(1000), isNull);
+      expect(held(1200, balance: 0), 0);
+      // Nothing is left on an account that is below zero.
+      expect(held(1200, balance: -500), 0);
+      expect(held(1200, balance: null), isNull);
+      expect(held(1200, dollars: 1300), 1000);
+      expect(held(900, dollars: 1300), isNull);
+    });
+
+    test('is not said beside a limit that says it already', () {
+      expect(held(1200, dayMost: 1100), isNull);
+      expect(held(1200, onlyAt: 'Amazon'), isNull);
+      expect(held(1200, beyond: .rest), isNull);
+    });
+  });
+
   test('without limits to ask, what was shared stays so', () {
     Shares? of(EntryForm form) =>
         sharesOf(form, accounts: accounts, limits: null, day: day);

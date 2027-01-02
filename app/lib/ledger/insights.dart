@@ -204,6 +204,9 @@ final class UncategorisedInsight extends Insight {
   static const more = 10;
   static const _name = 'uncategorised';
 
+  /// Whether [key] is that of such a card, whatever it counted.
+  static bool isOne(String key) => key.split('|').first == _name;
+
   final int count;
 
   @override
@@ -454,6 +457,17 @@ Provider<AsyncValue<List<Insight>>> _those(
       );
 });
 
+/// Whether too few entries wait for a category to say so, after the user put
+/// away the card that did.
+// The type is not exported.
+// ignore: specify_nonobvious_property_types
+final isSortedProvider = Provider.autoDispose<bool>((ref) {
+  final count = ref.watch(uncategorisedProvider).value;
+  return count != null &&
+      count < UncategorisedInsight.fewest &&
+      ref.watch(putAwayProvider).any(UncategorisedInsight.isOne);
+});
+
 /// What the user answers to insights.
 final insightMemoryProvider = Provider<InsightMemory>(
   (ref) => InsightMemory(
@@ -479,6 +493,15 @@ final class InsightMemory {
   /// It is said again after all.
   Future<void> bringBack(Insight insight) =>
       _change((keys) => {...keys}..remove(insight.key));
+
+  /// The entries without a category were sorted: that their card was put away
+  /// is forgotten, and it counts from the start again (`INS-011`).
+  Future<void> forgetUncategorised() => _change(
+    (keys) => {
+      for (final key in keys)
+        if (!UncategorisedInsight.isOne(key)) key,
+    },
+  );
 
   /// Everything that was put away is said again, if it still holds.
   Future<void> bringAllBack() => _change((_) => const {});

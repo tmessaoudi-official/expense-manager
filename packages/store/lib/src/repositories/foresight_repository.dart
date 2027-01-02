@@ -36,16 +36,7 @@ final class ForesightRepository {
     final household = await _db.householdOrNull();
     if (household == null) return const [];
     final accounts = await AccountRepository(_db).balancesOn(today);
-    final states = {
-      for (final one in accounts)
-        ?one.account.id: AccountState(
-          balance: one.balance,
-          type: one.account.type,
-          convertibility: one.account.convertibility,
-          isOnBudget: one.account.isOnBudget,
-          isArchived: one.account.isArchived,
-        ),
-    };
+    final states = {for (final one in accounts) ?one.account.id: _stateOf(one)};
     final spendable = {
       for (final MapEntry(key: id, value: one) in states.entries)
         if (one.isSpendable && !one.isArchived) id: one,
@@ -86,6 +77,58 @@ final class ForesightRepository {
         ),
     ]);
   }
+
+  /// Whether the usual week holds payments to who is paid by the series [id],
+  /// made before the user wrote it down: for some weeks they are counted beside
+  /// its dates (`OBL-001` acceptance 4). Now and after each change.
+  Stream<bool> watchIsTwice(String id, Day today) =>
+      _db.watching(readTables, () => _isTwice(id, today));
+
+  Future<bool> _isTwice(String id, Day today) async {
+    final household = await _db.householdOrNull();
+    if (household == null) return false;
+    final all = await _series.all(today);
+    final one = all.where((one) => one.id == id).firstOrNull;
+    final payeeId = one?.terms.payeeId;
+    if (one == null ||
+        payeeId == null ||
+        one.isIncome ||
+        one.isAccountClosed ||
+        one.next == null) {
+      return false;
+    }
+    final accounts = await AccountRepository(_db).balancesOn(today);
+    final payer = accounts
+        .where((of) => of.account.id == one.terms.accountId)
+        .firstOrNull;
+    // What leaves money that is not to be spent is not among the days ahead.
+    if (payer == null || !_stateOf(payer).isSpendable) return false;
+    final paid = await _db
+        .customSelect(
+          'SELECT id FROM "transaction" WHERE household_id = ? '
+          'AND deleted_at IS NULL AND payee_id = ? AND date BETWEEN ? AND ?',
+          variables: [
+            Variable(household),
+            Variable(payeeId),
+            Variable('${today.addDays(-7 * (Week.mostWeeks + 1))}'),
+            Variable('${one.recordedOn}'),
+          ],
+        )
+        .get();
+    if (paid.isEmpty) return false;
+    final week = await _db.usualRowsOn(household, today, all, accounts);
+    return week.holdsOneOf({
+      for (final row in paid) row.read<String>('id'),
+    }, payer.balance.currency);
+  }
+
+  static AccountState _stateOf(AccountBalance one) => AccountState(
+    balance: one.balance,
+    type: one.account.type,
+    convertibility: one.account.convertibility,
+    isOnBudget: one.account.isOnBudget,
+    isArchived: one.account.isArchived,
+  );
 
   /// The user never wants this [buffer] counted in what can be spent.
   Future<void> keepAside(Money buffer, Change change) async {

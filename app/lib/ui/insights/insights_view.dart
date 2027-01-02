@@ -12,6 +12,7 @@ import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/foresight/afford_screen.dart';
 import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/insights/advice_card.dart';
+import 'package:expense_manager/ui/insights/forgetting.dart';
 import 'package:expense_manager/ui/insights/insight_open.dart';
 import 'package:expense_manager/ui/insights/insight_settings.dart';
 import 'package:expense_manager/ui/insights/insight_words.dart';
@@ -96,6 +97,7 @@ class _InsightsViewState extends ConsumerState<InsightsView> {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    forgetWhatIsSorted(ref);
     final read = ref.watch(insightsProvider);
     final readToo = ref.watch(proposedProvider);
     if (read.hasError || readToo.hasError) {

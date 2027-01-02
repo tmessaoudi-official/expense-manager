@@ -9309,5 +9309,29 @@
   "calendarTitle": "Choisir un jour",
   "@calendarTitle": {
     "description": "Above the calendar."
+  },
+  "seriesTwice": "Des paiements à {payee} sont déjà dans vos dépenses habituelles\u00a0: pendant quelques semaines, les jours à venir peuvent sembler plus serrés qu’ils ne le sont.",
+  "@seriesTwice": {
+    "description": "On the page of a bill that was written down after some of its payments.",
+    "placeholders": {
+      "payee": {
+        "type": "String",
+        "example": "EDF"
+      }
+    }
+  },
+  "limitAboveHeld": "C’est plus que ce qu’il reste sur {account} dans l’application\u00a0: {amount}.",
+  "@limitAboveHeld": {
+    "description": "Under the amount of a purchase. It is saved all the same.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "Carte resto"
+      },
+      "amount": {
+        "type": "String",
+        "example": "10,00 €"
+      }
+    }
   }
 }

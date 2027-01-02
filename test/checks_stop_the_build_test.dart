@@ -55,10 +55,11 @@ const _expected = {
     'app/test/bad_test.dart: "skip"',
     'packages/engines/test/bad_test.dart: "skip"',
     'packages/store/test/bad_test.dart: "skip"',
+    'test/bad_root_test.dart: "skip"',
     'app/test/../dart_test.yaml',
     'packages/engines/test/../dart_test.yaml',
     'packages/store/test/../dart_test.yaml',
-    'test/../dart_test.yaml',
+    '\ntest/../dart_test.yaml',
   ],
 };
 
@@ -133,6 +134,10 @@ void main() {
       write('$package/dart_test.yaml', 'skip: true');
     }
     write('dart_test.yaml', 'skip: true');
+    write(
+      'test/bad_root_test.dart',
+      "void main() => test('a', f, skip: true);",
+    );
     write(
       'app/lib/web.dart',
       "import 'package:http/http.dart';\ndouble rate = 3;\n",

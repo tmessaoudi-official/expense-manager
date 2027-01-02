@@ -12,6 +12,18 @@ final aheadProvider = StreamProvider<List<PocketAhead>>(
   retry: (_, _) => null,
 );
 
+/// Whether what a bill costs is in the usual week too, for a series by its
+/// identifier (`OBL-001`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final isTwiceProvider = StreamProvider.autoDispose.family<bool, String>(
+  (ref, id) => ref
+      .watch(storeProvider)
+      .foresight
+      .watchIsTwice(id, ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
 /// What the year may end with in each currency (`FOR-007`).
 final yearProvider = StreamProvider<List<YearAhead>>(
   (ref) => ref.watch(storeProvider).year.watch(ref.watch(todayProvider)),

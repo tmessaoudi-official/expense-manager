@@ -94,11 +94,11 @@ sealed class Week {
     bool isWithoutOccasional = true,
     int enough = enoughPurchases,
   }) {
-    final thisWeek = today.addDays(-((today.weekday - weekStart) % 7));
-    // The first week is whole when the ledger begins with it.
-    final whole = since == null ? 0 : thisWeek.daysSince(since) ~/ 7;
-    final weeks = whole.clamp(0, mostWeeks);
-    final first = thisWeek.addDays(-7 * weeks);
+    final (:weeks, :first, :thisWeek) = lookedAtOn(
+      today,
+      since: since,
+      weekStart: weekStart,
+    );
     final totals = List.filled(weeks, Money.zero(currency));
     var purchases = 0;
     var occasional = Money.zero(currency);
@@ -136,6 +136,24 @@ sealed class Week {
         checkedInt(divideHalfToEven(BigInt.from(middle.minor), BigInt.two)),
         middle.currency,
       ),
+    );
+  }
+
+  /// The weeks that are looked at: how many, the first day of them, and that
+  /// of this week, which is not over.
+  static ({int weeks, Day first, Day thisWeek}) lookedAtOn(
+    Day today, {
+    required Day? since,
+    required int weekStart,
+  }) {
+    final thisWeek = today.addDays(-((today.weekday - weekStart) % 7));
+    // The first week is whole when the ledger begins with it.
+    final whole = since == null ? 0 : thisWeek.daysSince(since) ~/ 7;
+    final weeks = whole.clamp(0, mostWeeks);
+    return (
+      weeks: weeks,
+      first: thisWeek.addDays(-7 * weeks),
+      thisWeek: thisWeek,
     );
   }
 

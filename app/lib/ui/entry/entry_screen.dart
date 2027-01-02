@@ -789,11 +789,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       day: day,
       rates: rates ?? const [],
     );
+    final above = aboveHeld(
+      current,
+      accounts: known,
+      limits: onDay?.value,
+      day: day,
+      rates: rates ?? const [],
+    );
     // A tick, or another amount, changes nothing of what is in view.
     _follow(
       repayment is Repays && !repayment.isEmpty
           ? _offerKey
-          : shares == null
+          : shares == null && above == null
           ? null
           : _sharesKey,
     );
@@ -857,6 +864,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             hasLimits: isJudged,
             onChanged: (cover) => _change(_form!.copyWith(cover: () => cover)),
           ),
+        if (above != null) AboveHeldView(above, account, key: _sharesKey),
         LimitSaidView(said),
         UsualSaidView(switch (repayment) {
           RepaidBy(linked: [_, ...]) => null,
