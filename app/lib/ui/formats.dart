@@ -436,6 +436,7 @@ void offerUndo(
   required String Function(BuildContext) done,
   required Future<void> Function()? onUndo,
   String? entryId,
+  Set<String> entryIds = const {},
   VoidCallback? onSeeBudget,
 }) {
   // The button stays while the message goes away: a second touch is no second
@@ -490,8 +491,9 @@ void offerUndo(
           : SnackBarAction(label: texts.undo, onPressed: undo),
     ),
   );
-  if (entryId == null) return;
-  final offer = _offers[messenger] = (entryId: entryId, close: shown.close);
+  final about = {?entryId, ...entryIds};
+  if (about.isEmpty) return;
+  final offer = _offers[messenger] = (entryIds: about, close: shown.close);
   unawaited(
     shown.closed.then((_) {
       if (_offers[messenger] == offer) _offers[messenger] = null;
@@ -544,13 +546,13 @@ class _Warning extends StatelessWidget {
   }
 }
 
-final _offers = Expando<({String entryId, VoidCallback close})>();
+final _offers = Expando<({Set<String> entryIds, VoidCallback close})>();
 
 /// Takes back the undo of what an entry was before it was changed. That of
 /// another entry stays.
 void withdrawUndo(UndoPlace place, String entryId) {
-  if (_offers[place._messenger] case (entryId: final about, :final close)
-      when about == entryId) {
+  if (_offers[place._messenger] case (entryIds: final about, :final close)
+      when about.contains(entryId)) {
     close();
   }
 }

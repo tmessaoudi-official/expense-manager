@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/whole_json.dart';
 
@@ -363,6 +364,8 @@ final class GuessRepository {
             _splits.deletedAt.isNull() &
                 _entries.deletedAt.isNull() &
                 _splits.proposedCategoryId.isNotNull() &
+                // One that became a loan is no answer about a category.
+                CustomExpression('NOT ${isLoan('"transaction"')}') &
                 _isWaiting.not(),
           )
           ..orderBy([

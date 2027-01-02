@@ -83,21 +83,33 @@ class _LoanStartFormState extends ConsumerState<LoanStartForm> with SavingForm {
 
   Future<void> _save(Day today) async {
     final amount = _typed.money(_currency);
-    await saveAndClose(
-      () => ref
-          .read(storeProvider)
-          .loans
-          .start(
-            _person!,
-            _isOwedToYou ? amount : -amount,
-            _day ?? today,
-            ref.read(changeProvider)(),
-          ),
+    final texts = context.texts;
+    final messenger = undoMessenger(context);
+    final (store, change) = (ref.read(storeProvider), ref.read(changeProvider));
+    String? id;
+    final isDone = await saveAndClose(
+      () async => id = await store.loans.start(
+        _person!,
+        _isOwedToYou ? amount : -amount,
+        _day ?? today,
+        change(),
+      ),
+    );
+    if (!isDone) return;
+    offerUndo(
+      messenger,
+      texts,
+      done: (_) => texts.loanStartDone,
+      onUndo: () => store.loans.undoStart(id!, change()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Whoever was named elsewhere is offered: read while the form is open.
+    ref
+      ..watch(peopleProvider)
+      ..watch(loansProvider);
     final texts = context.texts;
     final today = ref.watch(todayProvider);
     final amount = _typed.money(_currency);

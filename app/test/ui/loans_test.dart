@@ -31,6 +31,22 @@ void main() {
     await findAndTap(tester, find.text(name));
   }
 
+  Future<void> lend(Store store, String person, int minor) async {
+    final current = (await store.accounts.watch().first).singleWhere(
+      (account) => account.name == 'Compte courant',
+    );
+    final amount = Money(-minor, current.currency);
+    await store.entries.save([
+      Payment(
+        accountId: current.id!,
+        day: testDay,
+        amount: amount,
+        isLoan: true,
+        splits: [Split(amount: amount, person: person)],
+      ),
+    ], testChange());
+  }
+
   Future<Money> owes(WidgetTester tester, Store store, String name) async =>
       (await readLedger(
         tester,
@@ -203,6 +219,7 @@ void main() {
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
     );
+    expect(find.text('Choisissez un prêt'), findsOneWidget);
     await tapAndSettle(tester, find.byType(Checkbox));
     await save(tester);
     expect(find.text('C’est un cadeau maintenant'), findsOneWidget);
@@ -211,6 +228,33 @@ void main() {
     await tapAndSettle(tester, find.text('Annuler'));
     expect((await owes(tester, store, 'Sami')).minor, 5000);
     expect(find.text('Donné en cadeau'), findsNothing);
+  });
+
+  testWidgets('the undo of a gift goes when one of them is changed', (
+    tester,
+  ) async {
+    final store = await showApp(
+      tester,
+      ledger: (store) async {
+        await fillLoans(store);
+        await lend(store, 'Sami', 2000);
+      },
+      phone: _tall,
+    );
+    await openPerson(tester, 'Sami');
+    await tapAndSettle(tester, chip('C’était un cadeau'));
+    for (final box in [0, 1]) {
+      await tapAndSettle(tester, find.byType(Checkbox).at(box));
+    }
+    expect(says('Ce seront des dépenses'), findsOneWidget);
+    await save(tester);
+    expect(find.text('Ce sont des cadeaux maintenant'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Donné en cadeau'));
+    await tapAndSettle(tester, says('20,00 €').last);
+    await type(tester, '21');
+    await save(tester);
+    expect(find.text('Annuler'), findsNothing);
+    expect((await owes(tester, store, 'Sami')).minor, 0);
   });
 
   testWidgets('what was owed before the app is typed', (tester) async {
@@ -228,6 +272,16 @@ void main() {
     await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));
     await save(tester);
     expect((await owes(tester, store, 'Karim')).minor, -30000);
+    await tapAndSettle(tester, find.text('Annuler'));
+    expect(says('Vous devez 300,00 €'), findsNothing);
+    await tapAndSettle(tester, find.text('Dû avant l’application'));
+    await tapAndSettle(tester, find.text('Je devais'));
+    await tapAndSettle(tester, find.text('Personne'));
+    await tapAndSettle(tester, find.text('Karim').last);
+    await tapAndSettle(tester, find.text('Montant'));
+    await type(tester, '300');
+    await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));
+    await save(tester);
     expect(says('Vous devez 300,00 €'), findsOneWidget);
     await tapAndSettle(tester, find.text('Karim'));
     expect(tile(tester, 'Dû avant l’application'), isNotNull);

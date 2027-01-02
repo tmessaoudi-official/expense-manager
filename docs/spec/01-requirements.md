@@ -452,7 +452,8 @@ later are at feature level: a title, a phase and a short description.
      the sense of `LED-011`, `LED-013` and `LED-018`. Its amount is the one typed: a loan in another currency is owed in that one.
   4. The form says what the person owes, or is owed, before and after.
   5. An expense or an income, typed or from a file, can become a loan and be one no more, in its form, with the undo of any other change: all that
-     it had comes back. It is refused, with why, when a repayment is linked to it, it settles a bill, another account covers it, it is a fee or has
+     it had comes back. It is refused, with why, when a repayment is linked to it, it settles a bill
+     (given by the user or found by `ENG-008` rule 4), another account covers it, it is a fee or has
      one, it paid a zakat, or it comes from a count of cash or from money that passed. Nor is a loan proposed
      as what took money that passed.
   6. "Settled" brings what is owed to zero on that day. It is neither spent nor earned, and the page says so. It is not offered while a loan or a
@@ -461,7 +462,7 @@ later are at feature level: a title, a phase and a short description.
      owed. Each becomes an expense of the category of gifts, for that person, on the day it was made, and the question names the months that
      change. It can be undone, and the page goes on saying what was given to the person as a gift. What came back in part stays a loan: the rest of
      it is settled, and the page says so where no gift can be chosen.
-  8. What a person owed before the app is typed on their page: an amount, who owes it, and a day, without an account. The last line that is no
+  8. What a person owed before the app is typed on their page: an amount, who owes it, and a day, without an account, with an undo. The last line that is no
      entry, settled or owed before, can be taken back; the one before it only once that is done.
   9. What is owed is said by currency, apart from what the user has and from what can be spent. Those who owe nothing are folded.
   10. A loan that is deleted while what it is owed for stays, or the reverse: the message of the undo says what is owed now.

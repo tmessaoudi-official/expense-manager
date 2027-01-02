@@ -3,6 +3,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
+import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/rate_repository.dart';
 import 'package:store/src/repositories/setting_repository.dart';
 import 'package:store/src/tables/zakat.dart' show ZakatItemKind;
@@ -593,12 +594,18 @@ final class ZakatRepository {
 
   /// Says which entry paid the record [id], or that none did.
   Future<void> payWith(String id, String? entryId, Change change) =>
-      (_db.update(_records)..where((row) => row.id.equals(id))).write(
-        ZakatRecordTableCompanion(
-          paidTransactionId: Value(entryId),
-          updatedAt: Value(change.at),
-        ),
-      );
+      _db.transaction(() async {
+        // What is lent is not given.
+        if (entryId != null && await _db.isOfLoan(entryId)) {
+          throw ArgumentError.value(entryId, 'entryId', 'a loan');
+        }
+        await (_db.update(_records)..where((row) => row.id.equals(id))).write(
+          ZakatRecordTableCompanion(
+            paidTransactionId: Value(entryId),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
 
   Future<void> deleteThreshold(
     String id,

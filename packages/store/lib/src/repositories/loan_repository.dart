@@ -5,6 +5,7 @@ import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
 import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/series_repository.dart';
 import 'package:store/src/tables/ledger.dart';
 
 /// What was given to somebody as a gift, and when.
@@ -64,9 +65,21 @@ final class LoanRepository {
 
   $LoanChangeTableTable get _changes => _db.loanChangeTable;
 
-  /// Why the entry [id] cannot become a loan: nothing when it can.
-  Future<Set<LoanBar>> whyNot(String id) =>
-      _db.transaction(() => _db.whyNoLoan(id));
+  /// Why the entry [id] cannot become a loan: nothing when it can. One that
+  /// settles a bill by itself cannot either (`ENG-008` rule 4): the bill would
+  /// wait again. Only the one who asks is told: the save does not refuse it, or
+  /// no undo could make a loan again of what became an expense.
+  Future<Set<LoanBar>> whyNot(String id, Day today) =>
+      _db.transaction(() async {
+        final bars = await _db.whyNoLoan(id);
+        if (bars.contains(LoanBar.bill)) return bars;
+        final all = await SeriesRepository(_db).all(today);
+        return {
+          ...bars,
+          if (all.any((of) => of.dates.any((one) => one.paidBy?.id == id)))
+            LoanBar.bill,
+        };
+      });
 
   /// Each person in each currency, by name: those who owe or are owed
   /// something, those who do not any more, and those who only had gifts.
@@ -214,6 +227,11 @@ ORDER BY t.date DESC, t.created_at DESC, t.id DESC''',
         }
         return await _insert(person, amount, day, .start, change);
       });
+
+  /// Undoes a [start]. One of a day before what was settled too, which
+  /// [takeBack] would leave.
+  Future<void> undoStart(String id, Change change) =>
+      _write(id, change.at, change);
 
   /// Nothing is owed any more between the user and [personId] in [currency]
   /// (`LED-020` acceptance 6). Throws a [StateError] when nothing is, or when a

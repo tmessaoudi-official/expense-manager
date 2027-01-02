@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1539,8 +1541,86 @@ void main() {
         accountId: 'courant',
       );
       expect(turned(income, EntryKind.loan).isGiven, isFalse);
-      final back = turned(turned(income, EntryKind.loan), EntryKind.expense);
-      expect(turned(back, EntryKind.loan).isGiven, isTrue);
+      // A look at another kind does not turn it round.
+      for (final isGiven in [true, false]) {
+        final loan = lent.copyWith(isGiven: isGiven);
+        for (final kind in [
+          EntryKind.expense,
+          EntryKind.income,
+          EntryKind.transfer,
+        ]) {
+          expect(
+            turned(turned(loan, kind), EntryKind.loan).isGiven,
+            isGiven,
+            reason: '$kind $isGiven',
+          );
+        }
+      }
+      final spent = turned(income, EntryKind.expense);
+      expect(turned(spent, EntryKind.loan).isGiven, isTrue);
+      // A draft that was kept before there were loans says nothing of it.
+      final kept = (jsonDecode(income.toDraft(today: today)) as Map)
+        ..remove('given');
+      final read = EntryForm.read(jsonEncode(kept), today: today)!;
+      expect(turned(read, EntryKind.loan).isGiven, isFalse);
+    });
+
+    test('keeps what was said of a purchase, or of an income', () {
+      EntryForm looked(EntryForm form) {
+        final loan = form.withKind(
+          EntryKind.loan,
+          incomeCategories: {},
+          account: accounts['courant']!,
+        );
+        final written = entryOf(loan) as Payment;
+        expect(
+          (written.isExpectedBack, written.isOccasional, written.country),
+          (false, false, null),
+        );
+        return loan.withKind(
+          form.kind,
+          incomeCategories: {},
+          account: accounts['courant']!,
+        );
+      }
+
+      final shopping = EntryForm(
+        kind: EntryKind.expense,
+        amount: typed(3000),
+        accountId: 'courant',
+        isExpectedBack: true,
+        isOccasional: true,
+        country: otherCountry,
+        repaid: const {'x': true},
+        cover: (accountId: 'livret', amount: typed(1000)),
+      );
+      final again = looked(shopping);
+      expect((again.isExpectedBack, again.isOccasional), (true, true));
+      expect(again.repaid, {'x': true});
+      expect(again.country, otherCountry);
+      expect(again.cover?.accountId, 'livret');
+      final came = EntryForm(
+        kind: EntryKind.income,
+        amount: typed(3000),
+        accountId: 'courant',
+        link: (id: 'dinner'),
+      );
+      expect(looked(came).link, (id: 'dinner'));
+      // Each of them is of one kind: by way of a loan too.
+      EntryForm by(EntryForm form, EntryKind kind) => form
+          .withKind(
+            EntryKind.loan,
+            incomeCategories: {},
+            account: accounts['courant']!,
+          )
+          .withKind(kind, incomeCategories: {}, account: accounts['courant']!);
+      final income = by(shopping, EntryKind.income);
+      expect(
+        (income.isExpectedBack, income.isOccasional, income.cover),
+        (false, false, null),
+      );
+      expect(income.repaid, isEmpty);
+      expect(by(came, EntryKind.expense).link, isNull);
     });
   });
 }

@@ -115,7 +115,7 @@ class _InOneCurrency extends ConsumerWidget {
     }
     return lines.reversed
         .takeWhile((line) => !line.isSettled)
-        .any((line) => line.way == LoanWay.lent);
+        .any((line) => line.way == LoanWay.lent && line.pair == null);
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/entry_repository.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
 import 'package:store/src/whole_json.dart';
@@ -95,7 +96,17 @@ String? peerJoinedBy(ImportMergeRow merge) =>
 /// and what its bank said of it. A transfer has no parts: they are hidden, and
 /// remembered.
 extension JoinedRows on StoreDatabase {
-  /// What keeps the row [id] from being a loan.
+  /// Whether the row [id] was lent or borrowed.
+  Future<bool> isOfLoan(String id) async {
+    final row = await customSelect(
+      'SELECT 1 FROM "transaction" t WHERE t.id = ? AND ${isLoan('t')}',
+      variables: [Variable(id)],
+    ).getSingleOrNull();
+    return row != null;
+  }
+
+  /// What is linked to the row [id] and keeps it from being a loan. A date of
+  /// a series that it settles by itself is written nowhere: it is not told.
   Future<Set<LoanBar>> whyNoLoan(String id) async {
     final bars = [
       for (final MapEntry(:key, :value) in _bars.entries)

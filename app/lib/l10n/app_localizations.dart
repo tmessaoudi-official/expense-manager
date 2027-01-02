@@ -11098,18 +11098,6 @@ abstract class AppLocalizations {
   /// **'Ce qui était un cadeau'**
   String get loanGiftAsk;
 
-  /// When the loans that are ticked cannot all be gifts.
-  ///
-  /// In fr, this message translates to:
-  /// **'C’est plus que ce qui est dû. Décochez-en un.'**
-  String get loanGiftMany;
-
-  /// Before loans are made gifts: the months whose spending changes.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change : {months}.} other{Ce seront des dépenses, chacune à son jour. Ces mois changent : {months}.}}'**
-  String loanGiftMonths(int count, String months);
-
   /// Message: loans were made gifts. A button undoes it.
   ///
   /// In fr, this message translates to:
@@ -11217,6 +11205,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce que vous avez noté pour chacun. Qui doit de l’argent à qui est dans « Prêts et emprunts », sur la page des comptes.'**
   String get peopleHelp;
+
+  /// On the button, when no loan is ticked as a gift.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un prêt'**
+  String get gapLoan;
+
+  /// Message: what was owed before the app is saved. A button undoes it.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est noté'**
+  String get loanStartDone;
+
+  /// When the loans that are ticked cannot all be gifts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils ne peuvent pas être tous des cadeaux : on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.'**
+  String get loanGiftMany;
+
+  /// Before loans are made gifts: how many are ticked, and the months whose spending changes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change : {months}.} other{Ce seront des dépenses, chacune dans son mois : {months}.}}'**
+  String loanGiftMonths(int count, String months);
 }
 
 class _AppLocalizationsDelegate

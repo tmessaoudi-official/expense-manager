@@ -53,6 +53,7 @@ class _LoanGiftsFormState extends ConsumerState<LoanGiftsForm> with SavingForm {
     offerUndo(
       messenger,
       texts,
+      entryIds: ids,
       done: (_) => texts.loanGiftDone(ids.length),
       onUndo: () =>
           store.entries.save(before, change(), evenReconciled: evenReconciled),
@@ -111,7 +112,7 @@ class _LoanGiftsFormState extends ConsumerState<LoanGiftsForm> with SavingForm {
                           child: Text(
                             canSave
                                 ? texts.loanGiftMonths(
-                                    months.length,
+                                    _chosen.length,
                                     [
                                       for (final month in months)
                                         context.monthInside(month),
@@ -124,7 +125,10 @@ class _LoanGiftsFormState extends ConsumerState<LoanGiftsForm> with SavingForm {
                   ],
                 ),
               ),
-              SaveBar(onSave: canSave && !isSaving ? _save : null),
+              SaveBar(
+                label: _chosen.isEmpty ? texts.gapLoan : null,
+                onSave: canSave && !isSaving ? _save : null,
+              ),
             ],
           ),
         ),

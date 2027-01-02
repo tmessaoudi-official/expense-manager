@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/whole_json.dart';
 
 /// A shop or a person (`LED-007`).
@@ -145,14 +146,18 @@ final class PayeeRepository {
         await _row(id);
         final household = await _db.household();
         final transactions = _db.transactionTable;
-        await (_db.update(
-          transactions,
-        )..where((row) => row.descriptionRaw.equals(rawText))).write(
-          TransactionTableCompanion(
-            payeeId: Value(id),
-            updatedAt: Value(change.at),
-          ),
-        );
+        await (_db.update(transactions)..where(
+              (row) =>
+                  row.descriptionRaw.equals(rawText) &
+                  // Nobody is paid by a loan.
+                  CustomExpression('NOT ${isLoan('"transaction"')}'),
+            ))
+            .write(
+              TransactionTableCompanion(
+                payeeId: Value(id),
+                updatedAt: Value(change.at),
+              ),
+            );
         await (_db.update(_aliases)..where(
               (row) =>
                   row.householdId.equals(household) &

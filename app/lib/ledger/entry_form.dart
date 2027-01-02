@@ -182,7 +182,7 @@ enum FormGap {
 final class EntryForm {
   const new({
     required this.kind,
-    this.isGiven = true,
+    bool? isGiven,
     this.amount = const TypedAmount(),
     this.currency,
     this.other = const TypedAmount(),
@@ -211,7 +211,7 @@ final class EntryForm {
     this.expiresOn,
     this.isLastDayChosen = false,
     this.saved,
-  });
+  }) : isGiven = isGiven ?? kind != EntryKind.income;
 
   /// The form of an entry that exists.
   factory of(Entry entry) => switch (entry) {
@@ -287,7 +287,7 @@ final class EntryForm {
       final day = json['day'] as String? ?? json['on']! as String;
       return EntryForm(
         kind: EntryKind.values.byName(json['kind']! as String),
-        isGiven: json['given'] != false,
+        isGiven: json['given'] as bool?,
         amount: TypedAmount.read(json['amount']! as String),
         currency: switch (json['currency']) {
           final String code => Currency.of(code),
@@ -839,13 +839,13 @@ final class EntryForm {
       fees: isLoan ? const [] : fees,
       feeOfId: before?.feeOfId,
       cover: shares?.cover,
-      country: country,
+      country: isLoan ? null : country,
       payee: isLoan ? null : payee,
       note: note,
       tags: tags,
       isLoan: isLoan,
-      isExpectedBack: isExpectedBack,
-      isOccasional: isOccasional,
+      isExpectedBack: isExpectedBack && !isLoan,
+      isOccasional: isOccasional && !isLoan,
       isToReview: isToReview,
       isByCard: isForSomeone ? isByCard : null,
       rawText: before?.rawText,
@@ -966,13 +966,17 @@ final class EntryForm {
   /// Another kind of entry. A refund goes to the category of the purchase, so
   /// an expense keeps the ones that were picked when it becomes an income; the
   /// reverse makes no sense. What is expected back, or repaid, is of one kind
-  /// only.
+  /// only. All of it waits behind a loan, for the one who only looked at it.
   EntryForm withKind(
     EntryKind kind, {
     required Set<String> incomeCategories,
     required Account account,
   }) {
     if (kind == this.kind) return this;
+    final wasLoan = this.kind == EntryKind.loan;
+    final isLoan = kind == EntryKind.loan;
+    final keepsSpent = isLoan || wasLoan && kind == EntryKind.expense;
+    final keepsCame = isLoan || wasLoan && kind == EntryKind.income;
     // The two sides of an exchange are not those of a purchase.
     final form =
         ((kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
@@ -982,15 +986,17 @@ final class EntryForm {
                     other: const TypedAmount(),
                   ))
             .copyWith(
-              isExpectedBack: false,
-              isOccasional: false,
-              link: () => null,
-              repaid: const {},
+              isExpectedBack: keepsSpent && isExpectedBack,
+              isOccasional: keepsSpent && isOccasional,
+              link: keepsCame ? null : () => null,
+              repaid: keepsSpent ? null : const {},
             );
     final own = form._withoutGuesses().copyWith(
       kind: kind,
-      // It goes the way it went.
-      isGiven: this.kind != EntryKind.income,
+      // A loan goes the way the money went. Looking at it, or at what it was,
+      // does not turn it round.
+      isGiven: isLoan || wasLoan ? null : kind != EntryKind.income,
+      cover: keepsSpent ? () => cover : null,
     );
     return kind == EntryKind.expense
         ? own._withCategories((id) => !incomeCategories.contains(id))

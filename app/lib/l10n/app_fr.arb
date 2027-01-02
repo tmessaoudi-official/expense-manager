@@ -10820,24 +10820,6 @@
   "@loanGiftAsk": {
     "description": "Above the loans to tick."
   },
-  "loanGiftMany": "C’est plus que ce qui est dû. Décochez-en un.",
-  "@loanGiftMany": {
-    "description": "When the loans that are ticked cannot all be gifts."
-  },
-  "loanGiftMonths": "{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change\u00a0: {months}.} other{Ce seront des dépenses, chacune à son jour. Ces mois changent\u00a0: {months}.}}",
-  "@loanGiftMonths": {
-    "description": "Before loans are made gifts: the months whose spending changes.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "1"
-      },
-      "months": {
-        "type": "String",
-        "example": "novembre 2026"
-      }
-    }
-  },
   "loanGiftDone": "{count, plural, =1{C’est un cadeau maintenant} other{Ce sont des cadeaux maintenant}}",
   "@loanGiftDone": {
     "description": "Message: loans were made gifts. A button undoes it.",
@@ -10949,5 +10931,31 @@
   "peopleHelp": "Ce que vous avez noté pour chacun. Qui doit de l’argent à qui est dans «\u00a0Prêts et emprunts\u00a0», sur la page des comptes.",
   "@peopleHelp": {
     "description": "On the page of the names."
+  },
+  "gapLoan": "Choisissez un prêt",
+  "@gapLoan": {
+    "description": "On the button, when no loan is ticked as a gift."
+  },
+  "loanStartDone": "C’est noté",
+  "@loanStartDone": {
+    "description": "Message: what was owed before the app is saved. A button undoes it."
+  },
+  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: on vous aurait rendu plus que ce qui a été prêté. Décochez-en un.",
+  "@loanGiftMany": {
+    "description": "When the loans that are ticked cannot all be gifts."
+  },
+  "loanGiftMonths": "{count, plural, =1{Ce sera une dépense, à son jour. Ce mois change\u00a0: {months}.} other{Ce seront des dépenses, chacune dans son mois\u00a0: {months}.}}",
+  "@loanGiftMonths": {
+    "description": "Before loans are made gifts: how many are ticked, and the months whose spending changes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "months": {
+        "type": "String",
+        "example": "novembre 2026"
+      }
+    }
   }
 }
