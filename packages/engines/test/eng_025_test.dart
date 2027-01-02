@@ -1369,7 +1369,13 @@ DE 9H A 20H''';
 
   test('a day whose first figure was read as a letter is none', () {
     expect(read('SHOP / t4/12/2026 10:02 / TOTAL 2,00').day, isNull);
-    expect(read('SHOP / |4/12/2026 17:10 / TOTAL 2,00').day, isNull);
+    for (final worn in [
+      '|4/12/2026 17:10', '|| |4/12/2026', '|4 DECEMBRE 2026', //
+      'DATE |4/12/2026', 'LEl4/12/2026',
+    ]) {
+      expect(read('SHOP / $worn / TOTAL 2,00').day, isNull, reason: worn);
+    }
+    expect(read('SHOP / | 4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     // A word that touches it takes no figure away.
     expect(read('SHOP / Le4/12/2026 / TOTAL 2,00').day, Day(2026, 12, 4));
     expect(read('SHOP / LE14/12/2026 / TOTAL 2,00').day, Day(2026, 12, 14));
@@ -1400,6 +1406,9 @@ DE 9H A 20H''';
       'VERSION 8.27 PAYE 12,00',
       'VERSION 8.27 POURBOIRE 5',
       'TillSoft version SERVICE 5,00',
+      'TillSoft version SERVICE 5.00€',
+      'TillSoft version SERVICE 5.00',
+      'version 5.00 EUR',
     ]) {
       expect(
         readCoded((text) => text.replaceFirst('CARTE BANCAIRE', line)).proof,
@@ -1427,14 +1436,17 @@ DE 9H A 20H''';
   });
 
   test('a name keeps its letter where that of the tax is after the price', () {
-    final draft = read(
-      'SHOP / T SHIRT BLEU 10,00 T / T SHIRT ROUGE 20,00 T / TOTAL 30,00 / '
-      'CB 30,00 / T 20,00% 5,00 25,00 30,00',
-    );
-    expect(
-      [for (final one in draft.items) one.label],
-      ['T SHIRT BLEU', 'T SHIRT ROUGE'],
-    );
+    for (final after in [' T', 'T', '€ T', '€T', ' T *']) {
+      final draft = read(
+        'SHOP / T SHIRT BLEU 10,00$after / T SHIRT ROUGE 20,00$after / '
+        'TOTAL 30,00 / CB 30,00 / T 20,00% 5,00 25,00 30,00',
+      );
+      expect(
+        [for (final one in draft.items) one.label],
+        ['T SHIRT BLEU', 'T SHIRT ROUGE'],
+        reason: after,
+      );
+    }
   });
 
   test('how many there were is read in a name above a bar code', () {
