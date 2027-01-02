@@ -164,6 +164,43 @@ void main() {
     });
   });
 
+  group('a line that the user put right', () {
+    final items = read(
+      'CHEZ LEA\nOLIVES 1,22\n0,175kg X 6,99Eur/kg\nPAIN 2,00\n'
+      'REMISE PAIN -0,50\nTOTAL 2,72',
+    ).items;
+    Money euros(int minor) => Money(minor, euro);
+
+    test('has the name and the amount that they said', () {
+      final [olives, pain, off] = itemsSaid(items, {
+        0: (name: 'Olives vertes', amount: null),
+        1: (name: null, amount: euros(210)),
+      });
+      expect((olives.label, olives.printed), ('Olives vertes', 'OLIVES'));
+      expect((olives.amount, '${olives.unitPrice}'), (euros(122), '6.99'));
+      expect((pain.label, pain.amount), ('PAIN', euros(210)));
+      expect(off, items[2]);
+    });
+
+    test('has no price of one that its amount does not make', () {
+      final said = itemsSaid(items, {0: (name: null, amount: euros(300))});
+      expect((said[0].unit, said[0].unitPrice), (null, null));
+      expect(said[0].quantityMilli, 175);
+    });
+
+    test('costs no less than what was taken off it', () {
+      expect(items[2].discountOf, 1);
+      expect(canCost(items, 1, euros(50)), isTrue);
+      expect(canCost(items, 1, euros(49)), isFalse);
+      expect(canCost(items, 2, euros(-200)), isTrue);
+      expect(canCost(items, 2, euros(-201)), isFalse);
+      // A discount is one, and an article costs something.
+      expect(canCost(items, 2, euros(50)), isFalse);
+      expect(canCost(items, 0, euros(-50)), isFalse);
+      expect(canCost(items, 0, euros(0)), isFalse);
+    });
+  });
+
   group('a shop that was named before', () {
     const company = (kind: ShopKeyKind.company, digits: '73282932000074');
     const phone = (kind: ShopKeyKind.phone, digits: '0467001122');

@@ -50,10 +50,9 @@ bool _isSaid(ReceiptBefore one) => switch (one.read) {
   null => true,
 };
 
-/// Whether two names of an article, as they were [printed], are of the same
-/// one: the spaces and the signs around them are of the paper.
-bool isSamePrinted(String printed, String other) =>
-    _bare(printed) == _bare(other);
+/// What two names of one article, as they are [printed], have in common: the
+/// spaces and the signs around them are of the paper.
+String printedKey(String printed) => _bare(printed);
 
 String _bare(String name) =>
     foldName(name)

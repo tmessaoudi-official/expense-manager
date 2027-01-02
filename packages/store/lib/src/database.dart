@@ -71,11 +71,11 @@ class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 27;
+  static const newestVersion = 28;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -895,6 +895,20 @@ CREATE TABLE "import_touched" ("household_id" TEXT NOT NULL REFERENCES household
         'CREATE INDEX import_touched_batch '
         'ON import_touched (batch_id, touched_table, row_id)',
       );
+    },
+    27: (_) async {
+      const unit =
+          '"unit" TEXT NULL CHECK("unit" IN '
+          "('piece', 'kilogram', 'litre'))";
+      for (final column in [
+        '"label" TEXT NULL',
+        '"label_said" TEXT NULL',
+        '"amount_read_minor" INTEGER NULL',
+        unit,
+        '"unit_price" TEXT NULL',
+      ]) {
+        await customStatement('ALTER TABLE "receipt_line" ADD COLUMN $column');
+      }
     },
   };
 

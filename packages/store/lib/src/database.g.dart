@@ -33333,6 +33333,26 @@ class $ReceiptLineTableTable extends ReceiptLineTable
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelSaidMeta = const VerificationMeta(
+    'labelSaid',
+  );
+  @override
+  late final GeneratedColumn<String> labelSaid = GeneratedColumn<String>(
+    'label_said',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _quantityMilliMeta = const VerificationMeta(
     'quantityMilli',
   );
@@ -33354,6 +33374,38 @@ class $ReceiptLineTableTable extends ReceiptLineTable
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountReadMinorMeta = const VerificationMeta(
+    'amountReadMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountReadMinor = GeneratedColumn<int>(
+    'amount_read_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ReceiptLineUnit?, String> unit =
+      GeneratedColumn<String>(
+        'unit',
+        aliasedName,
+        true,
+        check: () => unit.isIn(const ['piece', 'kilogram', 'litre']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ReceiptLineUnit?>($ReceiptLineTableTable.$converterunitn);
+  static const VerificationMeta _unitPriceMeta = const VerificationMeta(
+    'unitPrice',
+  );
+  @override
+  late final GeneratedColumn<String> unitPrice = GeneratedColumn<String>(
+    'unit_price',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   @override
   late final GeneratedColumnWithTypeConverter<ReceiptLineKind, String> kind =
@@ -33389,8 +33441,13 @@ class $ReceiptLineTableTable extends ReceiptLineTable
     receiptId,
     sortOrder,
     labelRaw,
+    label,
+    labelSaid,
     quantityMilli,
     amountMinor,
+    amountReadMinor,
+    unit,
+    unitPrice,
     kind,
     categoryId,
   ];
@@ -33446,6 +33503,18 @@ class $ReceiptLineTableTable extends ReceiptLineTable
     } else if (isInserting) {
       context.missing(_labelRawMeta);
     }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('label_said')) {
+      context.handle(
+        _labelSaidMeta,
+        labelSaid.isAcceptableOrUnknown(data['label_said']!, _labelSaidMeta),
+      );
+    }
     if (data.containsKey('quantity_milli')) {
       context.handle(
         _quantityMilliMeta,
@@ -33465,6 +33534,21 @@ class $ReceiptLineTableTable extends ReceiptLineTable
       );
     } else if (isInserting) {
       context.missing(_amountMinorMeta);
+    }
+    if (data.containsKey('amount_read_minor')) {
+      context.handle(
+        _amountReadMinorMeta,
+        amountReadMinor.isAcceptableOrUnknown(
+          data['amount_read_minor']!,
+          _amountReadMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unit_price')) {
+      context.handle(
+        _unitPriceMeta,
+        unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta),
+      );
     }
     if (data.containsKey('category_id')) {
       context.handle(
@@ -33519,6 +33603,14 @@ class $ReceiptLineTableTable extends ReceiptLineTable
         DriftSqlType.string,
         data['${effectivePrefix}label_raw'],
       )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      labelSaid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label_said'],
+      ),
       quantityMilli: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}quantity_milli'],
@@ -33527,6 +33619,20 @@ class $ReceiptLineTableTable extends ReceiptLineTable
         DriftSqlType.int,
         data['${effectivePrefix}amount_minor'],
       )!,
+      amountReadMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_read_minor'],
+      ),
+      unit: $ReceiptLineTableTable.$converterunitn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}unit'],
+        ),
+      ),
+      unitPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_price'],
+      ),
       kind: $ReceiptLineTableTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -33553,6 +33659,10 @@ class $ReceiptLineTableTable extends ReceiptLineTable
       const InstantConverter();
   static TypeConverter<DateTime?, int?> $converterdeletedAtn =
       NullAwareTypeConverter.wrap($converterdeletedAt);
+  static TypeConverter<ReceiptLineUnit, String> $converterunit =
+      const EnumConverter(ReceiptLineUnit.values);
+  static TypeConverter<ReceiptLineUnit?, String?> $converterunitn =
+      NullAwareTypeConverter.wrap($converterunit);
   static TypeConverter<ReceiptLineKind, String> $converterkind =
       const EnumConverter(ReceiptLineKind.values);
   @override
@@ -33568,8 +33678,21 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
   final String receiptId;
   final int sortOrder;
   final String labelRaw;
+
+  /// Its name without what was misread. Null when that is how it is printed.
+  final String? label;
+
+  /// The name that the user gave it, which wins.
+  final String? labelSaid;
   final int? quantityMilli;
   final int amountMinor;
+
+  /// What was read, when the user said another amount. Null otherwise.
+  final int? amountReadMinor;
+
+  /// What is counted, and the price of one: as they are printed.
+  final ReceiptLineUnit? unit;
+  final String? unitPrice;
   final ReceiptLineKind kind;
   final String? categoryId;
   const ReceiptLineRow({
@@ -33581,8 +33704,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
     required this.receiptId,
     required this.sortOrder,
     required this.labelRaw,
+    this.label,
+    this.labelSaid,
     this.quantityMilli,
     required this.amountMinor,
+    this.amountReadMinor,
+    this.unit,
+    this.unitPrice,
     required this.kind,
     this.categoryId,
   });
@@ -33609,10 +33737,27 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
     map['receipt_id'] = Variable<String>(receiptId);
     map['sort_order'] = Variable<int>(sortOrder);
     map['label_raw'] = Variable<String>(labelRaw);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    if (!nullToAbsent || labelSaid != null) {
+      map['label_said'] = Variable<String>(labelSaid);
+    }
     if (!nullToAbsent || quantityMilli != null) {
       map['quantity_milli'] = Variable<int>(quantityMilli);
     }
     map['amount_minor'] = Variable<int>(amountMinor);
+    if (!nullToAbsent || amountReadMinor != null) {
+      map['amount_read_minor'] = Variable<int>(amountReadMinor);
+    }
+    if (!nullToAbsent || unit != null) {
+      map['unit'] = Variable<String>(
+        $ReceiptLineTableTable.$converterunitn.toSql(unit),
+      );
+    }
+    if (!nullToAbsent || unitPrice != null) {
+      map['unit_price'] = Variable<String>(unitPrice);
+    }
     {
       map['kind'] = Variable<String>(
         $ReceiptLineTableTable.$converterkind.toSql(kind),
@@ -33636,10 +33781,23 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
       receiptId: Value(receiptId),
       sortOrder: Value(sortOrder),
       labelRaw: Value(labelRaw),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      labelSaid: labelSaid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelSaid),
       quantityMilli: quantityMilli == null && nullToAbsent
           ? const Value.absent()
           : Value(quantityMilli),
       amountMinor: Value(amountMinor),
+      amountReadMinor: amountReadMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountReadMinor),
+      unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
+      unitPrice: unitPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(unitPrice),
       kind: Value(kind),
       categoryId: categoryId == null && nullToAbsent
           ? const Value.absent()
@@ -33661,8 +33819,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
       receiptId: serializer.fromJson<String>(json['receiptId']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       labelRaw: serializer.fromJson<String>(json['labelRaw']),
+      label: serializer.fromJson<String?>(json['label']),
+      labelSaid: serializer.fromJson<String?>(json['labelSaid']),
       quantityMilli: serializer.fromJson<int?>(json['quantityMilli']),
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
+      amountReadMinor: serializer.fromJson<int?>(json['amountReadMinor']),
+      unit: serializer.fromJson<ReceiptLineUnit?>(json['unit']),
+      unitPrice: serializer.fromJson<String?>(json['unitPrice']),
       kind: serializer.fromJson<ReceiptLineKind>(json['kind']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
     );
@@ -33679,8 +33842,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
       'receiptId': serializer.toJson<String>(receiptId),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'labelRaw': serializer.toJson<String>(labelRaw),
+      'label': serializer.toJson<String?>(label),
+      'labelSaid': serializer.toJson<String?>(labelSaid),
       'quantityMilli': serializer.toJson<int?>(quantityMilli),
       'amountMinor': serializer.toJson<int>(amountMinor),
+      'amountReadMinor': serializer.toJson<int?>(amountReadMinor),
+      'unit': serializer.toJson<ReceiptLineUnit?>(unit),
+      'unitPrice': serializer.toJson<String?>(unitPrice),
       'kind': serializer.toJson<ReceiptLineKind>(kind),
       'categoryId': serializer.toJson<String?>(categoryId),
     };
@@ -33695,8 +33863,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
     String? receiptId,
     int? sortOrder,
     String? labelRaw,
+    Value<String?> label = const Value.absent(),
+    Value<String?> labelSaid = const Value.absent(),
     Value<int?> quantityMilli = const Value.absent(),
     int? amountMinor,
+    Value<int?> amountReadMinor = const Value.absent(),
+    Value<ReceiptLineUnit?> unit = const Value.absent(),
+    Value<String?> unitPrice = const Value.absent(),
     ReceiptLineKind? kind,
     Value<String?> categoryId = const Value.absent(),
   }) => ReceiptLineRow(
@@ -33708,10 +33881,17 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
     receiptId: receiptId ?? this.receiptId,
     sortOrder: sortOrder ?? this.sortOrder,
     labelRaw: labelRaw ?? this.labelRaw,
+    label: label.present ? label.value : this.label,
+    labelSaid: labelSaid.present ? labelSaid.value : this.labelSaid,
     quantityMilli: quantityMilli.present
         ? quantityMilli.value
         : this.quantityMilli,
     amountMinor: amountMinor ?? this.amountMinor,
+    amountReadMinor: amountReadMinor.present
+        ? amountReadMinor.value
+        : this.amountReadMinor,
+    unit: unit.present ? unit.value : this.unit,
+    unitPrice: unitPrice.present ? unitPrice.value : this.unitPrice,
     kind: kind ?? this.kind,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
   );
@@ -33727,12 +33907,19 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
       receiptId: data.receiptId.present ? data.receiptId.value : this.receiptId,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       labelRaw: data.labelRaw.present ? data.labelRaw.value : this.labelRaw,
+      label: data.label.present ? data.label.value : this.label,
+      labelSaid: data.labelSaid.present ? data.labelSaid.value : this.labelSaid,
       quantityMilli: data.quantityMilli.present
           ? data.quantityMilli.value
           : this.quantityMilli,
       amountMinor: data.amountMinor.present
           ? data.amountMinor.value
           : this.amountMinor,
+      amountReadMinor: data.amountReadMinor.present
+          ? data.amountReadMinor.value
+          : this.amountReadMinor,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
       kind: data.kind.present ? data.kind.value : this.kind,
       categoryId: data.categoryId.present
           ? data.categoryId.value
@@ -33751,8 +33938,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
           ..write('receiptId: $receiptId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('labelRaw: $labelRaw, ')
+          ..write('label: $label, ')
+          ..write('labelSaid: $labelSaid, ')
           ..write('quantityMilli: $quantityMilli, ')
           ..write('amountMinor: $amountMinor, ')
+          ..write('amountReadMinor: $amountReadMinor, ')
+          ..write('unit: $unit, ')
+          ..write('unitPrice: $unitPrice, ')
           ..write('kind: $kind, ')
           ..write('categoryId: $categoryId')
           ..write(')'))
@@ -33769,8 +33961,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
     receiptId,
     sortOrder,
     labelRaw,
+    label,
+    labelSaid,
     quantityMilli,
     amountMinor,
+    amountReadMinor,
+    unit,
+    unitPrice,
     kind,
     categoryId,
   );
@@ -33786,8 +33983,13 @@ class ReceiptLineRow extends DataClass implements Insertable<ReceiptLineRow> {
           other.receiptId == this.receiptId &&
           other.sortOrder == this.sortOrder &&
           other.labelRaw == this.labelRaw &&
+          other.label == this.label &&
+          other.labelSaid == this.labelSaid &&
           other.quantityMilli == this.quantityMilli &&
           other.amountMinor == this.amountMinor &&
+          other.amountReadMinor == this.amountReadMinor &&
+          other.unit == this.unit &&
+          other.unitPrice == this.unitPrice &&
           other.kind == this.kind &&
           other.categoryId == this.categoryId);
 }
@@ -33801,8 +34003,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
   final Value<String> receiptId;
   final Value<int> sortOrder;
   final Value<String> labelRaw;
+  final Value<String?> label;
+  final Value<String?> labelSaid;
   final Value<int?> quantityMilli;
   final Value<int> amountMinor;
+  final Value<int?> amountReadMinor;
+  final Value<ReceiptLineUnit?> unit;
+  final Value<String?> unitPrice;
   final Value<ReceiptLineKind> kind;
   final Value<String?> categoryId;
   final Value<int> rowid;
@@ -33815,8 +34022,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
     this.receiptId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.labelRaw = const Value.absent(),
+    this.label = const Value.absent(),
+    this.labelSaid = const Value.absent(),
     this.quantityMilli = const Value.absent(),
     this.amountMinor = const Value.absent(),
+    this.amountReadMinor = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.unitPrice = const Value.absent(),
     this.kind = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -33830,8 +34042,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
     required String receiptId,
     required int sortOrder,
     required String labelRaw,
+    this.label = const Value.absent(),
+    this.labelSaid = const Value.absent(),
     this.quantityMilli = const Value.absent(),
     required int amountMinor,
+    this.amountReadMinor = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.unitPrice = const Value.absent(),
     required ReceiptLineKind kind,
     this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -33853,8 +34070,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
     Expression<String>? receiptId,
     Expression<int>? sortOrder,
     Expression<String>? labelRaw,
+    Expression<String>? label,
+    Expression<String>? labelSaid,
     Expression<int>? quantityMilli,
     Expression<int>? amountMinor,
+    Expression<int>? amountReadMinor,
+    Expression<String>? unit,
+    Expression<String>? unitPrice,
     Expression<String>? kind,
     Expression<String>? categoryId,
     Expression<int>? rowid,
@@ -33868,8 +34090,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
       if (receiptId != null) 'receipt_id': receiptId,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (labelRaw != null) 'label_raw': labelRaw,
+      if (label != null) 'label': label,
+      if (labelSaid != null) 'label_said': labelSaid,
       if (quantityMilli != null) 'quantity_milli': quantityMilli,
       if (amountMinor != null) 'amount_minor': amountMinor,
+      if (amountReadMinor != null) 'amount_read_minor': amountReadMinor,
+      if (unit != null) 'unit': unit,
+      if (unitPrice != null) 'unit_price': unitPrice,
       if (kind != null) 'kind': kind,
       if (categoryId != null) 'category_id': categoryId,
       if (rowid != null) 'rowid': rowid,
@@ -33885,8 +34112,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
     Value<String>? receiptId,
     Value<int>? sortOrder,
     Value<String>? labelRaw,
+    Value<String?>? label,
+    Value<String?>? labelSaid,
     Value<int?>? quantityMilli,
     Value<int>? amountMinor,
+    Value<int?>? amountReadMinor,
+    Value<ReceiptLineUnit?>? unit,
+    Value<String?>? unitPrice,
     Value<ReceiptLineKind>? kind,
     Value<String?>? categoryId,
     Value<int>? rowid,
@@ -33900,8 +34132,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
       receiptId: receiptId ?? this.receiptId,
       sortOrder: sortOrder ?? this.sortOrder,
       labelRaw: labelRaw ?? this.labelRaw,
+      label: label ?? this.label,
+      labelSaid: labelSaid ?? this.labelSaid,
       quantityMilli: quantityMilli ?? this.quantityMilli,
       amountMinor: amountMinor ?? this.amountMinor,
+      amountReadMinor: amountReadMinor ?? this.amountReadMinor,
+      unit: unit ?? this.unit,
+      unitPrice: unitPrice ?? this.unitPrice,
       kind: kind ?? this.kind,
       categoryId: categoryId ?? this.categoryId,
       rowid: rowid ?? this.rowid,
@@ -33941,11 +34178,28 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
     if (labelRaw.present) {
       map['label_raw'] = Variable<String>(labelRaw.value);
     }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (labelSaid.present) {
+      map['label_said'] = Variable<String>(labelSaid.value);
+    }
     if (quantityMilli.present) {
       map['quantity_milli'] = Variable<int>(quantityMilli.value);
     }
     if (amountMinor.present) {
       map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (amountReadMinor.present) {
+      map['amount_read_minor'] = Variable<int>(amountReadMinor.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(
+        $ReceiptLineTableTable.$converterunitn.toSql(unit.value),
+      );
+    }
+    if (unitPrice.present) {
+      map['unit_price'] = Variable<String>(unitPrice.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -33972,8 +34226,13 @@ class ReceiptLineTableCompanion extends UpdateCompanion<ReceiptLineRow> {
           ..write('receiptId: $receiptId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('labelRaw: $labelRaw, ')
+          ..write('label: $label, ')
+          ..write('labelSaid: $labelSaid, ')
           ..write('quantityMilli: $quantityMilli, ')
           ..write('amountMinor: $amountMinor, ')
+          ..write('amountReadMinor: $amountReadMinor, ')
+          ..write('unit: $unit, ')
+          ..write('unitPrice: $unitPrice, ')
           ..write('kind: $kind, ')
           ..write('categoryId: $categoryId, ')
           ..write('rowid: $rowid')

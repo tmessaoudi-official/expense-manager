@@ -602,10 +602,27 @@ final class BackupRepository {
     24: _asItWas,
     25: _fromTwentyFive,
     26: _fromTwentySix,
+    27: _fromTwentySeven,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// Each line of a receipt was as it was read.
+  static _Step _fromTwentySeven(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'receipt_line' => {
+        ...row,
+        'label': null,
+        'label_said': null,
+        'amount_read_minor': null,
+        'unit': null,
+        'unit_price': null,
+      },
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Nothing came from another app.
   static _Step _fromTwentySix(LedgerRows _) => (

@@ -658,9 +658,14 @@ promise that the list is complete.*
 |---|---|---|---|
 | `receipt_id` | TEXT | no | References `Receipt.id` |
 | `sort_order` | INTEGER | no | Order on the receipt |
-| `label_raw` | TEXT | no | The line's text without its amount |
+| `label_raw` | TEXT | no | The line's text without its amount, as it was read |
+| `label` | TEXT | yes | The same without what cannot have been printed (`ENG-025` rule 16). Null when nothing was changed |
+| `label_said` | TEXT | yes | The name the user gave it, which is shown before the others. It is proposed on the next receipt of the same payee where the same text is printed |
 | `quantity_milli` | INTEGER | yes | Quantity times 1000, when printed (`2 x` = 2000; `0,350 kg` = 350) |
-| `amount_minor` | INTEGER | no | Signed: a discount is negative |
+| `amount_minor` | INTEGER | no | Signed: a discount is negative. As the user corrected it, if they did |
+| `amount_read_minor` | INTEGER | yes | What was read, when the user said another amount. Null otherwise |
+| `unit` | TEXT | yes | `piece`, `kilogram` or `litre`: what the quantity counts, when the price of one is printed (`ENG-025` rule 17) |
+| `unit_price` | TEXT | yes | The price of one as printed, a decimal number in the currency of the receipt |
 | `kind` | TEXT | no | `item` or `discount` |
 | `category_id` | TEXT | yes | References `Category.id`. Set when the user moved the line to a category |
 

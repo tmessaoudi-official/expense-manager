@@ -77,6 +77,8 @@ class ReceiptTable extends SyncedTable {
 
 enum ReceiptLineKind { item, discount }
 
+enum ReceiptLineUnit { piece, kilogram, litre }
+
 /// One printed line that could be read. Never a promise that all are here.
 @DataClassName('ReceiptLineRow')
 @TableIndex(name: 'receipt_line_order', columns: {#receiptId, #sortOrder})
@@ -87,8 +89,24 @@ class ReceiptLineTable extends SyncedTable {
   TextColumn get receiptId => text().references(ReceiptTable, #id)();
   IntColumn get sortOrder => integer()();
   TextColumn get labelRaw => text()();
+
+  /// Its name without what was misread. Null when that is how it is printed.
+  TextColumn get label => text().nullable()();
+
+  /// The name that the user gave it, which wins.
+  TextColumn get labelSaid => text().nullable()();
   IntColumn get quantityMilli => integer().nullable()();
   IntColumn get amountMinor => integer()();
+
+  /// What was read, when the user said another amount. Null otherwise.
+  IntColumn get amountReadMinor => integer().nullable()();
+
+  /// What is counted, and the price of one: as they are printed.
+  TextColumn get unit => text()
+      .check(unit.isIn(const ['piece', 'kilogram', 'litre']))
+      .map(const EnumConverter(ReceiptLineUnit.values))
+      .nullable()();
+  TextColumn get unitPrice => text().nullable()();
   TextColumn get kind => text()
       .check(kind.isIn(const ['item', 'discount']))
       .map(const EnumConverter(ReceiptLineKind.values))();

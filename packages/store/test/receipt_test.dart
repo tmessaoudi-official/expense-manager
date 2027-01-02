@@ -292,6 +292,266 @@ void main() {
     });
   });
 
+  group('a line that the user puts right', () {
+    const lines = [
+      'CHEZ LEA', '22/12/2026', 'HU(LE 5,00', '0,500kg X 10,00Eur/kg', //
+      'VIN 15,00', 'VIN 15,00', 'TOTAL 35,00', 'CB 35,00',
+    ];
+    Future<List<(String, String, String, int, int?, String?)>> of(
+      String id,
+    ) async => [
+      for (final one in await _store.receipts.linesOf(id))
+        (
+          one.label, one.read, one.printed, one.amount.minor, //
+          one.amountRead?.minor, one.unitPrice?.toString(),
+        ),
+    ];
+
+    test('is kept beside what was read', () async {
+      final id = await _draft(lines);
+      expect(await of(id), [
+        ('HUILE', 'HUILE', 'HU(LE', 500, null, '10'),
+        ('VIN', 'VIN', 'VIN', 1500, null, null),
+        ('VIN', 'VIN', 'VIN', 1500, null, null),
+      ]);
+      expect(await _store.receipts.saidOf(id), isEmpty);
+      await _store.receipts.say(
+        id,
+        0,
+        (name: 'Huile de noix', amount: _euros(600)),
+        _change(), //
+      );
+      await _store.receipts.say(
+        id,
+        2,
+        (name: null, amount: _euros(900)),
+        _change(), //
+      );
+      expect(await of(id), [
+        // The price of one is of what was printed.
+        ('Huile de noix', 'HUILE', 'HU(LE', 600, 500, null),
+        ('VIN', 'VIN', 'VIN', 1500, null, null),
+        ('VIN', 'VIN', 'VIN', 900, 1500, null),
+      ]);
+      // And back to what was read.
+      await _store.receipts.say(
+        id,
+        0,
+        (name: null, amount: _euros(500)),
+        _change(), //
+      );
+      expect((await of(id)).first, (
+        'HUILE',
+        'HUILE',
+        'HU(LE',
+        500,
+        null,
+        '10',
+      ));
+    });
+
+    test('stays so when the draft is read again', () async {
+      final id = await _draft(lines);
+      const second = 2;
+      await _store.receipts.say(
+        id,
+        second,
+        (name: 'Vin rouge', amount: _euros(900)),
+        _change(), //
+      );
+      final said = await _store.receipts.saidOf(id);
+      expect(said, {second: (name: 'Vin rouge', amount: _euros(900))});
+      Future<void> again(List<String> lines) => _store.receipts.keepRead(
+        id,
+        lines: lines,
+        draft: _read(lines),
+        source: ReceiptSource.tesseract,
+        languages: 'fra',
+        change: _change(),
+      );
+      await again(lines);
+      expect(await _store.receipts.saidOf(id), said);
+      // Of another amount, only its name is known.
+      await again([...lines]..[5] = 'VIN 14,00');
+      expect(await _store.receipts.saidOf(id), {
+        second: (name: 'Vin rouge', amount: null),
+      });
+    });
+
+    test('stays so when its entry is undone, or lets it go', () async {
+      final id = await _draft(lines);
+      await _store.receipts.say(
+        id,
+        0,
+        (name: 'Huile', amount: _euros(600)),
+        _change(), //
+      );
+      final said = await _store.receipts.saidOf(id);
+      expect(said, hasLength(1));
+      final (:entryId, photoToDelete: _) = await _save(
+        id,
+        _spent(3500),
+        _change(),
+        keepsPhoto: true,
+      );
+      expect(await _store.receipts.saidOf(id), said);
+      await _store.receipts.detach(id, _change());
+      expect(await _store.receipts.saidOf(id), said);
+      expect(await _store.entries.read(entryId), isNotNull);
+    });
+
+    test('keeps what it cost where the entry holds it', () async {
+      final id = await _draft(lines);
+      await _save(
+        id,
+        _spent(3500),
+        _change(), //
+        keepsPhoto: true,
+        moved: {1: _wine},
+      );
+      await expectLater(
+        _store.receipts.say(
+          id,
+          1,
+          (name: 'Rouge', amount: _euros(900)),
+          _change(), //
+        ),
+        throwsA(isA<LineInEntry>()),
+      );
+      expect(await _store.receipts.saidOf(id), isEmpty);
+      await _store.receipts.say(
+        id,
+        1,
+        (name: 'Rouge', amount: null),
+        _change(), //
+      );
+      await _store.receipts.say(
+        id,
+        2,
+        (name: null, amount: _euros(900)),
+        _change(), //
+      );
+      expect(
+        [for (final one in await of(id)) (one.$1, one.$4)],
+        [
+          ('HUILE', 500), ('Rouge', 1500), ('VIN', 900), //
+        ],
+      );
+    });
+
+    test('gives its name to the same text of that shop', () async {
+      Future<String> payee(String entryId) async =>
+          (await _db
+                  .customSelect(
+                    'SELECT payee_id FROM "transaction" WHERE id = ?',
+                    variables: [Variable(entryId)],
+                  )
+                  .getSingle())
+              .read<String>('payee_id');
+      final first = await _draft(lines);
+      await _store.receipts.say(
+        first,
+        0,
+        (name: 'Huile de noix', amount: null),
+        _change(), //
+      );
+      final (:entryId, photoToDelete: _) = await _save(
+        first,
+        _spent(3500),
+        _change(), //
+        keepsPhoto: true,
+      );
+      final lea = await payee(entryId);
+      expect(await _store.receipts.namesAt(lea, ['HU(LE', 'VIN', ' hu(le.']), {
+        'HU(LE': 'Huile de noix', ' hu(le.': 'Huile de noix', //
+      });
+      final second = await _draft(lines, 'two');
+      await _save(second, _spent(3500), _change(), keepsPhoto: true);
+      expect((await of(second)).first.$1, 'Huile de noix');
+      // Another shop prints it for something else.
+      final third = await _draft(lines, 'three');
+      final other = await _save(
+        third,
+        _spent(3500, payee: 'Chez Ali'),
+        _change(), //
+        keepsPhoto: true,
+      );
+      expect((await of(third)).first.$1, 'HUILE');
+      expect(
+        await _store.receipts.namesAt(await payee(other.entryId), ['HU(LE']),
+        isEmpty,
+      );
+      // The last name said wins.
+      await _store.receipts.say(
+        second,
+        0,
+        (name: 'Huile', amount: null),
+        _change(), //
+      );
+      expect(await _store.receipts.namesAt(lea, ['HU(LE']), {'HU(LE': 'Huile'});
+    });
+  });
+
+  group('a shop that was named before', () {
+    const siret = 'SIRET 732 829 320 00074';
+    Future<String?> of(List<String> lines) async {
+      final draft = _read(lines);
+      return await _store.receipts.payeeOf(
+        draft.shopKeys,
+        isNamed: draft.shop != null,
+      );
+    }
+
+    Future<void> saved(List<String> lines, String payee, String name) async =>
+        await _save(
+          await _draft(lines, name),
+          _spent(1800, payee: payee),
+          _change(),
+          keepsPhoto: true,
+        );
+    Future<String?> nameOf(String? id) async => [
+      for (final one in await _store.payees.watch().first)
+        if (one.id == id) one.name,
+    ].firstOrNull;
+
+    test('is known by the number of its company', () async {
+      await saved([..._lines, siret], 'Le Jardin vert', 'one');
+      final back = await of([
+        'CHEZ L',
+        ..._lines.skip(1),
+        'Siret 73282932000074',
+      ]);
+      expect(await nameOf(back), 'Le Jardin vert');
+      expect(await of(_lines), isNull);
+      // A name that was accepted as it was read says nothing.
+      await saved([..._lines, 'Tel 04 67 00 11 22'], 'Chez Lea', 'two');
+      expect(await of([..._lines, 'Tel +33 4 67 00 11 22']), isNull);
+    });
+
+    test('is known by its telephone, however it is written', () async {
+      await saved([..._lines, 'Tel. 04.67.00.11.22'], 'Primeur', 'one');
+      for (final written in ['+33 4 67 00 11 22', '04-67-00-11-22']) {
+        expect(
+          await nameOf(await of([..._lines, 'Tel $written'])),
+          'Primeur',
+          reason: written,
+        );
+      }
+    });
+
+    test('is not known by an entry that was deleted', () async {
+      final id = await _draft([..._lines, siret]);
+      final (:entryId, photoToDelete: _) = await _save(
+        id,
+        _spent(1800, payee: 'Primeur'),
+        _change(), //
+        keepsPhoto: true,
+      );
+      await _store.entries.delete(entryId, _change());
+      expect(await of([..._lines, siret]), isNull);
+    });
+  });
+
   group('the name of a way to pay', () {
     Future<void> save(Map<String, String> accounts) async {
       await _save(
