@@ -1,6 +1,8 @@
 import 'package:engines/engines.dart';
 import 'package:test/test.dart';
 
+const _march = Month(2026, 3);
+
 Day _d(int day, [int month = 3]) => Day(2026, month, day);
 
 /// Each reminder as `3/10 09:00 due 0`.
@@ -112,6 +114,31 @@ void main() {
     expect([_d(5), _d(10)].map(isOpen), [true, false]);
   });
 
+  test('a card to use is told on the 20th and five days before the end', () {
+    final one = Reminded(id: 'a', monthsToUse: [_march, _march.next]);
+    expect(_wanted(one), [
+      '3/20 09:00 cardUse 11',
+      '3/26 09:00 cardUse 5',
+      '4/20 09:00 cardUse 10',
+      '4/25 09:00 cardUse 5',
+    ]);
+    const short = Reminded(id: 'a', monthsToUse: [Month(2026, 2)]);
+    expect(_wanted(short, today: _d(1, 2)), [
+      '2/20 09:00 cardUse 8',
+      '2/23 09:00 cardUse 5',
+    ]);
+    expect(_wanted(one, rules: const ReminderRules(off: {.cardUse})), isEmpty);
+    bool isOpen(Day about, [Day? today]) => isStillOpen(
+      one,
+      kind: ReminderKind.cardUse,
+      about: about,
+      today: today ?? _d(31),
+    );
+    expect([_d(31), _d(30, 4), _d(31, 5)].map(isOpen), [true, true, false]);
+    // The month is over: the account does not say it any more either.
+    expect(isOpen(_d(31), _d(1, 4)), isFalse);
+  });
+
   group('an amount that is asked for', () {
     Reminded one({
       bool isIncome = false,
@@ -203,6 +230,7 @@ void main() {
       plannedEndOn: _d(20),
       lastDays: [_d(20)],
       yearEnds: [_d(20)],
+      monthsToUse: [_march],
     );
     final all = wantedReminders([one], today: _d(1));
     expect(

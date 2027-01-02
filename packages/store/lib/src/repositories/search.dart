@@ -24,11 +24,17 @@ typedef FoundRows = ({
 
 /// The rows an [EntryFilter] asks for (`LED-009`).
 extension Search on StoreDatabase {
-  /// How many there are.
+  /// A transfer is shown by the row that left, unless only the one that arrived
+  /// was asked for.
+  static const _isOne =
+      '(peer IS NULL OR amount < 0 OR peer NOT IN (SELECT id FROM hit))';
+
+  /// How many entries there are: a transfer is one.
   Future<int> countOf(EntryFilter filter) async {
     final hits = await _hits(filter);
     final row = await customSelect(
-      'SELECT count(*) AS n FROM (${hits.sql})',
+      'WITH hit AS MATERIALIZED (${hits.sql}) '
+      'SELECT count(*) AS n FROM hit WHERE $_isOne',
       variables: hits.values,
     ).getSingle();
     return row.read<int>('n');
@@ -38,13 +44,11 @@ extension Search on StoreDatabase {
   /// are; and what all of them come to, in each currency of the accounts.
   Future<FoundRows> search(EntryFilter filter, {required int limit}) async {
     final hits = await _hits(filter);
-    // A transfer is one entry. It is shown by the row that left, unless only
-    // the one that arrived was asked for.
     final page = await customSelect(
       '''
 WITH hit AS MATERIALIZED (${hits.sql})
 SELECT id, count(*) OVER () AS n FROM hit
-WHERE peer IS NULL OR amount < 0 OR peer NOT IN (SELECT id FROM hit)
+WHERE $_isOne
 ORDER BY date DESC, created_at DESC, id DESC LIMIT ?''',
       variables: [...hits.values, Variable(limit)],
     ).get();
@@ -176,6 +180,7 @@ FROM hit GROUP BY currency ORDER BY currency""",
         _Condition('t.id IN (SELECT value FROM json_each(?))', [
           Variable(jsonEncode([...(await awaited()).keys])),
         ]),
+      if (filter.isToReview) const _Condition('+t.is_to_review = 1'),
       if (filter.isUncategorised) ...[
         // What moves money, pays it back or is a fee needs none.
         const _Condition(

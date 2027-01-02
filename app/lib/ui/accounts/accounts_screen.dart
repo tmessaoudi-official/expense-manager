@@ -7,6 +7,7 @@ import 'package:expense_manager/ledger/to_check.dart';
 import 'package:expense_manager/rates/rates.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/account_form.dart';
+import 'package:expense_manager/ui/accounts/card_use.dart';
 import 'package:expense_manager/ui/accounts/count_screen.dart';
 import 'package:expense_manager/ui/accounts/passed.dart';
 import 'package:expense_manager/ui/accounts/reconcile_screen.dart';
@@ -315,6 +316,9 @@ class AccountTile extends ConsumerWidget {
     final limited = account.limits == null
         ? null
         : ref.watch(limitedProvider).value?[account.id];
+    final used = account.monthlyUse == null
+        ? null
+        : ref.watch(usedCardsProvider).value?[account.id];
     return LedgerTile(
       leading: LookBadge(
         icon: accountIcon(account.type),
@@ -326,6 +330,7 @@ class AccountTile extends ConsumerWidget {
           texts.accountOpeningNotSet
         else
           accountTypeName(texts, account.type),
+        if (used != null && !used.use.isDone) cardToUseWords(context, account),
         if (limited != null) ...[
           if (!account.isOnBudget) texts.countedApart,
           // Its own name says it already, most of the time.
@@ -398,6 +403,7 @@ class AccountScreen extends ConsumerWidget {
     final asked = ref.watch(askedProvider);
     final toCheck = asked.on(id);
     final limited = ref.watch(limitedProvider).value?[id];
+    final used = ref.watch(usedCardsProvider).value?[id];
     return Scaffold(
       appBar: AppBar(
         title: PageTitle(held.account.title),
@@ -431,6 +437,7 @@ class AccountScreen extends ConsumerWidget {
               if (toCheck.isNotEmpty) Text(texts.toCheckCount(toCheck.length)),
               for (final doubt in doubtsOf(texts, [held])) Text(doubt),
               if (held.account.limits != null) _LimitsLines(held.account),
+              if (used != null) CardUseView(used),
               if (!held.account.isOpeningKnown)
                 TextButton(
                   onPressed: () => openAccountForm(context, held.account),

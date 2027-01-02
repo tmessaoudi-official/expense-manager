@@ -27,6 +27,7 @@ final class EntryFilter {
     this.line,
     this.ids,
     this.isUncategorised = false,
+    this.isToReview = false,
   });
 
   /// Each word is looked for on its own, in the payee, the note or what the
@@ -69,6 +70,9 @@ final class EntryFilter {
   /// now, in an account that is in use, with a part that has none.
   final bool isUncategorised;
 
+  /// Only what the user wants to come back to (`LED-017`).
+  final bool isToReview;
+
   /// What [text] looks for, written as [foldName] writes it.
   List<String> get words => {
     for (final word in foldName(text).split(' '))
@@ -91,6 +95,7 @@ final class EntryFilter {
     MonthFigure? Function()? figure,
     LineFigure? Function()? line,
     List<String>? Function()? ids,
+    bool? isToReview,
   }) => EntryFilter(
     text: text ?? this.text,
     from: from == null ? this.from : from(),
@@ -108,6 +113,7 @@ final class EntryFilter {
     line: line == null ? this.line : line(),
     ids: ids == null ? this.ids : ids(),
     isUncategorised: isUncategorised,
+    isToReview: isToReview ?? this.isToReview,
   );
 
   bool get isEmpty => words.isEmpty && _others == const EntryFilter()._others;
@@ -115,7 +121,7 @@ final class EntryFilter {
   Object get _others => (
     from, to, least, most, accountId, categoryId, personId, //
     tag, status, currency?.code, isAwaited, figure, line, ids?.join(' '), //
-    isUncategorised,
+    isUncategorised, isToReview,
   );
 
   @override

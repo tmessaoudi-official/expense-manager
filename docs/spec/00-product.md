@@ -407,3 +407,11 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   none. A purchase is divided once, in one page: each part has its amount, its category and, if wanted, its name, so two
   parts may have the same category. The app offers the names used at that shop and never fills one in by itself. Its totals
   say "noted for", because an expense without a name was not looked at, and they say how much has none.
+
+### DCN-040 — A card that must be used, a mark to come back to an entry, and which card now
+- **Status:** Ruled
+- **Ruling:** 2026-12-31. Three tools, before the history of a former app is brought in. An account can say that it is free
+  only if its card pays at least once in the month, or pays or withdraws: the app reminds the user while nothing is noted.
+  An entry can be marked, to come back to it, and the marked ones have their list. In the form of an expense the app can
+  say which of the user's own accounts to pay with, and why. It never speaks of an account the user does not have, and
+  never chooses alone.

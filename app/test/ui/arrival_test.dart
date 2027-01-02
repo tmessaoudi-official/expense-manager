@@ -339,6 +339,13 @@ void main() {
     expect(find.byType(ZakatScreen), findsOneWidget);
   });
 
+  testWidgets('a card to use opens its account', (tester) async {
+    await open(tester, bills: (store, _) => cardToUse(store));
+    await touch(tester, 'noté en décembre');
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(find.text('Déjà fait ce mois-ci'), findsOneWidget);
+  });
+
   testWidgets('a bill that is gone is said to be gone', (tester) async {
     final store = await open(tester);
     final one = phone.held.values.first;

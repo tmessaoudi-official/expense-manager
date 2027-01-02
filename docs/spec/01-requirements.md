@@ -377,6 +377,64 @@ later are at feature level: a title, a phase and a short description.
      leaves its expenses, whose number is said before, and they stay as they are.
 - **Source:** DCN-039
 
+### LED-017 — An entry to come back to
+- **Phase:** MVP-1
+- **Data:** `Transaction.is_to_review`
+- **Android:** Any entry can be marked "to review": a doubt, something to ask, a detail to find later. The marked ones have
+  their list.
+- **iOS:** Same
+- **Acceptance:**
+  1. The mark is put in the form of an entry and on its page, and taken off the same way. Both legs of a transfer have it, or
+     none: two entries joined into one have it when either had it, and both keep it when they are parted.
+  2. It changes no figure at all: no balance, budget, result or estimate.
+  3. The transactions say how many are marked, in the list and in the calendar, and a tap shows only them. Without any,
+     nothing is said.
+  4. It never goes away by itself, and nothing reminds of it. A copy of an entry does not have it.
+  5. It is not the amount that varies, "to check" (`OBL-009`), nor what the app proposed alone, "to confirm" (`RUL-004`): each has its own word.
+- **Source:** DCN-040
+
+### LED-018 — An account that is free only if its card is used
+- **Phase:** MVP-1
+- **Data:** `Account.monthly_use`, `Account.monthly_fee_minor`, `Account.monthly_use_said_on`, `Transaction.is_by_card`
+- **Android:** In the form of an account: "Needs a card payment every month", or "a card payment or a withdrawal", with what
+  it costs otherwise if the user knows it. The app says whether it was done this month, and by which payment.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-039` passes.
+  2. Where such an account pays an expense, or what another one leaves, the form has a switch "Paid by card". It starts as
+     the last answer for the same bill, or for the same name. Without one it is on, unless the category is that of bank
+     fees or the entry settles an automatic charge. It is always seen before it is saved. Where the text of the
+     bank tells it already, nothing is asked.
+  3. An entry of which nobody said how it was paid (from a file whose text does not tell, or older than the rule) never ends
+     the reminder by itself. The page of the account lists those of the month and asks: "By card" or "Not by card". The
+     answer holds for the next payments of the same bill, or to the same name.
+  4. "Already done this month" can be said without an entry, and taken back. It holds for that month only.
+  5. The account says it on its line and on its page until it is done, with the cost when it is known; once done, only its page does.
+  6. It is reminded of (`NTF-013`), with a switch of its own. The help says to pay some days before the end of the month: a bank may
+     count a payment on the day it receives it, and the app cannot know its rule.
+  7. A current account, a card and a wallet can have it. Another type, once chosen, takes it away. An archived account says and
+     reminds of nothing.
+- **Source:** DCN-040
+
+### LED-019 — Which card now
+- **Phase:** MVP-1
+- **Data:** `Account`, `Transaction`
+- **Android:** In the form of an expense, "Which card?" beside the account opens the user's accounts, the one to use first at the
+  top, each with its reason in words. A tap takes it.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-040` passes.
+  2. The button is there when at least two accounts of that currency can pay and one of them has a reason to come first. It
+     says nothing before it is touched, and the account of the form never changes by itself.
+  3. The reasons are those of the user's own accounts: money that will be lost after a day, a card not used yet this month, money that
+     only works for some purchases and already paid this kind. No offer, no comparison with an account they do not have.
+  4. An account that holds nothing, that pays nothing on that day, or that cannot pay the amount when it is typed, is never
+     first for a reason.
+  5. The app does not know which shop takes which card, and says so of an account whose money only works in some places.
+  6. Only the accounts that belong to the same person as the one of the form are listed.
+  7. What the account does not pay in full goes to the other one as `LED-014` says.
+- **Source:** DCN-040
+
 ### LED-012 — Attachments
 - **Phase:** v1
 - Any photo or file attached to any transaction, kept in the app's private storage. Step 1 already keeps the photo of a receipt (`CAP-007`); this adds every other kind of document.

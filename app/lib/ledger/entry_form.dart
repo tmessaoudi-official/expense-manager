@@ -192,6 +192,8 @@ final class EntryForm {
     this.country,
     this.isExpectedBack = false,
     this.isOccasional = false,
+    this.isToReview = false,
+    this.isByCard,
     this.link,
     this.repaid = const {},
     this.cover,
@@ -220,6 +222,7 @@ final class EntryForm {
       day: entry.day,
       note: entry.note ?? '',
       tags: entry.tags,
+      isToReview: entry.isToReview,
       expiresOn: entry.expiresOn,
       saved: entry,
     ),
@@ -252,6 +255,8 @@ final class EntryForm {
     tags: entry.tags,
     isExpectedBack: entry.isExpectedBack,
     isOccasional: entry.isOccasional,
+    isToReview: entry.isToReview,
+    isByCard: entry.isByCard,
     expiresOn: entry.expiresOn,
     saved: entry,
   );
@@ -296,6 +301,8 @@ final class EntryForm {
         tags: {...(json['tags']! as List).cast<String>()},
         isExpectedBack: json['back'] == true,
         isOccasional: json['occasional'] == true,
+        isToReview: json['review'] == true,
+        isByCard: json['card'] as bool?,
         link: switch (json['repays']) {
           final String id => (id: id),
           _ => null,
@@ -384,6 +391,13 @@ final class EntryForm {
   /// The user calls this expense occasional (`LED-013`).
   final bool isOccasional;
 
+  /// The user wants to come back to it (`LED-017`).
+  final bool isToReview;
+
+  /// Whether the card paid this expense (`LED-018`). Null while nobody said so.
+  /// The answer was about one account: with another one it is asked again.
+  final bool? isByCard;
+
   /// Null while the user said nothing: it is linked as it was.
   final RepaymentLink? link;
 
@@ -420,6 +434,7 @@ final class EntryForm {
       country == null &&
       !isExpectedBack &&
       !isOccasional &&
+      !isToReview &&
       link == null &&
       expiresOn == null &&
       tags.isEmpty;
@@ -439,6 +454,25 @@ final class EntryForm {
       entry is Payment ? entry.cover?.amount : null,
     );
     return saved == null || typed(saved!) == typed(now);
+  }
+
+  /// Whether nothing else was touched than the mark of a saved entry, and the
+  /// answer about its card: what no figure and no statement depends on. Each is
+  /// told when it changed.
+  ({bool mark, bool card}) get onlySaid {
+    final before = saved;
+    const none = (mark: false, card: false);
+    if (before == null || link != null || repaid.isNotEmpty) return none;
+    final was = EntryForm.of(before);
+    final isSame =
+        copyWith(
+          isToReview: was.isToReview,
+          isByCard: () => was.isByCard,
+        ).toDraft(today: before.day) ==
+        was.toDraft(today: before.day);
+    return isSame
+        ? (mark: isToReview != was.isToReview, card: isByCard != was.isByCard)
+        : none;
   }
 
   /// What [read] gives back. [today] is the day it is typed on.
@@ -473,6 +507,8 @@ final class EntryForm {
     'tags': [...tags]..sort(),
     'back': isExpectedBack,
     'occasional': isOccasional,
+    'review': isToReview,
+    'card': isByCard,
     'repays': link?.id,
     'cover': switch (cover) {
       (:final accountId, :final amount) => [accountId, amount.saved],
@@ -705,6 +741,7 @@ final class EntryForm {
         fees: fees,
         note: note,
         tags: tags,
+        isToReview: isToReview,
         source: before?.source ?? EntrySource.manual,
         expiresOn: lastDayOn(
           accounts[toAccountId],
@@ -766,6 +803,8 @@ final class EntryForm {
       tags: tags,
       isExpectedBack: isExpectedBack,
       isOccasional: isOccasional,
+      isToReview: isToReview,
+      isByCard: isForSomeone ? isByCard : null,
       rawText: before?.rawText,
       occurredAt: before == null
           ? (day == today ? now.toUtc() : null)
@@ -1034,6 +1073,8 @@ final class EntryForm {
     String? Function()? country,
     bool? isExpectedBack,
     bool? isOccasional,
+    bool? isToReview,
+    bool? Function()? isByCard,
     RepaymentLink? Function()? link,
     Map<String, bool>? repaid,
     FormCover? Function()? cover,
@@ -1059,6 +1100,13 @@ final class EntryForm {
     country: country == null ? this.country : country(),
     isExpectedBack: isExpectedBack ?? this.isExpectedBack,
     isOccasional: isOccasional ?? this.isOccasional,
+    isToReview: isToReview ?? this.isToReview,
+    isByCard: isByCard != null
+        ? isByCard()
+        : (kind ?? this.kind) == this.kind &&
+              (accountId ?? this.accountId) == this.accountId
+        ? this.isByCard
+        : null,
     link: link == null ? this.link : link(),
     repaid: repaid ?? this.repaid,
     cover: cover != null
@@ -1082,7 +1130,8 @@ final class EntryForm {
 
   /// The same thing again, today. The rate of the day is another one, so the
   /// second amount of an exchange is not copied. Neither is what is expected
-  /// back: that was about the first one.
+  /// back: that was about the first one. Nor is the mark to come back to it, or
+  /// how the first one was paid.
   EntryForm duplicate() => EntryForm(
     kind: kind,
     amount: amount,

@@ -133,6 +133,21 @@ Future<void> lunarYear(Store store) async {
   );
 }
 
+/// A bank that costs 9,00 € each month its card pays nothing. Gives it.
+Future<String> cardToUse(Store store, {MonthlyUse use = MonthlyUse.purchase}) =>
+    store.accounts.save(
+      Account(
+        name: 'En ligne',
+        type: AccountType.current,
+        country: 'FR',
+        opening: Money(50000, Currency.of('EUR')),
+        openingDay: Day(2026, 12, 1),
+        monthlyUse: use,
+        monthlyFee: Money(900, Currency.of('EUR')),
+      ),
+      testChange(),
+    );
+
 /// The user asks for the reminders of the limits.
 Future<void> askForLimits(Store store) => store.reminders.choose((
   rules: const ReminderRules(off: {}),

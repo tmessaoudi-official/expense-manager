@@ -62,6 +62,10 @@ const _peer = 'transfer_peer_id';
 const keptNote = 'note';
 const keptTags = 'tags';
 
+/// Whether the user wanted to come back to each, and how it was paid.
+const _review = 'is_to_review';
+const _card = 'is_by_card';
+
 /// The row that [merge] made the other side of its row. Null when it completed
 /// the row, and joined nothing.
 String? peerJoinedBy(ImportMergeRow merge) =>
@@ -121,16 +125,34 @@ extension JoinedRows on StoreDatabase {
     Map<String, Map<String, Object?>> former = const {},
     Map<String, Object?> written = const {},
   }) async {
+    final rows = {
+      for (final row in await (select(
+        transactionTable,
+      )..where((row) => row.id.isIn([id, peerId]))).get())
+        row.id: row,
+    };
+    final isToReview = rows.values.any((row) => row.isToReview);
     for (final (row, other) in [(id, peerId), (peerId, id)]) {
       await insertMerge(
         row,
         batch: batch,
-        former: {_peer: null, 'splits': await partsOf(row), ...?former[row]},
-        written: {_peer: other, 'splits': const <Object?>[], ...written},
+        former: {
+          _peer: null,
+          'splits': await partsOf(row),
+          _review: rows[row]!.isToReview,
+          _card: rows[row]!.isByCard,
+          ...?former[row],
+        },
+        written: {
+          _peer: other,
+          'splits': const <Object?>[],
+          _review: isToReview,
+          ...written,
+        },
         change: change,
       );
       await putPartsAside(row, change);
-      await setPeer(row, other, change);
+      await setPeer(row, other, change, isToReview: isToReview);
     }
   }
 
@@ -145,21 +167,37 @@ extension JoinedRows on StoreDatabase {
             ),
           );
 
-  Future<void> setPeer(String id, String? peer, Change change) =>
-      (update(transactionTable)..where((row) => row.id.equals(id))).write(
-        TransactionTableCompanion(
-          transferPeerId: Value(peer),
-          updatedAt: Value(change.at),
-        ),
-      );
+  /// No card pays a side of a transfer.
+  Future<void> setPeer(
+    String id,
+    String? peer,
+    Change change, {
+    bool? isToReview,
+    bool? isByCard,
+  }) => (update(transactionTable)..where((row) => row.id.equals(id))).write(
+    TransactionTableCompanion(
+      transferPeerId: Value(peer),
+      isToReview: Value.absentIfNull(isToReview),
+      isByCard: Value(peer == null ? isByCard : null),
+      updatedAt: Value(change.at),
+    ),
+  );
 
-  /// Each of [sides], both rows of each transfer, is a payment again.
-  Future<void> partRows(Set<String> sides, Change change) async {
+  /// Each of [sides], both rows of each transfer, is a payment again. Both keep
+  /// the mark of the transfer, unless this [isUndo] and nobody changed it.
+  Future<void> partRows(
+    Set<String> sides,
+    Change change, {
+    required bool isUndo,
+  }) async {
     for (final side in sides) {
       final merge = (await mergesOf(side))
           .singleWhere((merge) => peerJoinedBy(merge) != null);
-      for (final part
-          in readWholeJson(merge.former)['splits']! as List<Object?>) {
+      final (former, written) = (
+        readWholeJson(merge.former),
+        readWholeJson(merge.written),
+      );
+      for (final part in former['splits']! as List<Object?>) {
         final {'id': id!} = part! as Map<String, Object?>;
         await (update(
           transactionSplitTable,
@@ -180,7 +218,16 @@ extension JoinedRows on StoreDatabase {
         change: change,
         original: null,
       );
-      await setPeer(side, null, change);
+      await setPeer(
+        side,
+        null,
+        change,
+        isToReview: isUndo && row.isToReview == written[_review]
+            ? former[_review] as bool?
+            : null,
+        // The user may have turned it round since.
+        isByCard: row.amountMinor < 0 ? former[_card] as bool? : null,
+      );
       await _giveBackWords(merge, change);
       // Those deleted with the row too: they must not come back with it.
       await (update(

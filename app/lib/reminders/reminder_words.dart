@@ -5,7 +5,7 @@ import 'package:expense_manager/l10n/app_localizations.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
 import 'package:expense_manager/ui/budget/budget_words.dart';
 import 'package:expense_manager/ui/formats.dart';
-import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
+import 'package:intl/intl.dart' show DateFormat, toBeginningOfSentenceCase;
 import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:store/store.dart';
 
@@ -63,6 +63,7 @@ final class ReminderWords {
       currencyNameIn(texts.localeName, currency),
     ),
     AboutLastDay(:final of) => of.account.title,
+    AboutCardUse(:final of) => of.account.title,
     AboutLunarYear() => texts.reminderLunar,
     AboutSeries(:final of) =>
       of.facts.name ??
@@ -79,7 +80,7 @@ final class ReminderWords {
   bool saysAmount(ReminderKind kind) =>
       showsAmounts &&
       switch (kind) {
-        .due || .check || .expires || .expired => true,
+        .due || .check || .expires || .expired || .cardUse => true,
         _ => false,
       };
 
@@ -106,9 +107,26 @@ final class ReminderWords {
           ),
           _ => texts.reminderExpires(dayAlone(texts, about)),
         },
+        AboutCardUse() => _ofCard(about, subject),
         AboutLunarYear() => texts.reminderLunarBody(dayAlone(texts, about)),
         AboutSeries(:final of) => _ofSeries(kind, about, of),
       };
+
+  /// [last] is the last day of the month in question.
+  String _ofCard(Day last, AboutCardUse about) {
+    final month = DateFormat.MMMM(texts.localeName)
+        .format(DateTime(last.year, last.month));
+    final account = about.of.account;
+    return [
+      switch (account.monthlyUse) {
+        .purchaseOrWithdrawal => texts.reminderCardNoneOr(month),
+        _ => texts.reminderCardNone(month),
+      },
+      if (about.isUnsure(last)) texts.reminderCardUnsure,
+      if (account.monthlyFee case final fee? when showsAmounts)
+        texts.reminderCardCost(formatMoney(fee, locale: _moneyLocale)),
+    ].join(' ');
+  }
 
   String _ofSeries(ReminderKind kind, Day about, Followed of) {
     final day = dayAlone(texts, about);
@@ -124,6 +142,7 @@ final class ReminderWords {
       .shortfall ||
       .expires ||
       .expired ||
+      .cardUse ||
       .lunarYear => throw ArgumentError.value(kind),
     };
   }
@@ -186,6 +205,7 @@ final class ReminderWords {
     .shortfall ||
     .expires ||
     .expired ||
+    .cardUse ||
     .lunarYear => .none,
     .plannedEnd => .planned,
   };

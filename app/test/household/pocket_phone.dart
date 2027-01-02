@@ -10,6 +10,7 @@ String subjectOf(ReminderSubject subject) => switch (subject) {
   ].join(' '),
   AboutShortfall(:final currency) => currency.code,
   AboutLastDay(:final of) => of.account.id!,
+  AboutCardUse(:final of) => of.account.id!,
   AboutLunarYear() => 'zakat',
 };
 

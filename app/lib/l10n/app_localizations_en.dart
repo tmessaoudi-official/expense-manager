@@ -6894,4 +6894,167 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hijriOnlyZakat => 'Then only the zakat page shows the Hijri date.';
+
+  @override
+  String get toReview => 'To review';
+
+  @override
+  String toReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions to review',
+      one: 'One transaction to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toReviewNone => 'Nothing to review any more.';
+
+  @override
+  String get paidByCard => 'Paid by card';
+
+  @override
+  String get whichCard => 'Which card?';
+
+  @override
+  String get whichCardPlaces =>
+      'The app does not know which shops take a card that only works in some places.';
+
+  @override
+  String get cardToUse => 'a card payment to make this month';
+
+  @override
+  String get cardToUseOr => 'a card payment or a withdrawal to make this month';
+
+  @override
+  String cardToUseCost(String what, String amount) {
+    return '$what (otherwise $amount in fees)';
+  }
+
+  @override
+  String paysThatDay(String amount) {
+    return 'still pays $amount that day';
+  }
+
+  @override
+  String get closedThatDay => 'does not work that day';
+
+  @override
+  String get closedThatHoliday => 'does not work that day, public holiday';
+
+  @override
+  String get spentThatDay => 'nothing left to spend that day';
+
+  @override
+  String get nothingOnIt => 'nothing left on it';
+
+  @override
+  String get neverPaidSuch => 'not used for this kind of purchase for a year';
+
+  @override
+  String get neverPaidThere => 'not used at this place for a year';
+
+  @override
+  String paysLess(String amount) {
+    return 'can only pay $amount';
+  }
+
+  @override
+  String get accountCardUse => 'Needs a card payment every month';
+
+  @override
+  String get accountCardUseHelp =>
+      'A reminder on the 20th, then five days before the end of the month. Pay some days before the end: the bank may count the payment on the day it receives it.';
+
+  @override
+  String get accountCashCounts => 'A withdrawal counts too';
+
+  @override
+  String get accountCardFee => 'What a month without it costs';
+
+  @override
+  String get accountCardFeeUnknown => 'Not given';
+
+  @override
+  String cardUsedBy(String name, String day) {
+    return 'Card payment of the month made: $name, $day';
+  }
+
+  @override
+  String cardUsedCash(String day) {
+    return 'Withdrawal of the month made on $day';
+  }
+
+  @override
+  String get cardUsedSaid => 'Done this month, you said so';
+
+  @override
+  String get cardUsedAlready => 'Already done this month';
+
+  @override
+  String get cardUsedNot => 'Not done yet';
+
+  @override
+  String get cardAsk => 'By card or not?';
+
+  @override
+  String get cardYes => 'By card';
+
+  @override
+  String get cardNo => 'Not by card';
+
+  @override
+  String cardYesOf(String name, String amount) {
+    return 'By card: $name, $amount';
+  }
+
+  @override
+  String cardNoOf(String name, String amount) {
+    return 'Not by card: $name, $amount';
+  }
+
+  @override
+  String get cardSaidYes => 'Noted: paid by card';
+
+  @override
+  String get cardSaidNo => 'Noted: not by card';
+
+  @override
+  String get cardSaidDone => 'Noted: done this month';
+
+  @override
+  String reminderCardNone(String month) {
+    return 'No card payment noted in $month.';
+  }
+
+  @override
+  String reminderCardNoneOr(String month) {
+    return 'No card payment or withdrawal noted in $month.';
+  }
+
+  @override
+  String get reminderCardUnsure =>
+      'Was one of the payments of the month by card?';
+
+  @override
+  String reminderCardCost(String amount) {
+    return 'Otherwise, $amount in fees.';
+  }
+
+  @override
+  String get reminderKindCard => 'Card to use every month';
+
+  @override
+  String paidByCardWhy(String account) {
+    return '$account needs a card payment every month.';
+  }
+
+  @override
+  String get toReviewMark => 'to review';
+
+  @override
+  String get reminderKindCardNote =>
+      'In the last days of the month, while no payment is noted';
 }

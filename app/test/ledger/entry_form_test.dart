@@ -1276,4 +1276,115 @@ void main() {
     // One part left is the whole.
     expect(divided.withParts([part]).person, 'Sami');
   });
+
+  group('to come back to, and by card (LED-017, LED-018)', () {
+    EntryForm drafted(EntryForm form) =>
+        EntryForm.read(form.toDraft(today: today), today: today)!;
+    final bought = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(1450),
+      accountId: 'courant',
+      payee: 'Marché',
+    );
+
+    test('are kept, drafted and saved, and a copy has neither', () {
+      final form = bought.copyWith(isToReview: true, isByCard: () => true);
+      final spent = entryOf(form) as Payment;
+      expect((spent.isToReview, spent.isByCard), (true, true));
+      for (final same in [EntryForm.of(spent), drafted(form)]) {
+        expect((same.isToReview, same.isByCard), (true, true));
+      }
+      final copy = EntryForm.of(spent).duplicate();
+      expect((copy.isToReview, copy.isByCard), (false, null));
+      // Nothing was said: it is no answer.
+      expect((entryOf(bought) as Payment).isByCard, isNull);
+      expect(drafted(bought).isByCard, isNull);
+      // A mark alone is worth keeping.
+      const empty = EntryForm(kind: EntryKind.expense);
+      expect(empty.isEmpty, isTrue);
+      expect(empty.copyWith(isToReview: true).isEmpty, isFalse);
+    });
+
+    test('a transfer has the mark, and no card', () {
+      final form = EntryForm(
+        kind: EntryKind.transfer,
+        amount: typed(1000),
+        accountId: 'courant',
+        toAccountId: 'livret',
+        isToReview: true,
+      );
+      final sent = entryOf(form);
+      expect(sent.isToReview, isTrue);
+      expect(EntryForm.of(sent).isToReview, isTrue);
+    });
+
+    test('another account, or another kind, asks again about the card', () {
+      final form = bought.copyWith(isToReview: true, isByCard: () => false);
+      expect(form.withAccount(accounts['courant']!).isByCard, isFalse);
+      expect(form.copyWith(amount: typed(1)).isByCard, isFalse);
+      expect(form.copyWith(payee: 'Autre').isByCard, isFalse);
+      final moved = form.withAccount(accounts['livret']!);
+      expect((moved.isByCard, moved.isToReview), (null, true));
+      final income = form.withKind(
+        EntryKind.income,
+        incomeCategories: const {},
+        account: accounts['courant']!,
+      );
+      expect((income.isByCard, income.isToReview), (null, true));
+      // What a fee beside an entry paid is never asked.
+      final fee = EntryForm.of(
+        Payment(
+          id: 'f',
+          accountId: 'courant',
+          day: today,
+          amount: Money(-100, eur),
+          splits: [Split(amount: Money(-100, eur))],
+          feeOfId: 'e',
+        ),
+      ).copyWith(isByCard: () => true);
+      expect((entryOf(fee) as Payment).isByCard, isNull);
+    });
+
+    test('they are said alone when nothing else of a saved one changed', () {
+      final saved = EntryForm.of(
+        Payment(
+          id: 'e',
+          accountId: 'courant',
+          day: today,
+          amount: Money(-1450, eur),
+          splits: [Split(amount: Money(-1450, eur))],
+          payee: 'Marché',
+        ),
+      );
+      ({bool mark, bool card}) said(EntryForm form) => form.onlySaid;
+      const none = (mark: false, card: false);
+      final marked = saved.copyWith(isToReview: true);
+      expect(said(saved), none);
+      expect(said(marked), (mark: true, card: false));
+      expect(said(saved.copyWith(isByCard: () => false)), (
+        mark: false,
+        card: true,
+      ));
+      expect(said(marked.copyWith(isByCard: () => true)), (
+        mark: true,
+        card: true,
+      ));
+      // Anything else is a change to agree to.
+      expect(said(marked.copyWith(note: 'x')), none);
+      expect(said(marked.copyWith(amount: typed(1))), none);
+      expect(said(marked.copyWith(day: () => today.addDays(1))), none);
+      expect(said(marked.copyWith(link: () => (id: null))), none);
+      expect(said(marked.copyWith(repaid: {'i': true})), none);
+      expect(
+        said(
+          marked.copyWith(
+            cover: () => (accountId: 'livret', amount: typed(100)),
+          ),
+        ),
+        none,
+      );
+      // A new one is written whole.
+      expect(said(bought.copyWith(isToReview: true)), none);
+    });
+  });
 }

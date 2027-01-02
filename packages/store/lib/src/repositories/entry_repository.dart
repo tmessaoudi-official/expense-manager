@@ -290,6 +290,20 @@ final class EntryRepository {
     return row == null ? null : (await _entries([row])).single;
   });
 
+  /// Those of [ids] that are there, in the same order.
+  Future<List<Entry>> readThese(List<String> ids) => _db.transaction(() async {
+    final rows = {
+      for (final row in await _in(
+        ids,
+        (some) => (_db.select(
+          _rows,
+        )..where((row) => row.id.isIn(some) & row.deletedAt.isNull())).get(),
+      ))
+        row.id: row,
+    };
+    return await _entries([for (final id in ids) ?rows[id]]);
+  });
+
   /// The one way in: typed, imported, scanned or captured, every entry is
   /// written here, and all of [entries] or none. Returns their identifiers.
   ///
@@ -359,6 +373,28 @@ final class EntryRepository {
     await _mark([row!], was: row.deletedAt, becomes: null, at: change.at);
     await Settling(_db, change).entries([id]);
   });
+
+  /// Puts the mark "to review" on the entry [id], or takes it off: on both rows
+  /// of a transfer. Nothing else of it changes, not even what a statement says.
+  Future<void> mark(String id, Change change, {required bool isToReview}) =>
+      _db.transaction(() async {
+        final row = await _live((await _db.coveredBy([id])).single);
+        if (row == null) return;
+        await (_db.update(
+          _rows,
+        )..where((one) => one.id.isIn([row.id, ?row.transferPeerId]))).write(
+          TransactionTableCompanion(
+            isToReview: Value(isToReview),
+            updatedAt: Value(change.at),
+          ),
+        );
+      });
+
+  /// How many entries the user wants to come back to, now and after each
+  /// change.
+  Stream<int> watchToReview() => _db.watching({
+    _rows,
+  }, () => _db.countOf(const EntryFilter(isToReview: true)));
 
   /// Gives the entry [id] these [tags] and no other.
   Future<void> writeTags(String id, Set<String> tags, Change change) async {
@@ -670,6 +706,8 @@ final class EntryRepository {
       country: row.jurisdictionOverride,
       isExpectedBack: row.isReimbursable,
       isOccasional: row.isOccasional,
+      isToReview: row.isToReview,
+      isByCard: row.isByCard,
       expiresOn: row.expiresOn,
       foreign: typed == null
           ? null
@@ -708,6 +746,7 @@ final class EntryRepository {
       fees: fees[left.id] ?? const [],
       method: conversion?.methodLabel,
       expiresOn: arrived.expiresOn,
+      isToReview: left.isToReview,
       reference: rates[conversion?.referenceRateId],
     );
   }
@@ -848,6 +887,7 @@ final class _Writer {
       referenceRateId: Value(yardstick),
       isReimbursable: Value(entry.isExpectedBack && isPurchase),
       isOccasional: Value(entry.isOccasional && isPurchase),
+      isByCard: Value(isPurchase ? entry.isByCard : null),
       expiresOn: Value(entry.expiresOn),
     );
     final id = entry.id ?? _change.newId();
@@ -1172,6 +1212,7 @@ final class _Writer {
 
   TransactionTableCompanion _shared(Entry entry) => TransactionTableCompanion(
     note: Value(_text(entry.note)),
+    isToReview: Value(entry.isToReview),
     updatedAt: Value(_change.at),
   );
 
@@ -1242,6 +1283,9 @@ final class _Writer {
           isHistory: Value(isHistory(entry.day, recordedOn: _change.today)),
           isReimbursable: values.isReimbursable.present
               ? values.isReimbursable
+              : const Value(false),
+          isToReview: values.isToReview.present
+              ? values.isToReview
               : const Value(false),
         ),
       );

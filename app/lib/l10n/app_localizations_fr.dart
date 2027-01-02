@@ -6975,4 +6975,168 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get hijriOnlyZakat =>
       'Seule la page de la zakat montre alors la date hégirienne.';
+
+  @override
+  String get toReview => 'À revoir';
+
+  @override
+  String toReviewCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opérations à revoir',
+      one: 'Une opération à revoir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toReviewNone => 'Plus rien à revoir.';
+
+  @override
+  String get paidByCard => 'Payé par carte';
+
+  @override
+  String get whichCard => 'Quelle carte ?';
+
+  @override
+  String get whichCardPlaces =>
+      'L’application ne sait pas quels magasins acceptent une carte qui ne sert qu’à certains endroits.';
+
+  @override
+  String get cardToUse => 'un paiement par carte à faire ce mois-ci';
+
+  @override
+  String get cardToUseOr =>
+      'un paiement par carte ou un retrait à faire ce mois-ci';
+
+  @override
+  String cardToUseCost(String what, String amount) {
+    return '$what (sinon $amount de frais)';
+  }
+
+  @override
+  String paysThatDay(String amount) {
+    return 'paie encore $amount ce jour-là';
+  }
+
+  @override
+  String get closedThatDay => 'ne fonctionne pas ce jour-là';
+
+  @override
+  String get closedThatHoliday => 'ne fonctionne pas ce jour-là, jour férié';
+
+  @override
+  String get spentThatDay => 'plus rien à dépenser ce jour-là';
+
+  @override
+  String get nothingOnIt => 'plus rien dessus';
+
+  @override
+  String get neverPaidSuch => 'pas utilisé pour ce genre d’achat depuis un an';
+
+  @override
+  String get neverPaidThere => 'pas utilisé à cet endroit depuis un an';
+
+  @override
+  String paysLess(String amount) {
+    return 'ne peut payer que $amount';
+  }
+
+  @override
+  String get accountCardUse => 'Demande un paiement par carte chaque mois';
+
+  @override
+  String get accountCardUseHelp =>
+      'Un rappel le 20, puis cinq jours avant la fin du mois. Payez quelques jours avant la fin : la banque peut compter le paiement le jour où elle le reçoit.';
+
+  @override
+  String get accountCashCounts => 'Un retrait compte aussi';
+
+  @override
+  String get accountCardFee => 'Ce que coûte un mois sans';
+
+  @override
+  String get accountCardFeeUnknown => 'Non indiqué';
+
+  @override
+  String cardUsedBy(String name, String day) {
+    return 'Paiement par carte du mois fait : $name, $day';
+  }
+
+  @override
+  String cardUsedCash(String day) {
+    return 'Retrait du mois fait le $day';
+  }
+
+  @override
+  String get cardUsedSaid => 'Fait ce mois-ci, vous l’avez dit';
+
+  @override
+  String get cardUsedAlready => 'Déjà fait ce mois-ci';
+
+  @override
+  String get cardUsedNot => 'Pas encore fait';
+
+  @override
+  String get cardAsk => 'Par carte ou non ?';
+
+  @override
+  String get cardYes => 'Par carte';
+
+  @override
+  String get cardNo => 'Pas par carte';
+
+  @override
+  String cardYesOf(String name, String amount) {
+    return 'Par carte : $name, $amount';
+  }
+
+  @override
+  String cardNoOf(String name, String amount) {
+    return 'Pas par carte : $name, $amount';
+  }
+
+  @override
+  String get cardSaidYes => 'Noté : payé par carte';
+
+  @override
+  String get cardSaidNo => 'Noté : pas par carte';
+
+  @override
+  String get cardSaidDone => 'Noté : fait ce mois-ci';
+
+  @override
+  String reminderCardNone(String month) {
+    return 'Aucun paiement par carte noté en $month.';
+  }
+
+  @override
+  String reminderCardNoneOr(String month) {
+    return 'Aucun paiement par carte ni retrait noté en $month.';
+  }
+
+  @override
+  String get reminderCardUnsure =>
+      'L’un des paiements du mois était-il par carte ?';
+
+  @override
+  String reminderCardCost(String amount) {
+    return 'Sinon, $amount de frais.';
+  }
+
+  @override
+  String get reminderKindCard => 'Carte à utiliser chaque mois';
+
+  @override
+  String paidByCardWhy(String account) {
+    return '$account demande un paiement par carte chaque mois.';
+  }
+
+  @override
+  String get toReviewMark => 'à revoir';
+
+  @override
+  String get reminderKindCardNote =>
+      'Dans les derniers jours du mois, tant qu’aucun paiement n’est noté';
 }

@@ -11,6 +11,7 @@ export 'src/opening/replaced.dart';
 export 'src/repositories/account_repository.dart';
 export 'src/repositories/backup_repository.dart';
 export 'src/repositories/budget_repository.dart' hide BudgetsRead;
+export 'src/repositories/card_use_repository.dart';
 export 'src/repositories/category_repository.dart'
     hide insertStartingCategories;
 export 'src/repositories/count_repository.dart';

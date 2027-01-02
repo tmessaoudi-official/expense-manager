@@ -10235,5 +10235,265 @@
   "hijriOnlyZakat": "Seule la page de la zakat montre alors la date hégirienne.",
   "@hijriOnlyZakat": {
     "description": "Under the switch that writes Hijri months in Arabic, when the user reads usual dates only."
+  },
+  "toReview": "À revoir",
+  "@toReview": {
+    "description": "Mark the user puts on a transaction to come back to it later, and title of the page with the marked ones"
+  },
+  "toReviewCount": "{count, plural, one{Une opération à revoir} other{{count} opérations à revoir}}",
+  "@toReviewCount": {
+    "description": "Line above the transactions. A tap shows only them",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "toReviewNone": "Plus rien à revoir.",
+  "@toReviewNone": {
+    "description": "On the page of the marked transactions, once none is left"
+  },
+  "paidByCard": "Payé par carte",
+  "@paidByCard": {
+    "description": "Switch in the form of an expense"
+  },
+  "whichCard": "Quelle carte\u00a0?",
+  "@whichCard": {
+    "description": "Button beside the account of an expense, and title of the sheet it opens"
+  },
+  "whichCardPlaces": "L’application ne sait pas quels magasins acceptent une carte qui ne sert qu’à certains endroits.",
+  "@whichCardPlaces": {
+    "description": "At the foot of the sheet, when such a card is listed"
+  },
+  "cardToUse": "un paiement par carte à faire ce mois-ci",
+  "@cardToUse": {
+    "description": "Said of an account, in a list of short facts: no capital"
+  },
+  "cardToUseOr": "un paiement par carte ou un retrait à faire ce mois-ci",
+  "@cardToUseOr": {
+    "description": "Said of an account, in a list of short facts: no capital"
+  },
+  "cardToUseCost": "{what} (sinon {amount} de frais)",
+  "@cardToUseCost": {
+    "description": "One of the two sentences before this one, with what the month costs without it",
+    "placeholders": {
+      "what": {
+        "type": "String",
+        "example": "un paiement par carte à faire ce mois-ci"
+      },
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "paysThatDay": "paie encore {amount} ce jour-là",
+  "@paysThatDay": {
+    "description": "Said of an account with a most per day, on the day of the purchase",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "closedThatDay": "ne fonctionne pas ce jour-là",
+  "@closedThatDay": {
+    "description": "Said of an account on the day of the purchase"
+  },
+  "closedThatHoliday": "ne fonctionne pas ce jour-là, jour férié",
+  "@closedThatHoliday": {
+    "description": "Said of an account on the day of the purchase"
+  },
+  "spentThatDay": "plus rien à dépenser ce jour-là",
+  "@spentThatDay": {
+    "description": "Said of an account whose most per day is used up"
+  },
+  "nothingOnIt": "plus rien dessus",
+  "@nothingOnIt": {
+    "description": "Said of an account that holds nothing"
+  },
+  "neverPaidSuch": "pas utilisé pour ce genre d’achat depuis un an",
+  "@neverPaidSuch": {
+    "description": "Said of an account with limits, when it never paid such a category"
+  },
+  "neverPaidThere": "pas utilisé à cet endroit depuis un an",
+  "@neverPaidThere": {
+    "description": "Said of an account that works in some places only"
+  },
+  "paysLess": "ne peut payer que {amount}",
+  "@paysLess": {
+    "description": "Said of an account that holds or pays less than the purchase",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "accountCardUse": "Demande un paiement par carte chaque mois",
+  "@accountCardUse": {
+    "description": "Switch in the form of an account that is free only if its card is used"
+  },
+  "accountCardUseHelp": "Un rappel le 20, puis cinq jours avant la fin du mois. Payez quelques jours avant la fin\u00a0: la banque peut compter le paiement le jour où elle le reçoit.",
+  "@accountCardUseHelp": {
+    "description": "Under that switch"
+  },
+  "accountCashCounts": "Un retrait compte aussi",
+  "@accountCashCounts": {
+    "description": "Second switch, once the first one is on"
+  },
+  "accountCardFee": "Ce que coûte un mois sans",
+  "@accountCardFee": {
+    "description": "Amount asked once the switch is on. It may stay unknown"
+  },
+  "accountCardFeeUnknown": "Non indiqué",
+  "@accountCardFeeUnknown": {
+    "description": "Under that line while no amount was typed"
+  },
+  "cardUsedBy": "Paiement par carte du mois fait\u00a0: {name}, {day}",
+  "@cardUsedBy": {
+    "description": "On the page of an account, once a payment did it",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Monoprix"
+      },
+      "day": {
+        "type": "String",
+        "example": "4 janv."
+      }
+    }
+  },
+  "cardUsedCash": "Retrait du mois fait le {day}",
+  "@cardUsedCash": {
+    "description": "On the page of an account, once a withdrawal did it",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "4 janv."
+      }
+    }
+  },
+  "cardUsedSaid": "Fait ce mois-ci, vous l’avez dit",
+  "@cardUsedSaid": {
+    "description": "On the page of an account, when the user said so without a transaction"
+  },
+  "cardUsedAlready": "Déjà fait ce mois-ci",
+  "@cardUsedAlready": {
+    "description": "Button on the page of an account"
+  },
+  "cardUsedNot": "Pas encore fait",
+  "@cardUsedNot": {
+    "description": "Button that takes back the one before"
+  },
+  "cardAsk": "Par carte ou non\u00a0?",
+  "@cardAsk": {
+    "description": "Title above the payments of the month of which the app does not know it"
+  },
+  "cardYes": "Par carte",
+  "@cardYes": {
+    "description": "Answer about one payment"
+  },
+  "cardNo": "Pas par carte",
+  "@cardNo": {
+    "description": "Answer about one payment"
+  },
+  "cardYesOf": "Par carte\u00a0: {name}, {amount}",
+  "@cardYesOf": {
+    "description": "What a screen reader says of the button, which payment included",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Monoprix"
+      },
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "cardNoOf": "Pas par carte\u00a0: {name}, {amount}",
+  "@cardNoOf": {
+    "description": "What a screen reader says of the button, which payment included",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Monoprix"
+      },
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "cardSaidYes": "Noté\u00a0: payé par carte",
+  "@cardSaidYes": {
+    "description": "Message after the answer, with a button to undo it"
+  },
+  "cardSaidNo": "Noté\u00a0: pas par carte",
+  "@cardSaidNo": {
+    "description": "Message after the answer, with a button to undo it"
+  },
+  "cardSaidDone": "Noté\u00a0: fait ce mois-ci",
+  "@cardSaidDone": {
+    "description": "Message after the user said so, with a button to undo it"
+  },
+  "reminderCardNone": "Aucun paiement par carte noté en {month}.",
+  "@reminderCardNone": {
+    "description": "Reminder. Its title is the name of the account",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "janvier"
+      }
+    }
+  },
+  "reminderCardNoneOr": "Aucun paiement par carte ni retrait noté en {month}.",
+  "@reminderCardNoneOr": {
+    "description": "Reminder. Its title is the name of the account",
+    "placeholders": {
+      "month": {
+        "type": "String",
+        "example": "janvier"
+      }
+    }
+  },
+  "reminderCardUnsure": "L’un des paiements du mois était-il par carte\u00a0?",
+  "@reminderCardUnsure": {
+    "description": "Second sentence of the reminder, when the app does not know it of some"
+  },
+  "reminderCardCost": "Sinon, {amount} de frais.",
+  "@reminderCardCost": {
+    "description": "Last sentence of the reminder, when the user shows the amounts",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "9,00 €"
+      }
+    }
+  },
+  "reminderKindCard": "Carte à utiliser chaque mois",
+  "@reminderKindCard": {
+    "description": "Switch of a kind of reminder"
+  },
+  "paidByCardWhy": "{account} demande un paiement par carte chaque mois.",
+  "@paidByCardWhy": {
+    "description": "Under the switch: why it is asked",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "BoursoBank"
+      }
+    }
+  },
+  "toReviewMark": "à revoir",
+  "@toReviewMark": {
+    "description": "In the line of a marked transaction, among other short facts: no capital"
+  },
+  "reminderKindCardNote": "Dans les derniers jours du mois, tant qu’aucun paiement n’est noté",
+  "@reminderKindCardNote": {
+    "description": "Under that switch"
   }
 }

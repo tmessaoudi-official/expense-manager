@@ -4639,6 +4639,39 @@ class $AccountTableTable extends AccountTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<MonthlyUse?, String> monthlyUse =
+      GeneratedColumn<String>(
+        'monthly_use',
+        aliasedName,
+        true,
+        check: () =>
+            monthlyUse.isIn(const ['purchase', 'purchase_or_withdrawal']),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<MonthlyUse?>($AccountTableTable.$convertermonthlyUsen);
+  static const VerificationMeta _monthlyFeeMinorMeta = const VerificationMeta(
+    'monthlyFeeMinor',
+  );
+  @override
+  late final GeneratedColumn<int> monthlyFeeMinor = GeneratedColumn<int>(
+    'monthly_fee_minor',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(monthlyFeeMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Day?, String> monthlyUseSaidOn =
+      GeneratedColumn<String>(
+        'monthly_use_said_on',
+        aliasedName,
+        true,
+        check: () => isDay(monthlyUseSaidOn),
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Day?>($AccountTableTable.$convertermonthlyUseSaidOnn);
   static const VerificationMeta _captureSenderKeyMeta = const VerificationMeta(
     'captureSenderKey',
   );
@@ -4738,6 +4771,9 @@ class $AccountTableTable extends AccountTable
     expiryUnit,
     expiryCount,
     expiryOn,
+    monthlyUse,
+    monthlyFeeMinor,
+    monthlyUseSaidOn,
     captureSenderKey,
     icon,
     colour,
@@ -4918,6 +4954,15 @@ class $AccountTableTable extends AccountTable
         expiryOn.isAcceptableOrUnknown(data['expiry_on']!, _expiryOnMeta),
       );
     }
+    if (data.containsKey('monthly_fee_minor')) {
+      context.handle(
+        _monthlyFeeMinorMeta,
+        monthlyFeeMinor.isAcceptableOrUnknown(
+          data['monthly_fee_minor']!,
+          _monthlyFeeMinorMeta,
+        ),
+      );
+    }
     if (data.containsKey('capture_sender_key')) {
       context.handle(
         _captureSenderKeyMeta,
@@ -5089,6 +5134,22 @@ class $AccountTableTable extends AccountTable
         DriftSqlType.string,
         data['${effectivePrefix}expiry_on'],
       ),
+      monthlyUse: $AccountTableTable.$convertermonthlyUsen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}monthly_use'],
+        ),
+      ),
+      monthlyFeeMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}monthly_fee_minor'],
+      ),
+      monthlyUseSaidOn: $AccountTableTable.$convertermonthlyUseSaidOnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}monthly_use_said_on'],
+        ),
+      ),
       captureSenderKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}capture_sender_key'],
@@ -5151,6 +5212,14 @@ class $AccountTableTable extends AccountTable
       const DayConverter();
   static TypeConverter<Day?, String?> $converteropeningExpiresOnn =
       NullAwareTypeConverter.wrap($converteropeningExpiresOn);
+  static TypeConverter<MonthlyUse, String> $convertermonthlyUse =
+      const EnumConverter(MonthlyUse.values);
+  static TypeConverter<MonthlyUse?, String?> $convertermonthlyUsen =
+      NullAwareTypeConverter.wrap($convertermonthlyUse);
+  static TypeConverter<Day, String> $convertermonthlyUseSaidOn =
+      const DayConverter();
+  static TypeConverter<Day?, String?> $convertermonthlyUseSaidOnn =
+      NullAwareTypeConverter.wrap($convertermonthlyUseSaidOn);
   static TypeConverter<Day, String> $converterlastReconciledOn =
       const DayConverter();
   static TypeConverter<Day?, String?> $converterlastReconciledOnn =
@@ -5207,6 +5276,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
   final String? expiryUnit;
   final int? expiryCount;
   final String? expiryOn;
+
+  /// What must happen once in each calendar month for it to cost nothing, what
+  /// a month without it costs, and the day the user said it was done without
+  /// an entry (`LED-018`).
+  final MonthlyUse? monthlyUse;
+  final int? monthlyFeeMinor;
+  final Day? monthlyUseSaidOn;
   final String? captureSenderKey;
   final String? icon;
   final String? colour;
@@ -5242,6 +5318,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     this.expiryUnit,
     this.expiryCount,
     this.expiryOn,
+    this.monthlyUse,
+    this.monthlyFeeMinor,
+    this.monthlyUseSaidOn,
     this.captureSenderKey,
     this.icon,
     this.colour,
@@ -5330,6 +5409,19 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     if (!nullToAbsent || expiryOn != null) {
       map['expiry_on'] = Variable<String>(expiryOn);
     }
+    if (!nullToAbsent || monthlyUse != null) {
+      map['monthly_use'] = Variable<String>(
+        $AccountTableTable.$convertermonthlyUsen.toSql(monthlyUse),
+      );
+    }
+    if (!nullToAbsent || monthlyFeeMinor != null) {
+      map['monthly_fee_minor'] = Variable<int>(monthlyFeeMinor);
+    }
+    if (!nullToAbsent || monthlyUseSaidOn != null) {
+      map['monthly_use_said_on'] = Variable<String>(
+        $AccountTableTable.$convertermonthlyUseSaidOnn.toSql(monthlyUseSaidOn),
+      );
+    }
     if (!nullToAbsent || captureSenderKey != null) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey);
     }
@@ -5411,6 +5503,15 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       expiryOn: expiryOn == null && nullToAbsent
           ? const Value.absent()
           : Value(expiryOn),
+      monthlyUse: monthlyUse == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyUse),
+      monthlyFeeMinor: monthlyFeeMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyFeeMinor),
+      monthlyUseSaidOn: monthlyUseSaidOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyUseSaidOn),
       captureSenderKey: captureSenderKey == null && nullToAbsent
           ? const Value.absent()
           : Value(captureSenderKey),
@@ -5469,6 +5570,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       expiryUnit: serializer.fromJson<String?>(json['expiryUnit']),
       expiryCount: serializer.fromJson<int?>(json['expiryCount']),
       expiryOn: serializer.fromJson<String?>(json['expiryOn']),
+      monthlyUse: serializer.fromJson<MonthlyUse?>(json['monthlyUse']),
+      monthlyFeeMinor: serializer.fromJson<int?>(json['monthlyFeeMinor']),
+      monthlyUseSaidOn: serializer.fromJson<Day?>(json['monthlyUseSaidOn']),
       captureSenderKey: serializer.fromJson<String?>(json['captureSenderKey']),
       icon: serializer.fromJson<String?>(json['icon']),
       colour: serializer.fromJson<String?>(json['colour']),
@@ -5511,6 +5615,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
       'expiryUnit': serializer.toJson<String?>(expiryUnit),
       'expiryCount': serializer.toJson<int?>(expiryCount),
       'expiryOn': serializer.toJson<String?>(expiryOn),
+      'monthlyUse': serializer.toJson<MonthlyUse?>(monthlyUse),
+      'monthlyFeeMinor': serializer.toJson<int?>(monthlyFeeMinor),
+      'monthlyUseSaidOn': serializer.toJson<Day?>(monthlyUseSaidOn),
       'captureSenderKey': serializer.toJson<String?>(captureSenderKey),
       'icon': serializer.toJson<String?>(icon),
       'colour': serializer.toJson<String?>(colour),
@@ -5551,6 +5658,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     Value<String?> expiryUnit = const Value.absent(),
     Value<int?> expiryCount = const Value.absent(),
     Value<String?> expiryOn = const Value.absent(),
+    Value<MonthlyUse?> monthlyUse = const Value.absent(),
+    Value<int?> monthlyFeeMinor = const Value.absent(),
+    Value<Day?> monthlyUseSaidOn = const Value.absent(),
     Value<String?> captureSenderKey = const Value.absent(),
     Value<String?> icon = const Value.absent(),
     Value<String?> colour = const Value.absent(),
@@ -5592,6 +5702,13 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     expiryUnit: expiryUnit.present ? expiryUnit.value : this.expiryUnit,
     expiryCount: expiryCount.present ? expiryCount.value : this.expiryCount,
     expiryOn: expiryOn.present ? expiryOn.value : this.expiryOn,
+    monthlyUse: monthlyUse.present ? monthlyUse.value : this.monthlyUse,
+    monthlyFeeMinor: monthlyFeeMinor.present
+        ? monthlyFeeMinor.value
+        : this.monthlyFeeMinor,
+    monthlyUseSaidOn: monthlyUseSaidOn.present
+        ? monthlyUseSaidOn.value
+        : this.monthlyUseSaidOn,
     captureSenderKey: captureSenderKey.present
         ? captureSenderKey.value
         : this.captureSenderKey,
@@ -5667,6 +5784,15 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ? data.expiryCount.value
           : this.expiryCount,
       expiryOn: data.expiryOn.present ? data.expiryOn.value : this.expiryOn,
+      monthlyUse: data.monthlyUse.present
+          ? data.monthlyUse.value
+          : this.monthlyUse,
+      monthlyFeeMinor: data.monthlyFeeMinor.present
+          ? data.monthlyFeeMinor.value
+          : this.monthlyFeeMinor,
+      monthlyUseSaidOn: data.monthlyUseSaidOn.present
+          ? data.monthlyUseSaidOn.value
+          : this.monthlyUseSaidOn,
       captureSenderKey: data.captureSenderKey.present
           ? data.captureSenderKey.value
           : this.captureSenderKey,
@@ -5715,6 +5841,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           ..write('expiryUnit: $expiryUnit, ')
           ..write('expiryCount: $expiryCount, ')
           ..write('expiryOn: $expiryOn, ')
+          ..write('monthlyUse: $monthlyUse, ')
+          ..write('monthlyFeeMinor: $monthlyFeeMinor, ')
+          ..write('monthlyUseSaidOn: $monthlyUseSaidOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -5755,6 +5884,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
     expiryUnit,
     expiryCount,
     expiryOn,
+    monthlyUse,
+    monthlyFeeMinor,
+    monthlyUseSaidOn,
     captureSenderKey,
     icon,
     colour,
@@ -5794,6 +5926,9 @@ class AccountRow extends DataClass implements Insertable<AccountRow> {
           other.expiryUnit == this.expiryUnit &&
           other.expiryCount == this.expiryCount &&
           other.expiryOn == this.expiryOn &&
+          other.monthlyUse == this.monthlyUse &&
+          other.monthlyFeeMinor == this.monthlyFeeMinor &&
+          other.monthlyUseSaidOn == this.monthlyUseSaidOn &&
           other.captureSenderKey == this.captureSenderKey &&
           other.icon == this.icon &&
           other.colour == this.colour &&
@@ -5831,6 +5966,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
   final Value<String?> expiryUnit;
   final Value<int?> expiryCount;
   final Value<String?> expiryOn;
+  final Value<MonthlyUse?> monthlyUse;
+  final Value<int?> monthlyFeeMinor;
+  final Value<Day?> monthlyUseSaidOn;
   final Value<String?> captureSenderKey;
   final Value<String?> icon;
   final Value<String?> colour;
@@ -5867,6 +6005,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.expiryUnit = const Value.absent(),
     this.expiryCount = const Value.absent(),
     this.expiryOn = const Value.absent(),
+    this.monthlyUse = const Value.absent(),
+    this.monthlyFeeMinor = const Value.absent(),
+    this.monthlyUseSaidOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5904,6 +6045,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     this.expiryUnit = const Value.absent(),
     this.expiryCount = const Value.absent(),
     this.expiryOn = const Value.absent(),
+    this.monthlyUse = const Value.absent(),
+    this.monthlyFeeMinor = const Value.absent(),
+    this.monthlyUseSaidOn = const Value.absent(),
     this.captureSenderKey = const Value.absent(),
     this.icon = const Value.absent(),
     this.colour = const Value.absent(),
@@ -5954,6 +6098,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Expression<String>? expiryUnit,
     Expression<int>? expiryCount,
     Expression<String>? expiryOn,
+    Expression<String>? monthlyUse,
+    Expression<int>? monthlyFeeMinor,
+    Expression<String>? monthlyUseSaidOn,
     Expression<String>? captureSenderKey,
     Expression<String>? icon,
     Expression<String>? colour,
@@ -5992,6 +6139,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       if (expiryUnit != null) 'expiry_unit': expiryUnit,
       if (expiryCount != null) 'expiry_count': expiryCount,
       if (expiryOn != null) 'expiry_on': expiryOn,
+      if (monthlyUse != null) 'monthly_use': monthlyUse,
+      if (monthlyFeeMinor != null) 'monthly_fee_minor': monthlyFeeMinor,
+      if (monthlyUseSaidOn != null) 'monthly_use_said_on': monthlyUseSaidOn,
       if (captureSenderKey != null) 'capture_sender_key': captureSenderKey,
       if (icon != null) 'icon': icon,
       if (colour != null) 'colour': colour,
@@ -6032,6 +6182,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     Value<String?>? expiryUnit,
     Value<int?>? expiryCount,
     Value<String?>? expiryOn,
+    Value<MonthlyUse?>? monthlyUse,
+    Value<int?>? monthlyFeeMinor,
+    Value<Day?>? monthlyUseSaidOn,
     Value<String?>? captureSenderKey,
     Value<String?>? icon,
     Value<String?>? colour,
@@ -6069,6 +6222,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
       expiryUnit: expiryUnit ?? this.expiryUnit,
       expiryCount: expiryCount ?? this.expiryCount,
       expiryOn: expiryOn ?? this.expiryOn,
+      monthlyUse: monthlyUse ?? this.monthlyUse,
+      monthlyFeeMinor: monthlyFeeMinor ?? this.monthlyFeeMinor,
+      monthlyUseSaidOn: monthlyUseSaidOn ?? this.monthlyUseSaidOn,
       captureSenderKey: captureSenderKey ?? this.captureSenderKey,
       icon: icon ?? this.icon,
       colour: colour ?? this.colour,
@@ -6183,6 +6339,21 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
     if (expiryOn.present) {
       map['expiry_on'] = Variable<String>(expiryOn.value);
     }
+    if (monthlyUse.present) {
+      map['monthly_use'] = Variable<String>(
+        $AccountTableTable.$convertermonthlyUsen.toSql(monthlyUse.value),
+      );
+    }
+    if (monthlyFeeMinor.present) {
+      map['monthly_fee_minor'] = Variable<int>(monthlyFeeMinor.value);
+    }
+    if (monthlyUseSaidOn.present) {
+      map['monthly_use_said_on'] = Variable<String>(
+        $AccountTableTable.$convertermonthlyUseSaidOnn.toSql(
+          monthlyUseSaidOn.value,
+        ),
+      );
+    }
     if (captureSenderKey.present) {
       map['capture_sender_key'] = Variable<String>(captureSenderKey.value);
     }
@@ -6248,6 +6419,9 @@ class AccountTableCompanion extends UpdateCompanion<AccountRow> {
           ..write('expiryUnit: $expiryUnit, ')
           ..write('expiryCount: $expiryCount, ')
           ..write('expiryOn: $expiryOn, ')
+          ..write('monthlyUse: $monthlyUse, ')
+          ..write('monthlyFeeMinor: $monthlyFeeMinor, ')
+          ..write('monthlyUseSaidOn: $monthlyUseSaidOn, ')
           ..write('captureSenderKey: $captureSenderKey, ')
           ..write('icon: $icon, ')
           ..write('colour: $colour, ')
@@ -8914,6 +9088,35 @@ class $TransactionTableTable extends TransactionTable
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isToReviewMeta = const VerificationMeta(
+    'isToReview',
+  );
+  @override
+  late final GeneratedColumn<bool> isToReview = GeneratedColumn<bool>(
+    'is_to_review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_to_review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isByCardMeta = const VerificationMeta(
+    'isByCard',
+  );
+  @override
+  late final GeneratedColumn<bool> isByCard = GeneratedColumn<bool>(
+    'is_by_card',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_by_card" IN (0, 1))',
+    ),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<Day?, String> expiresOn =
       GeneratedColumn<String>(
@@ -8975,6 +9178,8 @@ class $TransactionTableTable extends TransactionTable
     jurisdictionOverride,
     isReimbursable,
     isOccasional,
+    isToReview,
+    isByCard,
     expiresOn,
     repaysTransactionId,
   ];
@@ -9184,6 +9389,21 @@ class $TransactionTableTable extends TransactionTable
         ),
       );
     }
+    if (data.containsKey('is_to_review')) {
+      context.handle(
+        _isToReviewMeta,
+        isToReview.isAcceptableOrUnknown(
+          data['is_to_review']!,
+          _isToReviewMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_by_card')) {
+      context.handle(
+        _isByCardMeta,
+        isByCard.isAcceptableOrUnknown(data['is_by_card']!, _isByCardMeta),
+      );
+    }
     if (data.containsKey('repays_transaction_id')) {
       context.handle(
         _repaysTransactionIdMeta,
@@ -9364,6 +9584,14 @@ class $TransactionTableTable extends TransactionTable
         DriftSqlType.bool,
         data['${effectivePrefix}is_occasional'],
       )!,
+      isToReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_to_review'],
+      )!,
+      isByCard: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_by_card'],
+      ),
       expiresOn: $TransactionTableTable.$converterexpiresOnn.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -9466,6 +9694,14 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   /// The user calls this expense occasional (`LED-013`).
   final bool isOccasional;
 
+  /// The user wants to come back to it (`LED-017`). Both legs of a transfer
+  /// have the same.
+  final bool isToReview;
+
+  /// Whether the card of its account paid it, as the user said (`LED-018`).
+  /// Null while they said nothing. It counts on a purchase only.
+  final bool? isByCard;
+
   /// The last day on which what arrived can be used, or, on money that left, of
   /// what it takes off (`LED-015`).
   final Day? expiresOn;
@@ -9508,6 +9744,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.jurisdictionOverride,
     required this.isReimbursable,
     required this.isOccasional,
+    required this.isToReview,
+    this.isByCard,
     this.expiresOn,
     this.repaysTransactionId,
   });
@@ -9625,6 +9863,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     }
     map['is_reimbursable'] = Variable<bool>(isReimbursable);
     map['is_occasional'] = Variable<bool>(isOccasional);
+    map['is_to_review'] = Variable<bool>(isToReview);
+    if (!nullToAbsent || isByCard != null) {
+      map['is_by_card'] = Variable<bool>(isByCard);
+    }
     if (!nullToAbsent || expiresOn != null) {
       map['expires_on'] = Variable<String>(
         $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn),
@@ -9713,6 +9955,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           : Value(jurisdictionOverride),
       isReimbursable: Value(isReimbursable),
       isOccasional: Value(isOccasional),
+      isToReview: Value(isToReview),
+      isByCard: isByCard == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isByCard),
       expiresOn: expiresOn == null && nullToAbsent
           ? const Value.absent()
           : Value(expiresOn),
@@ -9767,6 +10013,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       ),
       isReimbursable: serializer.fromJson<bool>(json['isReimbursable']),
       isOccasional: serializer.fromJson<bool>(json['isOccasional']),
+      isToReview: serializer.fromJson<bool>(json['isToReview']),
+      isByCard: serializer.fromJson<bool?>(json['isByCard']),
       expiresOn: serializer.fromJson<Day?>(json['expiresOn']),
       repaysTransactionId: serializer.fromJson<String?>(
         json['repaysTransactionId'],
@@ -9812,6 +10060,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'jurisdictionOverride': serializer.toJson<String?>(jurisdictionOverride),
       'isReimbursable': serializer.toJson<bool>(isReimbursable),
       'isOccasional': serializer.toJson<bool>(isOccasional),
+      'isToReview': serializer.toJson<bool>(isToReview),
+      'isByCard': serializer.toJson<bool?>(isByCard),
       'expiresOn': serializer.toJson<Day?>(expiresOn),
       'repaysTransactionId': serializer.toJson<String?>(repaysTransactionId),
     };
@@ -9853,6 +10103,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> jurisdictionOverride = const Value.absent(),
     bool? isReimbursable,
     bool? isOccasional,
+    bool? isToReview,
+    Value<bool?> isByCard = const Value.absent(),
     Value<Day?> expiresOn = const Value.absent(),
     Value<String?> repaysTransactionId = const Value.absent(),
   }) => TransactionRow(
@@ -9907,6 +10159,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         : this.jurisdictionOverride,
     isReimbursable: isReimbursable ?? this.isReimbursable,
     isOccasional: isOccasional ?? this.isOccasional,
+    isToReview: isToReview ?? this.isToReview,
+    isByCard: isByCard.present ? isByCard.value : this.isByCard,
     expiresOn: expiresOn.present ? expiresOn.value : this.expiresOn,
     repaysTransactionId: repaysTransactionId.present
         ? repaysTransactionId.value
@@ -9983,6 +10237,10 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       isOccasional: data.isOccasional.present
           ? data.isOccasional.value
           : this.isOccasional,
+      isToReview: data.isToReview.present
+          ? data.isToReview.value
+          : this.isToReview,
+      isByCard: data.isByCard.present ? data.isByCard.value : this.isByCard,
       expiresOn: data.expiresOn.present ? data.expiresOn.value : this.expiresOn,
       repaysTransactionId: data.repaysTransactionId.present
           ? data.repaysTransactionId.value
@@ -10028,6 +10286,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
           ..write('isOccasional: $isOccasional, ')
+          ..write('isToReview: $isToReview, ')
+          ..write('isByCard: $isByCard, ')
           ..write('expiresOn: $expiresOn, ')
           ..write('repaysTransactionId: $repaysTransactionId')
           ..write(')'))
@@ -10071,6 +10331,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     jurisdictionOverride,
     isReimbursable,
     isOccasional,
+    isToReview,
+    isByCard,
     expiresOn,
     repaysTransactionId,
   ]);
@@ -10113,6 +10375,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.jurisdictionOverride == this.jurisdictionOverride &&
           other.isReimbursable == this.isReimbursable &&
           other.isOccasional == this.isOccasional &&
+          other.isToReview == this.isToReview &&
+          other.isByCard == this.isByCard &&
           other.expiresOn == this.expiresOn &&
           other.repaysTransactionId == this.repaysTransactionId);
 }
@@ -10153,6 +10417,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> jurisdictionOverride;
   final Value<bool> isReimbursable;
   final Value<bool> isOccasional;
+  final Value<bool> isToReview;
+  final Value<bool?> isByCard;
   final Value<Day?> expiresOn;
   final Value<String?> repaysTransactionId;
   final Value<int> rowid;
@@ -10192,6 +10458,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.jurisdictionOverride = const Value.absent(),
     this.isReimbursable = const Value.absent(),
     this.isOccasional = const Value.absent(),
+    this.isToReview = const Value.absent(),
+    this.isByCard = const Value.absent(),
     this.expiresOn = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -10232,6 +10500,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     this.jurisdictionOverride = const Value.absent(),
     required bool isReimbursable,
     this.isOccasional = const Value.absent(),
+    this.isToReview = const Value.absent(),
+    this.isByCard = const Value.absent(),
     this.expiresOn = const Value.absent(),
     this.repaysTransactionId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -10284,6 +10554,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? jurisdictionOverride,
     Expression<bool>? isReimbursable,
     Expression<bool>? isOccasional,
+    Expression<bool>? isToReview,
+    Expression<bool>? isByCard,
     Expression<String>? expiresOn,
     Expression<String>? repaysTransactionId,
     Expression<int>? rowid,
@@ -10326,6 +10598,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
         'jurisdiction_override': jurisdictionOverride,
       if (isReimbursable != null) 'is_reimbursable': isReimbursable,
       if (isOccasional != null) 'is_occasional': isOccasional,
+      if (isToReview != null) 'is_to_review': isToReview,
+      if (isByCard != null) 'is_by_card': isByCard,
       if (expiresOn != null) 'expires_on': expiresOn,
       if (repaysTransactionId != null)
         'repays_transaction_id': repaysTransactionId,
@@ -10369,6 +10643,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? jurisdictionOverride,
     Value<bool>? isReimbursable,
     Value<bool>? isOccasional,
+    Value<bool>? isToReview,
+    Value<bool?>? isByCard,
     Value<Day?>? expiresOn,
     Value<String?>? repaysTransactionId,
     Value<int>? rowid,
@@ -10409,6 +10685,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
       jurisdictionOverride: jurisdictionOverride ?? this.jurisdictionOverride,
       isReimbursable: isReimbursable ?? this.isReimbursable,
       isOccasional: isOccasional ?? this.isOccasional,
+      isToReview: isToReview ?? this.isToReview,
+      isByCard: isByCard ?? this.isByCard,
       expiresOn: expiresOn ?? this.expiresOn,
       repaysTransactionId: repaysTransactionId ?? this.repaysTransactionId,
       rowid: rowid ?? this.rowid,
@@ -10547,6 +10825,12 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
     if (isOccasional.present) {
       map['is_occasional'] = Variable<bool>(isOccasional.value);
     }
+    if (isToReview.present) {
+      map['is_to_review'] = Variable<bool>(isToReview.value);
+    }
+    if (isByCard.present) {
+      map['is_by_card'] = Variable<bool>(isByCard.value);
+    }
     if (expiresOn.present) {
       map['expires_on'] = Variable<String>(
         $TransactionTableTable.$converterexpiresOnn.toSql(expiresOn.value),
@@ -10601,6 +10885,8 @@ class TransactionTableCompanion extends UpdateCompanion<TransactionRow> {
           ..write('jurisdictionOverride: $jurisdictionOverride, ')
           ..write('isReimbursable: $isReimbursable, ')
           ..write('isOccasional: $isOccasional, ')
+          ..write('isToReview: $isToReview, ')
+          ..write('isByCard: $isByCard, ')
           ..write('expiresOn: $expiresOn, ')
           ..write('repaysTransactionId: $repaysTransactionId, ')
           ..write('rowid: $rowid')

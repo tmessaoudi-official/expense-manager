@@ -4,6 +4,7 @@ import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
 import 'package:store/src/repositories/account_repository.dart';
 import 'package:store/src/repositories/budget_repository.dart';
+import 'package:store/src/repositories/card_use_repository.dart';
 import 'package:store/src/repositories/category_repository.dart';
 import 'package:store/src/repositories/foresight_repository.dart';
 import 'package:store/src/repositories/running_limits.dart';
@@ -77,6 +78,19 @@ final class AboutLunarYear extends ReminderSubject {
   const new();
 }
 
+/// An account whose card was not used yet in a month (`LED-018`).
+final class AboutCardUse extends ReminderSubject {
+  const new(this.of, {required this._today});
+
+  final UsedCard of;
+  final Day _today;
+
+  /// Whether a payment of the month that ends on [last] may have been by card:
+  /// nobody said it.
+  bool isUnsure(Day last) =>
+      of.unknown.isNotEmpty && Month.of(last) == Month.of(_today);
+}
+
 /// One that the phone is to show, with what it speaks of.
 final class HandedReminder {
   const new({
@@ -132,10 +146,16 @@ typedef HandedOver = ({
 /// What the phone tells, by the rows it was given: see [OnPhone].
 typedef PhoneTells = ({Set<String> waiting, Set<String> shown});
 
+/// By [_heldAs].
 typedef _AllReminded = Map<String, (Reminded, ReminderSubject)>;
 
+/// An account speaks of its money that passes and of the use of its card: each
+/// has its place.
+String _heldAs(ReminderKind kind, String id) =>
+    kind == .cardUse ? 'use of $id' : id;
+
 /// The reminders of bills, trials, dates to cancel by, limits, pockets that run
-/// short, money to use before a date and the lunar year (`ENG-012`).
+/// short, money or a card to use before a date, and the lunar year (`ENG-012`).
 /// They are worked out from the ledger each time; what this phone was given is
 /// kept.
 final class ReminderRepository {
@@ -168,6 +188,7 @@ final class ReminderRepository {
     .check: 'NTF-010',
     .expired: 'NTF-011',
     .lunarYear: 'NTF-012',
+    .cardUse: 'NTF-013',
   };
 
   static final Map<String, ReminderKind> _kinds = {
@@ -323,7 +344,7 @@ final class ReminderRepository {
               );
         }
         // One that is late may be of something that is gone since.
-        if (standing[key] ?? all[target]?.$2 case final of?) {
+        if (standing[key] ?? all[_heldAs(kind, target)]?.$2 case final of?) {
           handed.add(
             HandedReminder(
               id: id,
@@ -339,7 +360,8 @@ final class ReminderRepository {
       final stillTrue = {
         for (final MapEntry(:key, value: row) in rows.entries)
           if (next.containsKey(key) &&
-              (standing.containsKey(key) || _isTold(key, all[key.$2], today)))
+              (standing.containsKey(key) ||
+                  _isTold(key, all[_heldAs(key.$1, key.$2)], today)))
             row.id,
       };
       return (waiting: handed, over: phone.shown.difference(stillTrue));
@@ -385,7 +407,7 @@ final class ReminderRepository {
   static String _typeOf(ReminderKind kind) => switch (kind) {
     .pace => _line,
     .shortfall => _pocket,
-    .expires || .expired => _account,
+    .expires || .expired || .cardUse => _account,
     .due || .trialEnds || .lastDay || .missed || .plannedEnd => _series,
     .check => _series,
     .lunarYear => _zakat,
@@ -511,7 +533,10 @@ final class ReminderRepository {
           for (final one in wanted)
             if (_clock.at(one.at).isAfter(at) &&
                 (one.kind != .missed || one.about < today))
-              (reminder: one, of: standing[one.same] ?? all[one.id]!.$2),
+              (
+                reminder: one,
+                of: standing[one.same] ?? all[_heldAs(one.kind, one.id)]!.$2,
+              ),
         ];
       });
 
@@ -540,7 +565,7 @@ final class ReminderRepository {
     final replaced = <(ReminderKind, String, Day), List<String>>{};
     for (final row in rows) {
       if (_keyOf(row) case (final kind, final id, final about, final step)?) {
-        final later = all[id]?.$1.snoozed[about];
+        final later = all[_heldAs(kind, id)]?.$1.snoozed[about];
         if ((kind == .due || kind == .check || kind == .expired) &&
             isReplaced(about, step: step, later: later)) {
           (replaced[(kind, id, about)] ??= []).add(row.id);
@@ -554,15 +579,16 @@ final class ReminderRepository {
     }
     return [
       for (final MapEntry(key: (_, id, about) && same, :value) in ids.entries)
-        if ((kinds[same]!, all[id]) case (final kind, (final one, final of)?))
-          if (isStillOpen(one, kind: kind, about: about, today: today))
-            (
-              // Closed with the line: they do not come back without it.
-              ids: [...value, ...?replaced[same]],
-              kind: kind,
-              about: about,
-              of: of,
-            ),
+        if (kinds[same]! case final kind)
+          if (all[_heldAs(kind, id)] case (final one, final of)?)
+            if (isStillOpen(one, kind: kind, about: about, today: today))
+              (
+                // Closed with the line: they do not come back without it.
+                ids: [...value, ...?replaced[same]],
+                kind: kind,
+                about: about,
+                of: of,
+              ),
     ];
   });
 
@@ -639,6 +665,7 @@ final class ReminderRepository {
     _db.categoryTable,
     _db.budgetLineTable,
     ...ZakatRepository(_db).readTables,
+    ...CardUseRepository(_db).readTables,
   };
 
   Stream<T> _watching<T>(Future<T> Function() read) =>
@@ -723,12 +750,13 @@ final class ReminderRepository {
   static String _targetOf(LineKey key) =>
       '${key.categoryId}/${key.currency.code}/${key.span.name}';
 
-  /// Every series, every account whose money has a last day, and the lunar
-  /// year, as what can remind of itself, by its identifier.
+  /// Every series, every account whose money has a last day or whose card must
+  /// be used, and the lunar year, as what can remind of itself.
   Future<_AllReminded> _reminded(Day today) async {
+    final series = await SeriesRepository(_db).all(today);
+    final month = Month.of(today);
     return {
-      for (final of in await SeriesRepository(_db).all(today))
-        of.id: (_remindedOf(of), AboutSeries(of)),
+      for (final of in series) of.id: (_remindedOf(of), AboutSeries(of)),
       for (final of in await AccountRepository(_db).limitedOn(today))
         of.account.id!: (
           Reminded(
@@ -738,6 +766,21 @@ final class ReminderRepository {
             snoozed: of.putOff,
           ),
           AboutLastDay(of),
+        ),
+      for (final of in await CardUseRepository(
+        _db,
+      ).usedOn(today, series: series))
+        _heldAs(.cardUse, of.account.id!): (
+          Reminded(
+            id: of.account.id!,
+            monthsToUse: [
+              if (!of.use.isDone) month,
+              // For a phone that is not looked at for weeks.
+              month.plus(1),
+              month.plus(2),
+            ],
+          ),
+          AboutCardUse(of, today: today),
         ),
       if ((await ZakatRepository(_db).on(today)).zakat case final zakat?)
         _zakat: (

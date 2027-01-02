@@ -42,6 +42,15 @@ class ReminderTile extends ConsumerWidget {
       money: (of as AboutLastDay).leftUntil(about),
       onTap: () => openPage(context, AccountScreen(account.id!)),
     ),
+    AboutCardUse(of: UsedCard(:final account)) => LedgerTile(
+      leading: LookBadge(
+        icon: accountIcon(account.type),
+        colour: LookColour.blue,
+      ),
+      title: account.title,
+      subtitle: ReminderWords.onScreen(context.texts).bodyOf(kind, about, of),
+      onTap: () => openPage(context, AccountScreen(account.id!)),
+    ),
     AboutLimit(:final category) => LedgerTile(
       leading: LookBadge(
         icon: LookIcon.of(category.icon),

@@ -591,10 +591,26 @@ final class BackupRepository {
     20: _asItWas,
     21: _asItWas,
     22: _fromTwentyTwo,
+    23: _fromTwentyThree,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No card was to be used each month, and no entry was marked.
+  static _Step _fromTwentyThree(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'account' => {
+        ...row,
+        'monthly_use': null,
+        'monthly_fee_minor': null,
+        'monthly_use_said_on': null,
+      },
+      'transaction' => {...row, 'is_to_review': 0, 'is_by_card': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// No expense said for whom it was paid.
   static _Step _fromTwentyTwo(LedgerRows _) => (

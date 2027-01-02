@@ -58,6 +58,25 @@ final _withdrawal = RegExp(
 /// Money taken from a machine: it changed pocket and was not spent.
 bool isWithdrawal(String label) => _withdrawal.hasMatch(foldName(label));
 
+/// How the bank says that a payment was made.
+enum BankWay { card, withdrawal, other }
+
+/// A direct debit, a transfer or a cheque.
+final _noCard = RegExp(
+  '^(?:paiement (?:par )?)?'
+  '(?:prlv|prelevement|vir|virement|cheque|chq|tip|direct debit|transfer|'
+  r'standing order)\b',
+);
+
+/// How a payment was made, when its text tells. A withdrawal is one, whatever
+/// else is in the text.
+BankWay? wayOf(String label) {
+  if (isWithdrawal(label)) return .withdrawal;
+  final text = foldName(label);
+  if (_noCard.hasMatch(text)) return .other;
+  return _card.hasMatch(text.toUpperCase()) ? .card : null;
+}
+
 final _amountAndCode = RegExp(r'(?<![\d.,])(\d[\d .,]*)\s?([A-Z]{3})\b');
 
 /// What the merchant charged, when the text of the bank says it in another

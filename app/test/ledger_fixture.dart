@@ -2131,3 +2131,54 @@ Future<void> fillReceiptPaid(Store store, {int minor = 1800}) async {
     ),
   ], testChange(later: const Duration(minutes: -3)));
 }
+
+/// The same life with a bank that is free only if its card pays once a month
+/// (`LED-018`): nobody knows yet how Monoprix was paid, and the train was not
+/// paid by card. With [isDone], the market was. The card for restaurants is
+/// there too.
+Future<void> fillCards(
+  Store store, {
+  bool isDone = false,
+  MonthlyUse use = MonthlyUse.purchase,
+}) async {
+  await fillMealCard(store, spent: 0);
+  final eur = Currency.of('EUR');
+  final bank = await store.accounts.save(
+    Account(
+      name: 'Banque en ligne',
+      type: AccountType.current,
+      country: 'FR',
+      opening: Money(80000, eur),
+      openingDay: Day(2026, 12, 1),
+      monthlyUse: use,
+      monthlyFee: Money(900, eur),
+    ),
+    testChange(),
+  );
+  Payment pay(int ago, int minor, String payee, {bool? isByCard}) => Payment(
+    accountId: bank,
+    day: testDay.addDays(-ago),
+    amount: Money(-minor, eur),
+    splits: [Split(amount: Money(-minor, eur))],
+    payee: payee,
+    isByCard: isByCard,
+  );
+  await store.entries.save([
+    pay(4, 2450, 'Monoprix'),
+    pay(16, 8640, 'Train', isByCard: false),
+    if (isDone) pay(2, 1230, 'Marché', isByCard: true),
+  ], testChange(later: const Duration(minutes: -2)));
+}
+
+/// The same life, with two entries to come back to (`LED-017`): a purchase and
+/// a transfer.
+Future<void> fillToReview(Store store) async {
+  await fillLedger(store);
+  final all = await store.entries.watchLatest(limit: 99).first;
+  for (final one in [
+    all.whereType<Payment>().first,
+    all.whereType<Transfer>().first,
+  ]) {
+    await store.entries.mark(one.id!, testChange(), isToReview: true);
+  }
+}

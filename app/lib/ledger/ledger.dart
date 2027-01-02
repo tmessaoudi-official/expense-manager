@@ -256,6 +256,85 @@ final limitedProvider = StreamProvider.autoDispose<Map<String, LimitedToday>>(
   retry: _never,
 );
 
+/// How many entries the user wants to come back to (`LED-017`).
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final toReviewCountProvider = StreamProvider.autoDispose<int>(
+  (ref) => ref.watch(storeProvider).entries.watchToReview(),
+  retry: _never,
+);
+
+/// The accounts whose card must be used this month, by their identifier, and
+/// what was done so far (`LED-018`).
+// The type of an automatically disposed provider is not exported.
+// ignore: specify_nonobvious_property_types
+final usedCardsProvider = StreamProvider.autoDispose<Map<String, UsedCard>>(
+  (ref) => ref
+      .watch(storeProvider)
+      .cards
+      .watchUsed(ref.watch(todayProvider))
+      .map((all) => {for (final one in all) one.account.id!: one}),
+  retry: _never,
+);
+
+typedef PaidBefore = ({
+  String accountId,
+  Day on,
+  String? payee,
+  String? seriesId,
+  String? but,
+});
+
+/// What the user last said of a payment like this one: whether the card paid
+/// it. Null when they said nothing.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final lastAnswerProvider = FutureProvider.autoDispose.family<bool?, PaidBefore>(
+  (ref, of) => ref
+      .watch(storeProvider)
+      .cards
+      .lastAnswer(
+        of.accountId,
+        on: of.on,
+        today: ref.watch(todayProvider),
+        payee: of.payee,
+        seriesId: of.seriesId,
+        but: of.but,
+      ),
+  retry: _never,
+);
+
+/// The categories are in the order of their identifiers, with a space between
+/// two: a set is never equal to another one.
+typedef ToPay = ({
+  String accountId,
+  Day day,
+  String? payee,
+  String categoryIds,
+  String? but,
+});
+
+/// The accounts that can pay a purchase, and how each stands (`LED-019`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final canPayProvider = StreamProvider.autoDispose.family<List<CanPay>, ToPay>(
+  (ref, of) => ref
+      .watch(storeProvider)
+      .cards
+      .watchPaying(
+        accountId: of.accountId,
+        day: of.day,
+        today: ref.watch(todayProvider),
+        payee: of.payee,
+        categoryIds: {
+          for (final id in of.categoryIds.split(' '))
+            if (id.isNotEmpty) id,
+        },
+        but: of.but,
+      ),
+  retry: _never,
+);
+
 typedef Statement = ({String accountId, Day day});
 
 /// What no statement confirmed yet on an account until a day.

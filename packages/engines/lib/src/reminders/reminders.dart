@@ -6,6 +6,7 @@ library;
 import 'package:engines/src/reminders/reminder_plan.dart';
 import 'package:engines/src/series/expected.dart';
 import 'package:engines/src/time/day.dart';
+import 'package:engines/src/time/month.dart';
 
 /// How far ahead reminders are worked out (rule 3).
 const daysReminded = 60;
@@ -56,6 +57,9 @@ enum ReminderKind {
 
   /// The lunar year of what is saved is complete (`NTF-012`).
   lunarYear,
+
+  /// The card of an account is to be used before the month ends (`NTF-013`).
+  cardUse,
 }
 
 /// How long before it a pocket that runs short is said (rule 3).
@@ -109,8 +113,8 @@ final class QuietHours {
 }
 
 /// What can remind of itself: a bill, a subscription, a transfer or an income
-/// that comes back, an account whose money has a last day, or the lunar year of
-/// what is saved.
+/// that comes back, an account whose money has a last day or whose card is to
+/// be used each month, or the lunar year of what is saved.
 final class Reminded {
   const new({
     required this.id,
@@ -127,6 +131,7 @@ final class Reminded {
     this.lastDays = const [],
     this.passed = const [],
     this.yearEnds = const [],
+    this.monthsToUse = const [],
   });
 
   final String id;
@@ -163,6 +168,10 @@ final class Reminded {
 
   /// The days a lunar year is complete, until its trace is kept (`ENG-032`).
   final List<Day> yearEnds;
+
+  /// The months, of now and to come, in which its card was not used yet
+  /// (`ENG-039`).
+  final List<Month> monthsToUse;
 }
 
 /// Whether what a reminder of that [kind] said [about] a date still waits for
@@ -180,6 +189,8 @@ bool isStillOpen(
   .expires => one.lastDays.contains(about) && about >= today,
   .expired => one.passed.contains(about),
   .lunarYear => one.yearEnds.contains(about),
+  .cardUse =>
+    about >= today && one.monthsToUse.any((month) => month.last == about),
   // Of a limit or of a pocket, and of nothing that comes back.
   .pace || .shortfall => false,
 };
@@ -201,7 +212,8 @@ final class Reminder implements Comparable<Reminder> {
   /// currency.
   final String id;
 
-  /// The date it speaks of. For a limit, the first day of its period.
+  /// The date it speaks of. For a limit, the first day of its period. For a
+  /// card to use, the last day of the month.
   final Day about;
 
   /// Which one of those about that date: how many days before, or `later` and
@@ -291,6 +303,9 @@ bool isReplaced(Day about, {required String step, required Day? later}) =>
 
 const _later = 'later ';
 
+/// The day of the month a card to use is first told of.
+const _dayToUse = 20;
+
 typedef _Slot = ({ReminderKind kind, Day about, String step, Moment at});
 
 Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
@@ -361,5 +376,8 @@ Iterable<_Slot> _of(Reminded one, ReminderRules rules) sync* {
   }
   for (final end in one.yearEnds) {
     yield* before(.lunarYear, end, {0});
+  }
+  for (final Month(:last) in one.monthsToUse) {
+    yield* before(.cardUse, last, {last.day - _dayToUse, 5});
   }
 }

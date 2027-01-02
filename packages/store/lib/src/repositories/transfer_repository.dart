@@ -283,7 +283,7 @@ final class TransferRepository {
     final words = {
       for (final side in sides.keys) side: await _db.wordsOf(side),
     };
-    await _db.partRows(sides.keys.toSet(), change);
+    await _db.partRows(sides.keys.toSet(), change, isUndo: isUndo);
     if (!isUndo) {
       final row = await (_db.select(
         _rows,
