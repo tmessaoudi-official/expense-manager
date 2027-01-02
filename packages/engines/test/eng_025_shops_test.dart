@@ -343,6 +343,7 @@ CB 4.90
       for (final words in [
         'Le plaisir de bien manger...', 'A votre service 7 jours sur 7.', //
         'A votre service 7j/7.', 'Vos courses, tout est là.',
+        'Tout pour la maison de A à Z.', 'Bien manger dès 7 h.',
         'Le bon prix chaque jour.', 'Merci de votre visite !',
       ]) {
         expect(
@@ -350,6 +351,20 @@ CB 4.90
               .shop,
           'CHEZ LEA',
           reason: words,
+        );
+      }
+    });
+
+    test('is not the company that keeps it, however that is written', () {
+      for (final company in [
+        'LEFEVRE ET FILS S.A.R.L.', 'BOULANGERIE LEFEVRE S.A.S.', //
+        'STE DUPONT ET FILS S.A.', 'SARL LEFEVRE ET FILS', 'S.A.R.L. LEFEVRE',
+      ]) {
+        expect(
+          read(receipt('CHEZ LEA\n$company\n12 RUE DES ARTS\n34000 SETE', ''))
+              .shop,
+          'CHEZ LEA',
+          reason: company,
         );
       }
     });
@@ -450,6 +465,40 @@ CB 4.90
         ], '5,50'),
         'COCA 1L5',
       );
+      // A pack is of one, and of all; a half, and what was weighed, say none.
+      for (final (article, discount) in [
+        ('LAIT DEMI ECREME 6X1L', 'LAIT 6L'),
+        ('LAIT DEMI ECREME 6 X 1L', 'LAIT 1L'),
+        ('YAOURT 4X125G', 'YAOURT 500G'),
+        ('BIERE 1/2L', 'BIERE 50CL'),
+      ]) {
+        expect(
+          of([
+            '$article 6,00', 'REMISE $discount -1,00', 'RIZ AU LAIT 2,00', //
+            'PAIN 1,00',
+          ], '8,00'),
+          article,
+        );
+      }
+      // The letter of a tax is no unit, and a price is no size.
+      for (final tax in ['G', 'L']) {
+        expect(
+          of([
+            'COCA ZERO 2,00 $tax', 'COCA COLA 3,00 $tax', //
+            'REMISE COCA -2,00 $tax', 'LAIT 1,00 $tax',
+          ], '4,00'),
+          'COCA COLA',
+        );
+      }
+      // The only one that is named so has another size, and one that is named
+      // more loosely says none.
+      expect(
+        of([
+          'LAIT ENTIER 1L 6,00', 'REMISE LAIT 2L -1,00', //
+          'RIZ AU LAIT 2,00', 'PAIN 1,00',
+        ], '8,00'),
+        isNull,
+      );
       // No article has the size that it says.
       for (final some in [
         ['COCA 1L5 3,00', 'PAIN 2,00', 'REMISE COCA 33CL -0,50'],
@@ -473,6 +522,8 @@ CB 4.90
         ('www.belmarche.fr', 'BELMARCHE'),
         ('SAS BELMARCHE DISTRIBUTION', 'BELMARCHE'),
         ('Votre conseiller : Sophie', 'CONSEILLER'),
+        ('Client 123456', 'CLIENT'), ('Caisse 024', 'CAISSE'),
+        ('BELMARCHE DISTRIBUTION S.A.S.', 'BELMARCHE'),
       ]) {
         for (final heads in [
           [head],

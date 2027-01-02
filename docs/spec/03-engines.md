@@ -1237,7 +1237,7 @@ them uses a model, a network request or a paid service.
   14. The engine writes no transaction. The draft goes to the review screen, and saving passes through
       `ENG-006`.
   15. A discount is of one article when that is certain: the article that it names (when several bear that name, the
-      one of the size that it says, `1L5` being `1,5 L`, or else the one just above it; one of another size is another article), or the one just above it when another follows (under
+      one of the size that it says, `1L5` being `1,5 L`, or else the one just above it; one of another size is another article, and then no looser name counts), or the one just above it when another follows (under
       the last one it may be of all). An article whose amount was not read counts too: a discount that names it, or
       stands just under it, is of no other; what the head of the receipt holds is no article. Nor is one of the article above it when another one is nearly called as it
       says ("YAOURTS" for "YAOURT").
