@@ -45,7 +45,11 @@ List<String> withoutCodes(List<String> names) {
   // in few.
   final worn = before
       .where((it) => !_isWord(it) && !_few.hasMatch(it))
-      .where((it) => before.where((other) => other == it).length == 1)
+      .where(
+        (it) =>
+            _noWord.hasMatch(it) ||
+            before.where((other) => other == it).length == 1,
+      )
       .length;
   if (worn < _fewest ||
       worn * 3 < names.length ||
@@ -113,7 +117,8 @@ final _before = RegExp(
   unicode: true,
 );
 final _few = RegExp(
-  r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×]|\d{1,4}(?:[.,]\d{1,3})?\s?(?:k?gr?|[mc]?l))\s+$',
+  r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×%]'
+  r'|(?:\d{1,2}\s?[x×]\s?)?\d{1,4}(?:[.,]\d{1,3})?\s?(?:k?gr?|[mc]?l))\s+$',
   caseSensitive: false,
 );
 final _noWord = RegExp(r'[^\p{L}\s.]', unicode: true);

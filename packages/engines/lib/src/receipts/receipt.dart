@@ -1093,7 +1093,7 @@ final class _Reading {
       .allMatches(text)
       .any(
         (it) =>
-            Decimal.parse(it[1]!.replaceAll(',', '.')) *
+            Decimal.parse((it[1] ?? it[2]!).replaceAll(',', '.')) *
                 Decimal.fromInt(_milli) ==
             Decimal.fromInt(quantity),
       );
@@ -1105,18 +1105,16 @@ final class _Reading {
   static final _ofOneKilogram = RegExp(r'/\s?k[gaq9]\b', caseSensitive: false);
   static final _ofOneLitre = RegExp(r'/\s?l(?:itre)?\b', caseSensitive: false);
 
-  /// "2 kg x 4,50", and not "RIZ 2KG x2" nor "2KG 2 x 4,50".
-  static const _noCount =
-      r'\b(?!\s*(?:[x×*]\s?\d{1,2}(?![\d.,])|\d{1,2}\s?[x×*]))';
-  static final _someKilograms = RegExp(
-    '${_measured}k[gaq9]$_noCount',
+  /// "2 kg x 4,50", or the three places of a scale, "2,000 kg": the 2KG of
+  /// "2 x RIZ 2KG 4,50" are what one pack holds.
+  static RegExp _measuredIn(String unit) => RegExp(
+    r'(?<![\d.,])(?:'
+    '(\\d{1,3}(?:[.,]\\d{1,3})?)\\s?$unit\\s*[x×*]\\s?\\d{1,3}[.,]\\d{2}'
+    '|(\\d{1,3}[.,]\\d{3})\\s?$unit\\b)',
     caseSensitive: false,
   );
-  static final _someLitres = RegExp(
-    '${_measured}l(?:itres?)?$_noCount',
-    caseSensitive: false,
-  );
-  static const _measured = r'(?<![\d.,])(\d{1,3}(?:[.,]\d{1,3})?)\s?';
+  static final RegExp _someKilograms = _measuredIn('k[gaq9]');
+  static final RegExp _someLitres = _measuredIn('l(?:itres?)?');
   static final _litres = RegExp(
     r'^\D{0,3}\d{1,3}[.,]\d{1,3}\s?l(?:itres?)?\b|/\s?l(?:itre)?\b',
     caseSensitive: false,

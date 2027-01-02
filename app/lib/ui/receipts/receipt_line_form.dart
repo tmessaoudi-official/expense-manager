@@ -123,12 +123,9 @@ class _ReceiptLineFormState extends ConsumerState<ReceiptLineForm>
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final LineToFix(:printed, :amount, :said, :known, :isInEntry, :isSaved) =
+    final LineToFix(:printed, :name, :amount, :said, :isInEntry, :isSaved) =
         widget.line;
-    final isSaid =
-        said.name != null ||
-        known != null ||
-        (said.amount != null && !isInEntry);
+    final isSaid = _shown != name || (said.amount != null && !isInEntry);
     final gap = _name.text.trim().isEmpty
         ? texts.receiptFixGapName
         : _amount.isZero
