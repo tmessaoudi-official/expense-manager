@@ -88,6 +88,7 @@ final class BackupRepository {
     'payee',
     'payee_alias',
     'transaction',
+    'person',
     'transaction_split',
     'tag',
     'transaction_tag',
@@ -129,6 +130,7 @@ final class BackupRepository {
     'rating': 20,
     'zakat_threshold': 21, 'zakat_item': 21, 'zakat_record': 21, //
     'attachment': 22, 'receipt': 22, 'receipt_line': 22, 'payment_name': 22,
+    'person': 23,
   };
 
   /// The tables that a backup of a [version] has.
@@ -588,10 +590,20 @@ final class BackupRepository {
     // New tables.
     20: _asItWas,
     21: _asItWas,
+    22: _fromTwentyTwo,
   };
 
   static _Step _asItWas(LedgerRows _) =>
       (row: (_, row) => row, isWhole: () => true);
+
+  /// No expense said for whom it was paid.
+  static _Step _fromTwentyTwo(LedgerRows _) => (
+    row: (table, row) => switch (table) {
+      'transaction_split' => {...row, 'person_id': null},
+      _ => row,
+    },
+    isWhole: () => true,
+  );
 
   /// Nobody was asked whether a subscription is used.
   static _Step _fromNineteen(LedgerRows _) => (

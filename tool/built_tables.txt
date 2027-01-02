@@ -41,3 +41,4 @@ attachment
 receipt
 receipt_line
 payment_name
+person

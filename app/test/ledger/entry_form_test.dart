@@ -1218,4 +1218,54 @@ void main() {
       isNull,
     );
   });
+
+  test('whom it is for is kept, drafted and copied, for an expense '
+      'only (LED-016)', () {
+    EntryForm drafted(EntryForm form) =>
+        EntryForm.read(form.toDraft(today: today), today: today)!;
+    EntryForm turned(EntryForm form) => form.withKind(
+      EntryKind.income,
+      incomeCategories: const {},
+      account: accounts['courant']!,
+    );
+    final form = EntryForm(
+      kind: EntryKind.expense,
+      amount: typed(4500),
+      accountId: 'courant',
+      person: 'Léa',
+    );
+    final spent = entryOf(form) as Payment;
+    expect(spent.splits.single.person, 'Léa');
+    expect(EntryForm.of(spent).person, 'Léa');
+    expect(drafted(form).person, 'Léa');
+    expect(form.duplicate().person, 'Léa');
+    expect(turned(form).person, isNull);
+    // Even alone, it was said.
+    const empty = EntryForm(kind: EntryKind.expense);
+    expect(empty.copyWith(person: () => 'Léa').isEmpty, isFalse);
+
+    // Two parts of one category, each for its own.
+    final divided = form.withParts([
+      FormPart(amount: typed(3000), categoryId: 'food', person: 'Léa'),
+      FormPart(amount: typed(1500), categoryId: 'food', person: 'Sami'),
+    ]);
+    expect(divided.person, isNull);
+    List<String?> names(EntryForm form) => [
+      for (final part in form.parts) part.person,
+    ];
+    expect(
+      [for (final part in (entryOf(divided) as Payment).splits) part.person],
+      ['Léa', 'Sami'],
+    );
+    expect(names(EntryForm.of(entryOf(divided))), ['Léa', 'Sami']);
+    expect(names(drafted(divided)), ['Léa', 'Sami']);
+    expect(names(divided.duplicate()), ['Léa', 'Sami']);
+    expect(names(turned(divided)), [null, null]);
+    // Another category, another amount: still for the same one.
+    final part = divided.parts.last;
+    expect(part.withCategory('home').person, 'Sami');
+    expect(part.withAmount(typed(1)).person, 'Sami');
+    // One part left is the whole.
+    expect(divided.withParts([part]).person, 'Sami');
+  });
 }

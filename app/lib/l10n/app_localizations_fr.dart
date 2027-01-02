@@ -399,7 +399,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String partsCount(int count) {
-    return '$count catégories';
+    return '$count parts';
   }
 
   @override
@@ -6681,4 +6681,69 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get receiptTooLarge =>
       'Cette image est trop grande pour être lue. Photographiez le ticket avec l’application.';
+
+  @override
+  String get forWhom => 'Pour qui ?';
+
+  @override
+  String forName(String name) {
+    return 'Pour $name';
+  }
+
+  @override
+  String get forNobody => 'Personne en particulier';
+
+  @override
+  String get personName => 'Nom';
+
+  @override
+  String get addPerson => 'Choisir ce nom';
+
+  @override
+  String get peopleTitle => 'Pour qui';
+
+  @override
+  String get peopleHelp =>
+      'Ce que vous avez noté pour chacun. Cela ne dit pas qui doit de l’argent à qui.';
+
+  @override
+  String get peopleEmpty =>
+      'Aucun nom pour l’instant. Dans une dépense, touchez « Pour qui ? » : un enfant, un ami, vous-même. Vous verrez ici ce que vous avez payé pour chacun.';
+
+  @override
+  String get withoutName => 'Sans nom';
+
+  @override
+  String changePerson(String name) {
+    return 'Modifier $name';
+  }
+
+  @override
+  String get removePerson => 'Retirer ce nom';
+
+  @override
+  String removePersonTitle(String name) {
+    return 'Retirer $name ?';
+  }
+
+  @override
+  String removePersonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count opérations ne porteront plus ce nom. Elles restent dans vos dépenses.',
+      one: '1 opération ne portera plus ce nom. Elle reste dans vos dépenses.',
+      zero: 'Aucune opération ne porte ce nom.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get removeAction => 'Retirer';
+
+  @override
+  String personMergeBody(String from, String into) {
+    return 'Tout ce qui est noté pour $from le sera pour $into. C’est définitif.';
+  }
 }

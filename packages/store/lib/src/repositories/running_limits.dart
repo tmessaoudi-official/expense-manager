@@ -148,6 +148,7 @@ final class RunningLimits {
             amount: split.amount,
             kind: _kinds[split.categoryId],
             categoryId: split.categoryId,
+            personId: null,
             original: split.original,
           ),
       ],

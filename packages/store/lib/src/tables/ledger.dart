@@ -299,6 +299,11 @@ class TransactionTable extends SyncedTable {
 @DataClassName('TransactionSplitRow')
 @TableIndex(name: 'split_transaction', columns: {#transactionId})
 @TableIndex(name: 'split_category', columns: {#categoryId})
+@TableIndex.sql(
+  'CREATE INDEX split_person '
+  'ON transaction_split (person_id) '
+  'WHERE person_id IS NOT NULL',
+)
 class TransactionSplitTable extends SyncedTable {
   @override
   String get tableName => 'transaction_split';
@@ -325,6 +330,18 @@ class TransactionSplitTable extends SyncedTable {
   TextColumn get proposedCategoryId =>
       text().nullable().references(CategoryTable, #id)();
   TextColumn get evidence => text().nullable()();
+
+  /// For whom it was paid (`LED-016`).
+  TextColumn get personId => text().nullable().references(PersonTable, #id)();
+}
+
+/// Someone an expense was paid for (`LED-016`).
+@DataClassName('PersonRow')
+class PersonTable extends SyncedTable {
+  @override
+  String get tableName => 'person';
+
+  TextColumn get name => text()();
 }
 
 @DataClassName('TagRow')

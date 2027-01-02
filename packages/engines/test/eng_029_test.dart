@@ -29,7 +29,13 @@ MonthEntry _entry(
   currency: _eur,
   parts: [
     for (final (minor, kind) in parts ?? [(minor, kind)])
-      (amount: _e(minor), kind: kind, categoryId: null, original: null),
+      (
+        amount: _e(minor),
+        kind: kind,
+        categoryId: null,
+        personId: null,
+        original: null,
+      ),
   ],
   isKnown: isKnown,
   isEstimated: isEstimated,
@@ -482,6 +488,7 @@ void main() {
               amount: Money(-7000, _tnd),
               kind: null,
               categoryId: null,
+              personId: null,
               original: null,
             ),
           ],

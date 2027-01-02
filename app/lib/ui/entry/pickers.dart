@@ -302,6 +302,106 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
   }
 }
 
+/// What was answered to « for whom »: nobody is an answer too.
+typedef ForWhom = ({String? name});
+
+/// A name that exists, the ones used at [payee] first, or a new one. Null when
+/// nothing was said.
+Future<ForWhom?> pickPerson(
+  BuildContext context,
+  WidgetRef ref, {
+  required String payee,
+  required String? chosen,
+}) => showSheet(
+  context,
+  _PersonSheet(
+    known: [for (final one in peopleAt(ref, payee)) one.name],
+    chosen: chosen,
+  ),
+);
+
+/// The names, in the order they are offered at [payee].
+List<PaidFor> peopleAt(WidgetRef ref, String payee) {
+  final folded = foldName(payee);
+  final here = (ref.read(payeesProvider).value ?? const <Payee>[])
+      .where((one) => folded.isNotEmpty && foldName(one.name) == folded)
+      .firstOrNull;
+  return offeredAt(
+    here?.id,
+    ref.read(peopleProvider).value ?? const <PaidFor>[],
+  );
+}
+
+class _PersonSheet extends StatefulWidget {
+  const new({required this.known, required this.chosen});
+
+  final List<String> known;
+  final String? chosen;
+
+  @override
+  State<_PersonSheet> createState() => _PersonSheetState();
+}
+
+class _PersonSheetState extends State<_PersonSheet> {
+  String _typed = '';
+
+  void _pick(String? name) {
+    final clean = name?.trim();
+    if (clean != null && clean.isEmpty) return;
+    Navigator.of(context).pop<ForWhom>((name: clean));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    final typed = foldName(_typed);
+    final chosen = foldName(widget.chosen ?? '');
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            // The names that are here come before the keyboard.
+            autofocus: widget.known.isEmpty,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: texts.personName),
+            onChanged: (text) => setState(() => _typed = text),
+            onSubmitted: _pick,
+          ),
+          const SizedBox(height: 8),
+          Chips(
+            children: [
+              for (final name
+                  in widget.known
+                      .where((name) => foldName(name).contains(typed))
+                      .take(12))
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: ChipText(name),
+                  selected: foldName(name) == chosen,
+                  onSelected: (_) => _pick(name),
+                ),
+              if (widget.chosen != null)
+                ActionChip(
+                  avatar: const Icon(Icons.close, size: 18),
+                  label: ChipText(texts.forNobody),
+                  onPressed: () => _pick(null),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: typed.isEmpty ? null : () => _pick(_typed),
+            child: Text(texts.addPerson),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A tag that exists, or a new one.
 Future<String?> pickTag(
   BuildContext context, {

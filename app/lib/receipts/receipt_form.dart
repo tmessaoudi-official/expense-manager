@@ -139,6 +139,7 @@ EntryForm? withMoved(
     categoryId: form.categoryId,
     isGuess: form.isGuess,
     proposal: form.proposal,
+    person: form.person,
   );
   // What was moved to the category of the rest is not another part.
   final same = sums[form.categoryId];
@@ -149,6 +150,10 @@ EntryForm? withMoved(
       own,
     for (final MapEntry(key: id, value: sum) in sums.entries)
       if (id != form.categoryId)
-        FormPart(amount: TypedAmount.of(sum, isKept: false), categoryId: id),
+        FormPart(
+          amount: TypedAmount.of(sum, isKept: false),
+          categoryId: id,
+          person: form.person,
+        ),
   ]);
 }

@@ -779,16 +779,16 @@ abstract class AppLocalizations {
   /// **'Retirer {tag}'**
   String removeTag(String tag);
 
-  /// Divides a purchase between several categories.
+  /// Divides a purchase in parts, each with its category and its name.
   ///
   /// In fr, this message translates to:
   /// **'Répartir'**
   String get divide;
 
-  /// A purchase divided between several categories. Always two or more.
+  /// A purchase divided in several parts, each with its category and its name. Always two or more.
   ///
   /// In fr, this message translates to:
-  /// **'{count} catégories'**
+  /// **'{count} parts'**
   String partsCount(int count);
 
   /// Title of the keypad for a part.
@@ -10137,6 +10137,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cette image est trop grande pour être lue. Photographiez le ticket avec l’application.'**
   String get receiptTooLarge;
+
+  /// Button: notes for whom an expense is paid. It is optional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour qui ?'**
+  String get forWhom;
+
+  /// A name, or several with a comma between, that an expense was paid for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour {name}'**
+  String forName(String name);
+
+  /// Choice: takes the name off an expense.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personne en particulier'**
+  String get forNobody;
+
+  /// Label of the field: the name of someone an expense is paid for.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get personName;
+
+  /// Button: takes the name that was typed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir ce nom'**
+  String get addPerson;
+
+  /// Title of the page with what was noted for each name in a month. Also the line that opens it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour qui'**
+  String get peopleTitle;
+
+  /// Under the title of the page.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous avez noté pour chacun. Cela ne dit pas qui doit de l’argent à qui.'**
+  String get peopleHelp;
+
+  /// The page before any name was used.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun nom pour l’instant. Dans une dépense, touchez « Pour qui ? » : un enfant, un ami, vous-même. Vous verrez ici ce que vous avez payé pour chacun.'**
+  String get peopleEmpty;
+
+  /// What was spent and noted for nobody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans nom'**
+  String get withoutName;
+
+  /// Button beside a name, read aloud.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier {name}'**
+  String changePerson(String name);
+
+  /// Button in the page of a name.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ce nom'**
+  String get removePerson;
+
+  /// Title of the question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer {name} ?'**
+  String removePersonTitle(String name);
+
+  /// Body of the question.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune opération ne porte ce nom.} =1{1 opération ne portera plus ce nom. Elle reste dans vos dépenses.} other{{count} opérations ne porteront plus ce nom. Elles restent dans vos dépenses.}}'**
+  String removePersonBody(int count);
+
+  /// Button that agrees to the question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer'**
+  String get removeAction;
+
+  /// Body of the question, when the new name is already the one of another.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout ce qui est noté pour {from} le sera pour {into}. C’est définitif.'**
+  String personMergeBody(String from, String into);
 }
 
 class _AppLocalizationsDelegate

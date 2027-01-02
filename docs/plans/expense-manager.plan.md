@@ -831,7 +831,10 @@ expense, a photo or a picture of the phone, the paper found and made straight, w
 pay, lines moved to another category, a payment that is there already, the receipt of an old expense, a switch that keeps no photo. The
 reader itself has only run on a computer: the user's phone is its first real one. **Second part of `WPK-017`, still to do** (07 §1.2 names
 each): photos in the backup and in the export, PDF receipts and what another app shares, what is learnt from moved lines, the purge after
-90 days. A bank file is still to come: it begins point 3 below.
+90 days. **For whom an expense was paid (`WPK-029`, `DCN-039`) is built, 2026-12-31**, asked for that evening: a name on a part
+of an expense, one page that divides by category and by name, the list filtered by a name, what each month noted for each, and a name changed,
+joined or removed. Tables version 23, apart from the receipts so that their app goes out with version 22. Then, in the order agreed with
+the user: the calendar of the month (`FOR-008`), what can be gathered by a date or for an amount, then the ideas chosen on 2026-12-31 (Decisions Log). A bank file is still to come: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,

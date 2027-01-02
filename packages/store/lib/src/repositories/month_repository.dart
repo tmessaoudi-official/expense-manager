@@ -140,7 +140,7 @@ extension MonthsRead on StoreDatabase {
       'JOIN above ON o.id = above.parent) '
       'SELECT 1 FROM above WHERE mark) AS occasional, '
       'ifnull(s.amount_minor, t.amount_minor) AS amount, '
-      't.original_currency, c.id AS category_id, '
+      't.original_currency, c.id AS category_id, s.person_id, '
       's.original_amount_minor AS original, '
       't.original_amount_minor AS original_whole, '
       "CASE WHEN c.system_key = 'uncategorised' THEN NULL ELSE c.kind END "
@@ -173,6 +173,7 @@ extension MonthsRead on StoreDatabase {
           null => null,
         },
         categoryId: row.read<String?>('category_id'),
+        personId: row.read<String?>('person_id'),
         original: _original(row, 'original'),
       ));
     }

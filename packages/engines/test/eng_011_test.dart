@@ -49,7 +49,15 @@ MonthEntry _entry(
   currency: amount.currency,
   parts:
       parts ??
-      [(amount: amount, kind: kind, categoryId: category, original: null)],
+      [
+        (
+          amount: amount,
+          kind: kind,
+          categoryId: category,
+          personId: null,
+          original: null,
+        ),
+      ],
   original: price,
   isKnown: isKnown,
   isEstimated: isEstimated,
@@ -407,8 +415,13 @@ void main() {
     });
 
     test('only the parts that are expenses of the categories', () {
-      MonthPart part(int minor, String? category, CategoryKind? kind) =>
-          (amount: _e(minor), kind: kind, categoryId: category, original: null);
+      MonthPart part(int minor, String? category, CategoryKind? kind) => (
+        amount: _e(minor),
+        kind: kind,
+        categoryId: category,
+        personId: null,
+        original: null,
+      );
       final entries = [
         _entry(
           _e(-10000),
@@ -428,8 +441,13 @@ void main() {
     });
 
     test('what left without a category, for a line on just that', () {
-      MonthPart part(int minor, String? category, CategoryKind? kind) =>
-          (amount: _e(minor), kind: kind, categoryId: category, original: null);
+      MonthPart part(int minor, String? category, CategoryKind? kind) => (
+        amount: _e(minor),
+        kind: kind,
+        categoryId: category,
+        personId: null,
+        original: null,
+      );
       final entries = [
         _entry(_e(-900), category: 'none', kind: null),
         _entry(
@@ -468,6 +486,7 @@ void main() {
         amount: _e(minor),
         kind: .expense,
         categoryId: category,
+        personId: null,
         original: price == null ? null : _t(price),
       );
       Money dinars(List<MonthPart> parts, {Repayments? repaid}) => _counted(
@@ -487,6 +506,7 @@ void main() {
         amount: _e(minor),
         kind: null,
         categoryId: null,
+        personId: null,
         original: _t(price),
       );
       Money left(Money whole, Money price, List<MonthPart> parts) => _counted(

@@ -239,6 +239,10 @@ List<Object> _keys(String amount) => [
 const IconData _profile = Icons.account_circle_outlined;
 const Object _zakat = (named: ['Zakat', 'Zakat']);
 const IconData _transactions = Icons.receipt_long_outlined;
+const _people = <Object>[
+  Icons.bar_chart,
+  (named: ['Pour qui', 'For whom']),
+];
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
 const ({List<String> named}) _answer = (named: ['Répondre', 'Answer']);
@@ -590,6 +594,20 @@ final List<ScreenUnderTest> _ledgerScreens = [
   _filled('tag', [Icons.add, Icons.expand_more, Icons.sell_outlined]),
   _filled('an expense', [_transactions, 'Épicerie Barbès']),
   _filled('a transfer', [_transactions, Icons.swap_horiz]),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('for whom', [Icons.add, Icons.person_outline]),
+    ('names to offer', [Icons.add]),
+    ('an expense for someone', [_transactions, 'Chausseur']),
+    ('another name', [_transactions, 'Chausseur', Icons.person_outline]),
+    ('an expense for two', [_transactions, 'Bazar']),
+    ('parts, each for someone', [_transactions, 'Bazar', Icons.call_split]),
+    ('what was paid for each', _people),
+    ('a name', [..._people, Icons.edit_outlined]),
+    ('a name to remove', [..._people, Icons.edit_outlined, (last: TextButton)]),
+  ])
+    _filled(name, path, ledger: fillPeople),
+  _filled('a first name', [Icons.add, Icons.person_outline]),
+  _filled('what was paid for each, no name', _people),
   _filled('money to get back', [_transactions, 'Chez Nadia'], ledger: fillLent),
   _filled('money that came in', [
     _transactions,

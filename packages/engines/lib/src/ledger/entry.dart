@@ -126,6 +126,7 @@ final class Split {
     required this.amount,
     this.original,
     this.categoryId,
+    this.person,
     this.memo,
     this.source = CategorySource.none,
     this.confidence,
@@ -143,6 +144,9 @@ final class Split {
 
   /// Null when the part has no category yet.
   final String? categoryId;
+
+  /// The name of whom it was paid for (`LED-016`). Only of money that left.
+  final String? person;
   final String? memo;
   final CategorySource source;
 
@@ -165,6 +169,7 @@ final class Split {
     amount: amount,
     original: original,
     categoryId: categoryId,
+    person: person,
     memo: memo,
     source: source,
     confidence: confidence,

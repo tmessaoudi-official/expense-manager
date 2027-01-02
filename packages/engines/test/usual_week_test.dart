@@ -164,6 +164,7 @@ void main() {
           amount: Money(minor, currency ?? eur),
           kind: CategoryKind.expense,
           categoryId: 'food',
+          personId: null,
           original: null,
         ),
       ],
@@ -207,6 +208,7 @@ void main() {
         amount: euros(minor),
         kind: categoryId == null ? null : CategoryKind.expense,
         categoryId: categoryId,
+        personId: null,
         original: null,
       );
       final entries = [
