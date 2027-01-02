@@ -96,6 +96,7 @@ final class MovingPlan {
     this.removed = const {},
     this.later = const {},
     this.owedBefore = const {},
+    this.settled = const {},
     this.repeats = const [],
     this.leftPayments = const [],
     this.leftMoves = const [],
@@ -123,6 +124,10 @@ final class MovingPlan {
   /// What is between the user and each person who is not settled, by name then
   /// currency: above zero, they owe the user. Nobody's is under an empty name.
   final Map<String, Map<String, Money>> owed;
+
+  /// What was written of a person of [owed] and is settled all the same: see
+  /// [MovingChoices.settledParts].
+  final Map<String, Map<String, Money>> settled;
 
   /// The name of each person, by what in the file says that it is them: see
   /// [Mover.whoOf].
@@ -178,6 +183,7 @@ final class MovingPlan {
     removed: removed,
     later: later,
     owedBefore: owedBefore,
+    settled: settled,
     repeats: repeats,
     leftPayments: leftPayments,
     leftMoves: leftMoves,
@@ -266,13 +272,23 @@ final class Mover {
       _base(use, choices);
 
   MovingTarget _base(FormerUse use, MovingChoices choices) =>
-      choices.targets[use] ?? _proposals[use]?.target ?? const ToNothing();
+      _said(choices.targets[use], choices) ??
+      _proposals[use]?.target ??
+      const ToNothing();
+
+  /// A category is removed from a history. A clean start has none, and would
+  /// leave a debt out where nothing says so.
+  static MovingTarget? _said(MovingTarget? target, MovingChoices choices) =>
+      target is ToStart && choices.door == .clean ? null : target;
 
   MovingTarget targetOf(FormerPayment one, MovingChoices choices) {
     if (one.isCorrection) return const ToCorrection();
     final use = useOf(one);
     final target =
-        choices.texts[(use: use, text: formerKey(one.row.text))] ??
+        _said(
+          choices.texts[(use: use, text: formerKey(one.row.text))],
+          choices,
+        ) ??
         _base(use, choices);
     // One that was there twice spends nothing more. Its amount stays in the
     // balance, which is the one of the other app.
@@ -408,6 +424,16 @@ final class Mover {
       }
     }
     final old = {for (final some in was.values) ...some};
+    // One of two was settled, and is no more owed for being one with the other.
+    final settled = {
+      for (final MapEntry(key: id, value: (_, :name, :isLoan)) in said.entries)
+        if (isLoan && name != null)
+          if (was[formerKey(names[id] ?? name)]!.any(
+                choices.stillOwed.contains,
+              ) &&
+              !choices.stillOwed.contains(formerKey(name)))
+            id,
+    };
     Set<String> keys(Set<String> said, bool Function(Set<String> of) isSaid) =>
         {
           for (final one in said)
@@ -424,6 +450,7 @@ final class Mover {
         choices.stillOwed,
         (of) => of.any(choices.stillOwed.contains),
       ),
+      settledParts: {...choices.settledParts, ...settled},
       leftPeople: keys(
         choices.leftPeople,
         (of) => of.every(choices.leftPeople.contains),
@@ -468,7 +495,10 @@ final class Mover {
           : null,
       isIncome: one.kind == .income,
     );
-    return choices.texts[(use: use, text: formerKey(one.text))] ??
+    return _said(
+          choices.texts[(use: use, text: formerKey(one.text))],
+          choices,
+        ) ??
         _base(use, choices);
   }
 
@@ -527,6 +557,7 @@ final class Mover {
     final removed = <String, Money>{};
     final owed = <String, Map<String, Money>>{};
     final owedBefore = <String, Map<String, Money>>{};
+    final settled = <String, Map<String, Money>>{};
     final people = <String, String>{};
     final (made, left) = (<MovingPayment>[], <MovingPayment>[]);
     for (final one in _reading.payments) {
@@ -542,7 +573,8 @@ final class Mover {
       final isWritten = account != null && !isGone && !isClean;
       (isWritten ? made : left).add(payment);
       if (isGone && account != null) add(removed, account, one.amount);
-      if (whoOf(one, choices) case (:final id, :final name?) when !isGone) {
+      final who = whoOf(one, choices);
+      if (who case (:final id, :final name?)) {
         people[id] = names[formerKey(name)]!;
       }
       if (isGone || payment.target is! ToLoans) continue;
@@ -550,6 +582,12 @@ final class Mover {
       if (!choices.stillOwed.contains(formerKey(person))) continue;
       // A loan is kept in the currency it was agreed in.
       final lent = one.original ?? one.amount;
+      if (choices.settledParts.contains(who?.id)) {
+        if (isWritten) {
+          add(settled[person] ??= {}, lent.currency.code, -lent);
+        }
+        continue;
+      }
       add(owed[person] ??= {}, lent.currency.code, -lent);
       if (!isWritten) {
         add(owedBefore[person] ??= {}, lent.currency.code, -lent);
@@ -590,6 +628,7 @@ final class Mover {
       },
       removed: removed,
       owedBefore: isClean ? owed : owedBefore,
+      settled: settled,
       repeats: [for (final one in repeats) ?_repeat(one, choices, today)],
       leftPayments: left,
       leftMoves: leftMoves,

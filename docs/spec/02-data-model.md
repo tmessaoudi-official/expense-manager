@@ -593,7 +593,7 @@ The index on `previous_id` holds only the rows that have one.
 |---|---|---|---|
 | `batch_id` | TEXT | no | References `ImportBatch.id` |
 | `touched_table` | TEXT | no | The table, by its name in the database |
-| `row_id` | TEXT | no | The row in it. No link: it may be of any table |
+| `row_id` | TEXT | no | The row in it. No link: it may be of any table. For a person of the file who is not here, the import itself: an earlier row of the same person says nothing more. An expense that was said, before the import, to have taken off what was past is listed with nothing changed |
 | `former_ref` | TEXT | yes | The account of the file that it became, by its identifier there: a later file of the same app is compared by it. For an account, and for an entry that was here and is a row of the file: then the identifier of that row |
 | `former` | TEXT | yes | JSON: each column that was changed, with what it was and what the import wrote, so that what the user changed since is seen. Null for a row that the import made |
 

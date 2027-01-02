@@ -696,6 +696,71 @@ void main() {
       await expectAs(_db, before);
     });
 
+    test('what was counted before stays where no balance moved', () async {
+      final pocket = await _pocket();
+      final bought = await _add(_paid(-3000, Day(2026, 12, 10)));
+      // It came back in cash, which the file knows nothing of.
+      final back = await _add(_paid(1000, today.addDays(-3), account: pocket));
+      await _store.repayments.link(bought, back, _change());
+      await _store.counts.save(
+        pocket,
+        counted: _euros(11000),
+        expected: _euros(11000),
+        change: _change(),
+      );
+      final before = await wholeOf(_db);
+      final batch = await _save(
+        _file(
+          _former([_row(.expense, '2026-12-10', '30', category: 'food')]),
+          _choices(),
+        ),
+      );
+      final repaid = await _store.repayments.watchRepaid(back).first;
+      expect(repaid?.purchase.id, isNot(bought));
+      expect((await _store.moving.undo(batch, _change())).hasLost, isFalse);
+      await expectAs(_db, before);
+    });
+
+    test('what was gone before is gone, whatever was noted since', () async {
+      final card = await _card();
+      await _add(
+        Payment(
+          accountId: card,
+          day: today.addDays(-5),
+          amount: _euros(2000),
+          splits: [Split(amount: _euros(2000), categoryId: _salary)],
+          expiresOn: today.addDays(-4),
+        ),
+      );
+      final typed = await _add(_paid(-2000, today.addDays(-3), account: card));
+      await _store.expiries.nameTakenOff(typed, today.addDays(-4), _change());
+      final batch = await _save(
+        _file(
+          _former([_row(.income, '2026-11-02', '180', on: 'cash')]),
+          _choices(accounts: {'bank': _bank, 'cash': card}),
+        ),
+      );
+      final entry = (await _store.entries.readAll())
+          .whereType<Payment>()
+          .singleWhere((one) => one.id == typed);
+      await _store.entries.save([
+        Payment(
+          id: typed,
+          accountId: card,
+          day: entry.day,
+          amount: entry.amount,
+          splits: entry.splits,
+          note: 'Perdu',
+          expiresOn: entry.expiresOn,
+        ),
+      ], _change());
+      await _store.moving.undo(batch, _change());
+      final now = (await _store.entries.readAll())
+          .whereType<Payment>()
+          .singleWhere((one) => one.id == typed);
+      expect((now.note, now.expiresOn), ('Perdu', today.addDays(-4)));
+    });
+
     test('a loan settled since is no debt the other way', () async {
       await _store.loans.start('Omar', _euros(70000), today, _change());
       final batch = await _save(

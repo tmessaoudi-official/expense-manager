@@ -179,12 +179,13 @@ final class MovingWriter {
   }
 
   /// The identifier of each person that the file names, by what in it says
-  /// that it is them.
-  Future<Map<String, String>> people() async {
+  /// that it is them: none for who is not here, when nothing of them was
+  /// written.
+  Future<Map<String, String?>> people() async {
     final ids = {for (final row in await _living()) foldName(row.name): row.id};
     return {
       for (final MapEntry(:key, :value) in _plan.people.entries)
-        key: ?ids[foldName(_personOf(value))],
+        key: ids[foldName(_personOf(value))],
     };
   }
 
@@ -586,6 +587,19 @@ final class MovingWriter {
     for (final MapEntry(key: (person, _), value: sum) in sums.entries) {
       if (sum.isZero || _isStillOwed(names[person]!)) continue;
       await repository.settleOn(person, sum, lastDay, _change);
+    }
+    for (final MapEntry(key: name, value: some) in _plan.settled.entries) {
+      final id = names.entries
+          .firstWhere(
+            (one) =>
+                foldName(one.value) == foldName(_personOf(name)) &&
+                sums.keys.any((key) => key.$1 == one.key),
+          )
+          .key;
+      for (final amount in some.values) {
+        if (amount.isZero) continue;
+        await repository.settleOn(id, amount, lastDay, _change);
+      }
     }
     for (final MapEntry(key: name, value: some) in _plan.owedBefore.entries) {
       for (final amount in some.values) {

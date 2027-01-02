@@ -1058,6 +1058,8 @@ void main() {
         expect(made(4, now).person, 'Ali');
         expect(made(5, now).person, 'Ali');
         expect(now.stillOwed, {formerKey('Ali')});
+        // Sami was settled, and is so still: here the parts say it.
+        expect(now.settledParts, {'loan:k2'});
         // What is owed in all was said of one of the two.
         expect(now.owedInAll, isEmpty);
         // Nor when it was said of the first of them.

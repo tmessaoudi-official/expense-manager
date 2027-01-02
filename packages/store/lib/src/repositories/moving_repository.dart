@@ -173,20 +173,24 @@ final class MovingRepository {
 
   /// The name here of each person that an import before this one wrote, by
   /// what in the file says that it is them (see [Mover.whoOf]): the user may
-  /// have given them another since, or made two of them one.
-  Future<Map<String, String>> knownPeople() async => {
-    for (final row
-        in await _db
-            .customSelect(
-              'SELECT h.former_ref AS ref, p.name FROM import_touched h '
-              'JOIN person p ON p.id = h.row_id '
-              "WHERE h.touched_table = 'person' "
-              'AND h.former_ref IS NOT NULL AND p.deleted_at IS NULL '
-              'ORDER BY h.created_at, h.id',
-            )
-            .get())
-      row.read<String>('ref'): row.read<String>('name'),
-  };
+  /// have given them another since, or made two of them one. The last import
+  /// says it: who was corrected there does not come back once the other went.
+  Future<Map<String, String>> knownPeople() async {
+    final names = {
+      for (final row
+          in await _db
+              .customSelect(
+                'SELECT h.former_ref AS ref, '
+                'CASE WHEN p.deleted_at IS NULL THEN p.name END AS name '
+                'FROM import_touched h LEFT JOIN person p ON p.id = h.row_id '
+                "WHERE h.touched_table = 'person' "
+                'AND h.former_ref IS NOT NULL ORDER BY h.created_at, h.id',
+              )
+              .get())
+        row.read<String>('ref'): row.readNullable<String>('name'),
+    };
+    return {for (final MapEntry(:key, :value) in names.entries) key: ?value};
+  }
 
   Future<ImportBatchRow?> _live() =>
       (_db.select(_batches)..where(
@@ -483,7 +487,9 @@ final class MovingRepository {
       await _insertTouched(
         [
           for (final MapEntry(:key, :value) in (await writer.people()).entries)
-            (table: 'person', id: value, former: const {}, ref: key),
+            // Who is not here is kept too: they are no more the one of an
+            // import before this.
+            (table: 'person', id: value ?? batch, former: const {}, ref: key),
         ],
         batch,
         change,
@@ -805,7 +811,8 @@ final class MovingRepository {
             if (before[table]![id] case final was?) ...[
               for (final former in [_changed(was, row)])
                 if (former.isNotEmpty ||
-                    table == 'account' && there.contains(id))
+                    table == 'account' && there.contains(id) ||
+                    table == 'transaction' && _isGone(row))
                   (table: table, id: id, former: former, ref: refs[table]?[id]),
             ] else
               (table: table, id: id, former: null, ref: refs[table]?[id]),
@@ -814,6 +821,13 @@ final class MovingRepository {
       change,
     );
   }
+
+  /// Whether the user said that [row] took off what was past its last day. Of
+  /// one that stays, the undo is told that it was said before the import.
+  static bool _isGone(Map<String, Object?> row) =>
+      row['deleted_at'] == null &&
+      row['expires_on'] != null &&
+      (row['amount_minor']! as int) < 0;
 
   static Map<String, List<Object?>> _changed(
     Map<String, Object?> was,
@@ -1106,7 +1120,10 @@ final class MovingRepository {
       var hasLost = false;
       for (final one in touched) {
         if (one.former case final former? when one.touchedTable != 'setting') {
-          final isLost = await _putBack(one, readWholeJson(former), change);
+          final was = readWholeJson(former);
+          // It was only told that it was there.
+          if (was.isEmpty) continue;
+          final isLost = await _putBack(one, was, change);
           hasLost = hasLost || isLost;
           if (one.touchedTable == 'transaction') restored.add(one.rowId);
         }
@@ -1325,6 +1342,15 @@ final class MovingRepository {
                     columns.keys.any(_proof.contains))
               one.rowId: columns,
     };
+    // Another entry that it pays back moves no balance.
+    final still = [
+      for (final one in touched)
+        if (one.touchedTable == 'transaction')
+          if (one.former case final former?
+              when readWholeJson(former).keys
+                  .every((column) => column == 'repays_transaction_id'))
+            one.rowId,
+    ];
     final moved = {
       for (final row
           in await _db
@@ -1332,12 +1358,14 @@ final class MovingRepository {
                 'SELECT t.account_id AS id FROM import_touched h '
                 'JOIN "transaction" t ON t.id = h.row_id WHERE h.batch_id = ?1 '
                 "AND h.touched_table = 'transaction' "
+                'AND h.row_id NOT IN (SELECT value FROM json_each(?3)) '
                 // Those that went stood where the user had put them since.
                 'UNION SELECT account_id FROM "transaction" '
                 'WHERE deleted_at = ?2',
                 variables: [
                   Variable(batch),
                   Variable(change.at.millisecondsSinceEpoch),
+                  Variable(jsonEncode(still)),
                 ],
               )
               .get())

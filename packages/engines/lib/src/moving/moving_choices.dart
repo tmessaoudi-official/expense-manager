@@ -30,6 +30,7 @@ final class MovingChoices {
     this.people = const {},
     this.rowPeople = const {},
     this.stillOwed = const {},
+    this.settledParts = const {},
     this.gifts = const {},
     this.events = const [],
     this.takenOut = const {},
@@ -64,6 +65,7 @@ final class MovingChoices {
       people: _map(map['people']),
       rowPeople: _map(map['row_people']),
       stillOwed: _list<String>(map['still_owed']).toSet(),
+      settledParts: _list<String>(map['settled_parts'] ?? const []).toSet(),
       gifts: _list<String>(map['gifts']).toSet(),
       events: [
         for (final one in _objects(map['events']))
@@ -129,6 +131,11 @@ final class MovingChoices {
   /// The people, as [formerKey] writes them, with whom it is not over.
   final Set<String> stillOwed;
 
+  /// The parts of the file, by what says who they are, that are settled though
+  /// their person still owes something: two people were made one in the app,
+  /// and that was said of one of them.
+  final Set<String> settledParts;
+
   /// The rows of loans that were gifts.
   final Set<String> gifts;
   final List<EventChoice> events;
@@ -188,6 +195,7 @@ final class MovingChoices {
     Map<String, String>? people,
     Map<String, String>? rowPeople,
     Set<String>? stillOwed,
+    Set<String>? settledParts,
     Set<String>? gifts,
     List<EventChoice>? events,
     Set<String>? takenOut,
@@ -211,6 +219,7 @@ final class MovingChoices {
     people: people ?? this.people,
     rowPeople: rowPeople ?? this.rowPeople,
     stillOwed: stillOwed ?? this.stillOwed,
+    settledParts: settledParts ?? this.settledParts,
     gifts: gifts ?? this.gifts,
     events: events ?? this.events,
     takenOut: takenOut ?? this.takenOut,
@@ -242,6 +251,7 @@ final class MovingChoices {
     'people': people,
     'row_people': rowPeople,
     'still_owed': [...stillOwed],
+    'settled_parts': [...settledParts],
     'gifts': [...gifts],
     'events': [
       for (final one in events)

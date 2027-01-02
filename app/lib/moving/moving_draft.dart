@@ -190,6 +190,7 @@ final class MovingDraft {
     Set<String>? refused,
     Map<FormerTextKey, MovingTarget>? texts,
     _Joined? joined,
+    Set<String>? except,
   }) => MovingDraft._(
     file: file,
     today: today,
@@ -204,7 +205,7 @@ final class MovingDraft {
     choices: _mover.withPeopleHere(
       ground.people,
       choices,
-      except: _others(refused ?? _refused),
+      except: _others(except ?? refused ?? _refused),
     ),
     refused: refused ?? _refused,
     texts: texts ?? _texts,
@@ -744,7 +745,8 @@ final class MovingDraft {
   ];
 
   /// With those that the user ticked, whatever was said of a person since: a
-  /// gift that is not listed could not be taken back.
+  /// gift that is not listed could not be taken back. Those of an account that
+  /// is not brought in too: what was lent from it is still lent.
   late final List<GiftProposal> gifts = _gifts();
 
   List<GiftProposal> _gifts() {
@@ -754,7 +756,7 @@ final class MovingDraft {
     };
     return [
       for (final one in loans)
-        if (_isLeft(personOf(one)) || !_isIn(one.row.accountId))
+        if (_isLeft(personOf(one)))
           ...const <GiftProposal>[]
         else if (proposed[one.row.id] case final gift?)
           gift
@@ -1053,6 +1055,11 @@ final class MovingDraft {
         stillOwed: isOwed
             ? {...choices.stillOwed, key}
             : choices.stillOwed.difference({key}),
+        // That is said of all of them.
+        settledParts: choices.settledParts.difference({
+          for (final one in _everybody)
+            if (formerKey(one.name) == key) ..._whoOf(one),
+        }),
       ),
       // That is said of each name they have.
       joined: (
@@ -1099,10 +1106,6 @@ final class MovingDraft {
   /// still: their name is the one that they have here.
   bool isHere(MovedPerson person) => _whoOf(person).any(_isKnown);
 
-  /// Whether some of [person] can be somebody else.
-  bool canSeparate(MovedPerson person) =>
-      namesOf(person).isNotEmpty && !_whoOf(person).every(_isKnown);
-
   bool _isKnown(String who) =>
       ground.people.containsKey(who) && !_refused.contains(_other(who));
 
@@ -1132,6 +1135,8 @@ final class MovingDraft {
       for (final one in _refused)
         if (!one.startsWith(_otherMark)) one,
     },
+    // What this was read with is of before: the next one knows them.
+    except: _refused,
   );
 
   /// Everything of [person] is of somebody called [name].
@@ -1193,7 +1198,8 @@ final class MovingDraft {
       .any(isHere);
 
   /// [person] is as many as the file has names for them, each under their own,
-  /// and as they were before the user said that they are one.
+  /// and as they were before the user said that they are one. Who is here stays
+  /// one of them: the one of their name, or else the first that came in before.
   MovingDraft withSeparated(MovedPerson person) {
     final ids = person.categoryIds;
     final own = formerKey(person.name);
@@ -1206,6 +1212,31 @@ final class MovingDraft {
       for (final MapEntry(:key, :value) in choices.rowPeople.entries)
         if (formerKey(value) == own) formerKey(rows[key]!),
     };
+    final parts = {
+      for (final one in loans)
+        if (_mover.whoOf(one, choices) case (:final id, :final name?)
+            when formerKey(name) == own)
+          id: formerKey(
+            rows[one.row.id] ??
+                _people.people
+                    .firstWhere(
+                      (each) => each.categoryIds.contains(one.row.categoryId),
+                    )
+                    .name,
+          ),
+    };
+    final known = {
+      for (final MapEntry(:key, :value) in parts.entries)
+        if (_isKnown(key)) value,
+    };
+    final stays = parts.containsValue(own) ? own : known.firstOrNull;
+    final settled = {
+      for (final name in parts.values)
+        if (parts.entries
+            .where((one) => one.value == name)
+            .every((one) => choices.settledParts.contains(one.key)))
+          name,
+    };
     return _with(
       choices.copyWith(
         people: {
@@ -1216,10 +1247,16 @@ final class MovingDraft {
         stillOwed: {
           for (final one in choices.stillOwed)
             if (one != own) one,
-          if (person.isOwed) ...keys.difference(_joined.settled),
+          if (person.isOwed)
+            ...keys.difference({..._joined.settled, ...settled}),
         },
         owedInAll: _without(choices.owedInAll, {own}),
       ),
+      refused: {
+        ..._refused,
+        for (final MapEntry(:key, :value) in parts.entries)
+          if (_isKnown(key) && value != stays) _other(key),
+      },
       joined: (
         rows: {
           for (final MapEntry(:key, :value) in _joined.rows.entries)
@@ -1234,6 +1271,7 @@ final class MovingDraft {
   MovingDraft withRowPerson(String rowId, String name) => _with(
     choices.copyWith(
       rowPeople: {...choices.rowPeople, rowId: name},
+      settledParts: choices.settledParts.difference({Mover.whoOfRow(rowId)}),
       leftPeople: choices.leftPeople.difference({formerKey(name)}),
       owedInAll: _without(choices.owedInAll, {formerKey(name)}),
     ),

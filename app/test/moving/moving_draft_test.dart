@@ -832,6 +832,51 @@ void main() {
       expect(back.choices.takenOut, {'o2'});
     });
 
+    test('shows the gifts of an account that is closed', () async {
+      FormerRow lent(String id, String text) => FormerRow(
+        id: id,
+        kind: .expense,
+        day: '2024-09-01',
+        accountId: 'old',
+        amount: '70',
+        categoryId: 'marianne',
+        text: text,
+      );
+      final draft = (await draftOf(
+        store,
+        formerFile(more: [lent('n1', 'mariage'), lent('n2', 'avance')]),
+      )).withDoor(.clean).withOwed('Marianne', isOwed: true);
+      expect(draft.choices.gifts, contains('n1'));
+      expect(draft.gifts.map((one) => one.payment.row.id), contains('n1'));
+      // 30,00 came back and 70,00 were lent.
+      expect(draft.owedInFile('Marianne')['EUR']!.minor, 4000);
+      expect(
+        draft.withGift('n1', isOn: false).owedInFile('Marianne')['EUR']!.minor,
+        11000,
+      );
+      // In the other way in as well, where the account is removed.
+      final other = draft.withDoor(.history).withAccountsLeft([
+        'old',
+      ], isLeft: true);
+      expect(other.gifts.map((one) => one.payment.row.id), contains('n1'));
+    });
+
+    test('has the loans of a category that the other way in removes', () async {
+      const omar = (categoryId: 'omar', isIncome: false);
+      const back = (categoryId: 'omar', isIncome: true);
+      final other = (await draftOf(store))
+          .withDoor(.history)
+          .withTargets([omar, back], const ToStart());
+      expect(other.people.map((one) => one.name), isNot(contains('Omar')));
+      final draft = other.withDoor(.clean);
+      expect(draft.people.map((one) => one.name), contains('Omar'));
+      expect(draft.gifts, hasLength(1));
+      expect(
+        draft.withDoor(.history).people.map((one) => one.name),
+        isNot(contains('Omar')),
+      );
+    });
+
     test('leaves out a person who is removed', () async {
       final clean = (await draftOf(store))
           .withDoor(.clean)
@@ -942,6 +987,11 @@ void main() {
       for (final one in draft.people) one.name,
     };
 
+    Future<void> undo() async => await store.moving.undo(
+      (await store.moving.watch().first)!.id,
+      testChange(),
+    );
+
     setUp(
       () async => await write(
         (await draftOf(store))
@@ -986,7 +1036,6 @@ void main() {
       expect(next.nameOfHere(['Marianne', 'Omar']), 'Omar');
       final one = next.withName(fresh, 'Omar');
       expect(names(one), {'Omar', 'Mariane'});
-      expect(one.canSeparate(of(one, 'Omar')), isTrue);
       expect(names(one.withSeparated(of(one, 'Omar'))), {
         'Omar',
         'Mariane',
@@ -1010,8 +1059,101 @@ void main() {
       final one = of(next, 'Mariane');
       expect(one.categoryIds, {'omar', 'mariane'});
       expect(next.namesOf(one), isNotEmpty);
-      expect(next.canSeparate(one), isFalse);
-      expect(names(next.withSeparated(one)), names(next));
+      // The user says that they are two all the same: the one of that name
+      // stays who is here.
+      final two = await again(next.withSeparated(one));
+      expect(names(two), {'Mariane', 'Omar', 'Marianne'});
+      expect(two.isHere(of(two, 'Mariane')), isTrue);
+      expect(two.isHere(of(two, 'Omar')), isFalse);
+      // Neither has that name in the file any more: the first stays who is
+      // here.
+      await rename('Mariane', 'Mariane B.');
+      final third = await draftOf(store);
+      final apart = third.withSeparated(of(third, 'Mariane B.'));
+      expect(names(apart), {'Mariane B.', 'Omar', 'Marianne'});
+      expect(of(apart, 'Mariane B.').categoryIds, {'mariane'});
+    });
+
+    test('a loan that was over is open with another', () async {
+      final first = (await draftOf(store)).withDoor(.history);
+      final row = first.unnamed.single.row.id;
+      final said = MovingDraft.of(
+        file: first.file,
+        today: testDay,
+        now: testNow.toUtc(),
+        ground: first.ground,
+        saved: first
+            .withRowPerson(row, 'Omar')
+            .toAnswers()
+            .replaceFirst('"settled_parts":[]', '"settled_parts":["row:$row"]'),
+      );
+      expect(said.owedInFile('Omar')['EUR']!.minor, 2500);
+      final next = said.withRowPerson(row, 'Mariane');
+      expect(next.owedInFile('Mariane')['EUR']!.minor, 9500);
+    });
+
+    test('and was made one with another on the page can be two', () async {
+      await undo();
+      await store.loans.start(
+        'Mariane',
+        Money(900, Currency.of('EUR')),
+        testDay,
+        testChange(),
+      );
+      final first = await draftOf(store);
+      await write(
+        first
+            .withAlike('Mariane', 'Marianne', isOne: true)
+            .withOwed('Mariane', isOwed: true),
+      );
+      await undo();
+      final next = await draftOf(store);
+      final one = of(next, 'Mariane');
+      expect(one.categoryIds, {'mariane', 'marianne'});
+      final two = await again(next.withSeparated(one));
+      expect(names(two), {'Mariane', 'Marianne', 'Omar'});
+      expect(of(two, 'Mariane').categoryIds, {'mariane'});
+      await write(two);
+      expect({
+        for (final one in await store.people.watch().first) one.name,
+      }, containsAll(['Mariane', 'Marianne']));
+    });
+
+    test('and was settled is so still, once made one with another', () async {
+      await undo();
+      await store.loans.start(
+        'Mariane',
+        Money(900, Currency.of('EUR')),
+        testDay,
+        testChange(),
+      );
+      await write(
+        (await draftOf(store))
+            .withDoor(.history)
+            .withOwed('Omar', isOwed: false)
+            .withOwed('Mariane', isOwed: true),
+      );
+      await store.people.merge(
+        from: await idOf('Omar'),
+        into: await idOf('Mariane'),
+        change: testChange(),
+      );
+      await undo();
+      final next = await draftOf(store);
+      final one = of(next, 'Mariane');
+      expect(one.categoryIds, {'omar', 'mariane'});
+      // 80,00 to Mariane. The 25,00 of Omar were over.
+      expect(next.owedInFile('Mariane')['EUR']!.minor, 8000);
+      expect((await again(next)).owedInFile('Mariane')['EUR']!.minor, 8000);
+      final two = next.withSeparated(one);
+      expect(of(two, 'Mariane').isOwed, isTrue);
+      expect(of(two, 'Omar').isOwed, isFalse);
+      // Unless the user says since that all of it is owed.
+      final all = next
+          .withOwed('Mariane', isOwed: false)
+          .withOwed('Mariane', isOwed: true);
+      expect(all.owedInFile('Mariane')['EUR']!.minor, 10500);
+      expect((await again(all)).owedInFile('Mariane')['EUR']!.minor, 10500);
     });
 
     test('is the one for whom something was bought', () async {
@@ -1067,6 +1209,35 @@ void main() {
       expect(next.choices.rowPeople, {row: 'Lina B.'});
       final other = next.withRowPerson(row, 'Omar');
       expect((await again(other)).choices.rowPeople, {row: 'Omar'});
+    });
+
+    test('is not the one again after an undo of that', () async {
+      await undo();
+      await store.loans.start(
+        'Lina',
+        Money(900, Currency.of('EUR')),
+        testDay,
+        testChange(),
+      );
+      final first = (await draftOf(store)).withDoor(.history);
+      final row = first.unnamed.single.row.id;
+      await write(first.withRowPerson(row, 'Lina'));
+      await undo();
+      // It was Nabil, whom nobody knows here.
+      final other = (await draftOf(store))
+          .withRowPerson(row, 'Nabil')
+          .withOwed('Nabil', isOwed: true);
+      await write(other);
+      await undo();
+      expect(
+        (await store.people.watch().first).map((one) => one.name),
+        isNot(contains('Nabil')),
+      );
+      final next = await draftOf(store);
+      expect(next.choices.rowPeople, {row: 'Nabil'});
+      // And nothing is owed by the one who was settled.
+      expect(next.choices.stillOwed, other.choices.stillOwed);
+      expect(next.choices.stillOwed, isNot(contains(formerKey('Lina'))));
     });
 
     test('a balance that was typed is asked again', () async {

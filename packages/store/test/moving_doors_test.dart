@@ -90,6 +90,7 @@ MovingChoices _said({
   Map<FormerUse, MovingTarget> targets = const {},
   Map<String, int> realBalances = const {},
   Set<String> stillOwed = const {},
+  Set<String> settledParts = const {},
   Map<String, Map<String, int>> owedInAll = const {},
   Map<String, String> joined = const {},
   Map<String, String> accountNames = const {},
@@ -117,6 +118,7 @@ MovingChoices _said({
   people: {'karim': 'Karim', 'sami': 'Sami', ...people},
   realBalances: realBalances,
   stillOwed: stillOwed,
+  settledParts: settledParts,
   owedInAll: owedInAll,
   joined: joined,
   accountNames: accountNames,
@@ -900,6 +902,74 @@ void main() {
       });
       await history();
       expect(await _owed(), {'Ali': 3500});
+    });
+
+    test('eng_043_v_26', () async {
+      _day = Day(2026, 12, 31);
+      final here = await _open('Banque', 100000, Day(2026, 11, 1));
+      final both = _former([
+        _row(.expense, '2026-12-01', '40', category: 'karim'),
+        _row(.expense, '2026-12-02', '25', category: 'sami'),
+      ]);
+      final first = await _save(
+        _file(both, _said(accounts: {'bank': here}, stillOwed: owing)),
+      );
+      expect(await _owed(), {'Karim': 4000, 'Sami': 0});
+      _day = Day(2027, 1, 20);
+      await _lend(here, 1000, Day(2027, 1, 12), 'Karim');
+      final all = await _store.people.watch().first;
+      String of(String name) => all.singleWhere((one) => one.name == name).id;
+      await _store.people.merge(
+        from: of('Sami'),
+        into: of('Karim'),
+        change: _change(),
+      );
+      expect(await _owed(), {'Karim': 3000});
+      await _store.moving.undo(first, _change());
+      final known = await _store.moving.knownPeople();
+      expect(known, {'loan:karim': 'Karim', 'loan:sami': 'Karim'});
+      for (final door in MovingDoor.values) {
+        final again = await _save(
+          _file(
+            both,
+            _said(
+              door: door,
+              accounts: {'bank': here},
+              people: const {'sami': 'Karim'},
+              stillOwed: owing,
+              settledParts: const {'loan:sami'},
+            ),
+            readOn: changeAt(1, on: Day(2026, 12, 31)),
+          ),
+        );
+        expect(await _owed(), {'Karim': door == .clean ? 4000 : 3000});
+        await _store.moving.undo(again, _change());
+      }
+    });
+
+    test('who was put right is not who they were before', () async {
+      _day = Day(2026, 12, 31);
+      final here = await _open('Banque', 100000, Day(2026, 11, 1));
+      await _lend(here, -2000, Day(2026, 12, 2), 'Lina');
+      // With Sara it is not over: she was written, and went with the undo.
+      // Nabil never was.
+      for (final name in ['Sara', 'Nabil']) {
+        for (final one in ['Lina', name]) {
+          final batch = await _save(
+            _file(
+              former(),
+              _said(
+                door: .clean,
+                people: {'karim': one},
+                stillOwed: {formerKey('Sara')},
+              ),
+            ),
+          );
+          await _store.moving.undo(batch, _change());
+        }
+        expect((await _store.people.watch().first).single.name, 'Lina');
+        expect(await _store.moving.knownPeople(), isEmpty);
+      }
     });
 
     test('a hyphen makes nobody else', () async {

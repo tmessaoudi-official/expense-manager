@@ -229,7 +229,7 @@ class MovingPeoplePage extends ConsumerWidget {
               },
             ),
         plain(const _Rename(), texts.movingRename),
-        if (draft.namesOf(one) case final names when draft.canSeparate(one))
+        if (draft.namesOf(one) case final names when names.isNotEmpty)
           plain(
             const _Separate(),
             texts.movingSeparate,

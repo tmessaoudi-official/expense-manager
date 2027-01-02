@@ -2161,7 +2161,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      An account that the import made and that was used since stays, with its sum; so does what somebody owed before, while a later loan or return rests on it. The app says what stays. A later import knows again the
      accounts and the people of the one before, whatever their name is now, and with whomever a person was made one. A person is known by what says in the file that it is them: a category of loans, a row, a category or a text that was for somebody; never by the name alone, for
      two may have changed names. Who is here keeps the name that they have here, in the corrections too: another name is given in the app. Somebody new of the file can become one of them; two who are here are made one in the app. Where the user
-     now says that a row, a category or a text is of somebody else, it is.
+     now says that a row, a category or a text is of somebody else, it is, and it stays so when that import is undone. Of two that were made one in the app, what was settled of one stays settled, until the user says of both what is owed. The user can
+     say that they are several again: who is here stays the one of that name.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
   18. There are two ways in. A clean start writes no row: each account begins with what it holds today, the balance of the file with the later entries that are here (rule 22), or the one the user typed. One that is made opens
      today. One that is here keeps its entries and its first day, and its opening balance moves by what is missing; when that was not known, its first day is the one of its earliest entry. An account whose
@@ -2170,6 +2171,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      difference is written. What comes back is offered, not ticked, and takes a category that is here, or none.
   20. What the user removes is not written: a category, one of its texts, a person, an account. What its rows moved goes into the opening balance of each account that stays, so that the balance of today is the same. When an account is
      removed, so does each transfer between it and another one; what was lent from it is still lent, and is written as owed before the app. What comes back on it is not offered.
+     A clean start has no list of categories: one that was removed from the history is not removed there, for who owes what is asked of each person. The gifts among loans are listed in both ways in, those of an account that stays out too.
   21. What the user makes one becomes one: accounts of one currency, whose transfers between each other then go, and whose entries that come back between each other are not offered; categories; people; events; what comes back, of which one stays, under
      the name the user gave. A name that the user gave is the name written. Two accounts that are each one of here already are not made one: the money of the second would stay beside the sum of both. An event of which every row is removed
      is none.
@@ -2204,6 +2206,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      Sami 6,00. Shown as going: 9,00 and 7,00.
   24. Two who came in with the file, Karim and Sami: here Karim becomes `Karim Ali` and Sami becomes `Karim`; undone; the file again → what was with Karim is with `Karim Ali`, what was with Sami is with `Karim`.
   25. A card whose 20,00 were said to be gone at their last day, before the import; an import brings a row on that card, and is undone → the 20,00 are still gone.
+  26. Karim owes 40,00 and Sami, who borrowed 25,00, is settled; imported; Karim gives 10,00 back and Sami is made one with him here; undone; the file again → Karim owes 30,00, not 55,00.
 - **Source:** DCN-043, DCN-045. The layout is that of a real backup of 31 December 2026, read on that day.
 
 ### ENG-044 — Which accounts are to be checked this month
