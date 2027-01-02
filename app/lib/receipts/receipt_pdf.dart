@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:isolate';
 import 'dart:math';
@@ -76,23 +77,36 @@ final class PhonePdfs implements ReceiptPdfs {
   /// Of one page that is read as a photo: the reader holds it whole.
   static const int longestRead = 8 * tallest;
 
-  /// The library can do one thing at a time.
-  static Future<void> _last = Future.value();
+  /// The library can do one thing at a time. False when what was before was
+  /// given up: nothing takes its turn behind it.
+  static Future<bool> _turn = Future.syncValue(true);
 
   /// What runs now was given up. Nothing can stop it: what comes meanwhile is
   /// not opened, rather than left to wait behind it.
   static bool _isStuck = false;
 
-  /// Null when it took too long.
+  /// Null when it took too long, from the moment its turn came.
   Future<T?> _inTurn<T>(Future<T?> Function() work) async {
     if (_isStuck) return null;
-    final mine = _last.then((_) => work());
-    void end(Object? _) => _isStuck = false;
-    _last = mine.then(end, onError: end);
-    return await mine.timeout(
+    final (before, mine) = (_turn, Completer<bool>());
+    _turn = mine.future;
+    if (!await before) {
+      mine.complete(false);
+      return null;
+    }
+    final it = work();
+    void end(Object? _) {
+      if (!mine.isCompleted) return mine.complete(true);
+      _isStuck = false;
+      _turn = Future.syncValue(true);
+    }
+
+    unawaited(it.then(end, onError: end));
+    return await it.timeout(
       patience,
       onTimeout: () {
         _isStuck = true;
+        mine.complete(false);
         return null;
       },
     );

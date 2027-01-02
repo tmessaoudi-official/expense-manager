@@ -1524,6 +1524,42 @@ void main() {
       expect(receipts.files, isEmpty);
     });
 
+    // It would close the app at each opening of its draft.
+    testWidgets('that says its total is not kept before it is drawn', (
+      tester,
+    ) async {
+      receipts.isDrawn = false;
+      final store = await show(tester);
+      await pick(tester, find.text('Choisir un autre ticket'));
+      expect(says('Ce fichier n’a pas pu être ouvert.'), findsOneWidget);
+      expect(await drafts(tester, store), isEmpty);
+      expect(receipts.files, isEmpty);
+    });
+
+    testWidgets('that is short comes back whole after two fingers', (
+      tester,
+    ) async {
+      await show(tester);
+      await pick(tester, form);
+      await tapAndSettle(tester, find.byType(ReceiptStrip));
+      final view = find.byType(InteractiveViewer);
+      final page = find.descendant(of: view, matching: find.byType(Image));
+      final before = tester.getRect(page);
+      expect(before.height, lessThan(tester.getSize(view).height));
+      final middle = tester.getCenter(view);
+      final one = await tester.startGesture(middle - const Offset(0, 40));
+      final two = await tester.startGesture(middle + const Offset(0, 40));
+      await one.moveBy(const Offset(0, -10));
+      await two.moveBy(const Offset(0, 10));
+      await one.moveBy(const Offset(0, 30));
+      await two.moveBy(const Offset(0, -30));
+      await one.up();
+      await two.up();
+      await tester.pumpAndSettle();
+      expect(tester.getSize(page), before.size);
+      expect(tester.getRect(page).width, closeTo(before.width, 0.01));
+    });
+
     testWidgets('that is broken is refused, and nothing is kept', (
       tester,
     ) async {

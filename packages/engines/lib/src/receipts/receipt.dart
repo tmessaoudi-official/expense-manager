@@ -756,6 +756,7 @@ final class _Reading {
     // The article that a discount right under it is of.
     _Row? last;
     final unread = <_Row>[];
+    String? shop;
     for (final line in lines.take(end)) {
       final own = _quantity(line);
       if (line.kind != _Kind.item) {
@@ -780,8 +781,11 @@ final class _Reading {
       } else {
         // Its amount was not read: what is under it is of nothing above it.
         last = null;
-        // The name of the shop stands above the first article.
-        if (rows.isNotEmpty || _cutAmount.hasMatch(line.text)) {
+        // Above the first article the name of the shop stands too, and
+        // "REMISE LEA PLUS" is not of it.
+        if (rows.isNotEmpty ||
+            _cutAmount.hasMatch(line.text) ||
+            !line.text.contains(shop ??= _shop() ?? '')) {
           unread.add(
             _Row(line, label: _labelOf(line), amount: Money.zero(currency)),
           );
@@ -822,15 +826,37 @@ final class _Reading {
       };
       bool isNamed(_Row one) =>
           words.isNotEmpty && one.line.namedParts.containsAll(words);
+      // "COCA 1L5" is not "COCA 33CL".
+      final sizes = row.line.parts.where(_size.hasMatch);
+      bool isExact(_Row one) =>
+          isNamed(one) && one.line.namedParts.containsAll(sizes);
+      // "YAOURTS" for "YAOURT", "NAT" for "NATURE": enough to doubt.
+      bool isNear(_Row one) => words.any(
+        (word) => one.line.namedParts.any(
+          (part) =>
+              part.length >= _shortest &&
+              word.length >= _shortest &&
+              (part.startsWith(word) || word.startsWith(part)),
+        ),
+      );
       final named = articles.where(isNamed).toList();
+      final exact = articles.where(isExact).toList();
       final under = row.under;
-      final of = under != null && isNamed(under)
+      final of =
+          under != null &&
+              isNamed(under) &&
+              (isExact(under) || exact.isEmpty && !unread.any(isExact))
           ? under
           : unread.any(isNamed)
           ? null
+          : exact.length == 1
+          ? exact.single
           : named.length == 1
           ? named.single
-          : named.isEmpty && under != articles.lastOrNull
+          : named.isEmpty &&
+                under != null &&
+                under != articles.lastOrNull &&
+                (isNear(under) || ![...articles, ...unread].any(isNear))
           ? under
           : null;
       if (of != null && !(of.left + row.amount).isNegative) {
@@ -906,6 +932,9 @@ final class _Reading {
   }
 
   static const _shortest = 4;
+
+  /// "1L5", "33CL", "500G".
+  static final _size = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$');
 
   /// Without "(X2)" or "(Lot de 2)" at its end.
   static String _bareName(String label) =>
@@ -1690,7 +1719,8 @@ final class _Reading {
             slip.words != line.words &&
             ('${slip.town} '.startsWith('${_lettersOf(line.words)} ') ||
                 // The figures before it may have been read as letters.
-                slip.words.endsWith(' ${line.words}') &&
+                !slip.isTownRead &&
+                    slip.words.endsWith(' ${line.words}') &&
                     slip.town.endsWith(line.words));
     final all = [
       for (final line in head)
@@ -1740,7 +1770,11 @@ final class _Reading {
   );
 
   /// Good words of the shop, not its name: "Le bon prix chaque jour."
-  static final _sentence = RegExp(r'\S+\s+\S+\s+\S.*[.!?…]$');
+  /// "S.A.R.L." ends a name.
+  static final _sentence = RegExp(
+    r'\S+\s+\S+\s+\S.*(?:[!?…]|\p{L}{3}\.)$',
+    unicode: true,
+  );
 
   static String _lettersOf(String words) =>
       words.replaceAll(RegExp('[^A-Z ]'), ' ').replaceAll(_spaces, ' ').trim();
@@ -1751,17 +1785,22 @@ final class _Reading {
 
   /// On the slip of a card the name follows the day and the hour, and the town
   /// follows the name.
-  ({String name, String words, String town})? _merchant() {
+  ({String name, String words, String town, bool isTownRead})? _merchant() {
     final at = lines.indexWhere((line) => _slipDay.hasMatch(line.words));
     if (at < 0 || at + 1 >= lines.length) return null;
     final line = lines[at + 1];
-    final under = lines.elementAtOrNull(at + 2)?.words ?? '';
+    final below = lines.elementAtOrNull(at + 2);
     return _latin.allMatches(line.words).length < 3 ||
             line.amount != null ||
             _numbers.hasMatch(line.text) ||
             _neverInName.hasMatch(line.text)
         ? null
-        : (name: line.text, words: line.words, town: _lettersOf(under));
+        : (
+            name: line.text,
+            words: line.words,
+            town: _lettersOf(below?.words ?? ''),
+            isTownRead: below != null && _town.hasMatch(below.text),
+          );
   }
 
   static final _slipDay = RegExp(

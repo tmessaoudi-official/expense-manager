@@ -62,14 +62,27 @@ final photoLostProvider = NotifierProvider<PhotoLost, PhotoLoss?>(
 );
 
 final class PhotoLost extends Notifier<PhotoLoss?> {
+  /// The one that is told now goes first. Each is told once, however many
+  /// files it is about.
+  final List<PhotoLoss> _all = [];
+
   @override
   PhotoLoss? build() => null;
 
-  // The way back has a name of its own too.
-  // ignore: use_setters_to_change_properties
-  void say(PhotoLoss loss) => state = loss;
+  void say(PhotoLoss loss) {
+    if (!_all.contains(loss)) _all.add(loss);
+    state = _all.first;
+  }
 
-  void forget() => state = null;
+  void told() {
+    if (_all.isNotEmpty) _all.removeAt(0);
+    state = _all.firstOrNull;
+  }
+
+  void forget() {
+    _all.clear();
+    state = null;
+  }
 }
 
 base class PhotoWaiting extends Notifier<Uint8List?> {
@@ -83,8 +96,8 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
   /// What was looked for before the last [forget] is of no use.
   int _round = 0;
 
-  /// The one of the camera goes first, then those that are shared, in their
-  /// order.
+  /// The one of the camera goes first, then those that are shared, as they
+  /// come in: one that a slow app still gives holds no other back.
   final List<Uint8List> _shared = [];
 
   /// They are in memory while the lock is closed. More is said to be lost.
