@@ -548,6 +548,10 @@
 - [2027-01-01 12:58] AGREED: Prices, sizes: a size that the ticket does not print is asked once for each product and shop, then remembered and easy to change; where the ticket gives a unit price the app works out what it can and proposes it, never silently
 - [2027-01-01 12:58] AGREED: Prices, same product: grouped by kind, the brand, shop, date and price per kilo written beside each; facts only, never an advice to buy
 - [2027-01-01 12:58] AGREED: Prices, discounts: the price paid counts, the normal price is written beside it
+- [2027-01-01 13:36] AGREED: Prices, message: after a ticket is validated, one short summary in the app says as facts what was paid and a lower recent price with its shop and its date; its own switch; no notification. An exception to GRD-008 that the user asked for
+- [2027-01-01 13:36] AGREED: Prices, savings: one line a month, same kind and size, prices under 3 months old, worded as a difference with the lowest recent price, never as money lost or saved; it opens the list behind it; nothing when there is too little
+- [2027-01-01 13:36] AGREED: Prices, no ticket: tickets first; then an optional part of the expense form, closed by default, to give a product, a quantity and a price
+- [2027-01-01 13:36] AGREED: Order changed: monthly check of the accounts and prices of a bill, then Prices, then What can I gather, then Seasons. An app after each
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
