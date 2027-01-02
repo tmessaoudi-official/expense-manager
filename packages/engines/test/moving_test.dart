@@ -940,10 +940,8 @@ void main() {
 
     test('a person is written as among the loans', () {
       // What was paid for them comes first in the file.
-      final choices = MovingChoices(
-        targets: const {
-          (categoryId: 'food', isIncome: false): ToSomeone('karim'),
-        },
+      const choices = MovingChoices(
+        targets: {(categoryId: 'food', isIncome: false): ToSomeone('karim')},
       );
       expect(made(0, choices).person, 'Karim');
       expect(made(4, choices).person, 'Karim');
