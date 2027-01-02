@@ -229,7 +229,9 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                     liveRegion: true,
                     child: Text(
                       left.isZero
-                          ? texts.nothingLeft
+                          ? hasEmpty
+                                ? texts.gapEmptyPart
+                                : texts.nothingLeft
                           : left.isNegative
                           ? texts.tooMuch(
                               context.money(

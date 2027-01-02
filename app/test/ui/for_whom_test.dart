@@ -145,7 +145,8 @@ void main() {
     await tapAndSettle(tester, find.text('Répartir'));
     await tapAndSettle(tester, find.text('Pour qui ?'.shown).last);
     await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Léa'));
-    // Not through « OK », which waits for the amount.
+    // Not through « OK », which waits for the amount, and says so.
+    expect(find.text('Une part n’a pas de montant'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton));
     final button = find.widgetWithText(
       FilledButton,
@@ -217,6 +218,10 @@ void main() {
     // The name of the whole is the one of the first part.
     expect(find.text('Pour Léa'), findsOneWidget);
     await tapAndSettle(tester, find.text('Pour qui ?'.shown));
+    // The name of the other part stays where it was.
+    final lea = tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Léa'));
+    final sami = tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Sami'));
+    expect((lea.dy, lea.dx < sami.dx), (sami.dy, true));
     await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Sami'));
     await tapAndSettle(tester, find.text('Parts égales'));
     await tapAndSettle(tester, find.widgetWithText(FilledButton, 'OK'));

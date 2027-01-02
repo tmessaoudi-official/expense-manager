@@ -53,6 +53,7 @@ final class MonthDays {
         dated,
         from: from < tomorrow ? tomorrow : from,
         until: until,
+        told: recorded,
       ),
     };
     final marked = {
