@@ -2123,9 +2123,11 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
 - **Inputs:** for each account in use: the day of its last check, whether what it confirmed still agrees, what it holds, how many recent entries nothing confirmed, when it was written; `today`.
 - **Outputs:** for each one: to check, checked, or nothing to check.
 - **Rules:**
-  1. The last check is the later of the last statement and the last count. An opening balance that the user gave is a check of its day.
+  1. The last check is the later of the last statement and the last count. An opening balance that the user gave is a check of its day. One dated
+     after tomorrow was written while the clock of the phone was ahead: it checked nothing.
   2. An account is checked when its last check is of this month or of the last day of the month before, when most statements close. One that no longer agrees is to be checked all the same: what the
-     statement held was changed, or what was there when the cash was counted, or the opening balance. An entry that was found since, and that the count held, changes nothing of it.
+     statement held was changed, or what was there when the cash was counted, or the opening balance. An entry that was found since, and that the count held, changes nothing of it. One that was
+     found since, dated before the count, and that the count did not hold does: one of the two is wrong. What is of the day of the count may have come after it.
   3. Otherwise it is to be checked when something moved since: an entry dated up to today that no statement holds; for cash, one dated after the last count, or written after it. An
      entry that was history when it was written (`GRD-016`) is no movement, nor one that waits for a rate, nor what the opening balance holds.
   4. An account that was never checked is to be checked too when it holds something. One that was written down this month is not, unless it no longer agrees: what it holds was typed
@@ -2142,6 +2144,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   8. An opening balance of 1 February, 3 expenses since → checked.
   9. The last statement is dated 6 February and the clock of the phone says 5 February → checked.
   10. Cash counted at 43,00 on 4 January; an expense of 2 December that was there then goes from 5,00 to 9,00 → to check, in January and in February. Back to 5,00 → checked.
+  11. The same, and 10,00 bought later on 4 January → checked; the expense of December changes → to check.
+  12. Cash counted at 50,00 on 4 January, as the app said; the day after, a forgotten expense of 20,00 of 20 December is typed → to check.
 - **Source:** LED-022
 
 ### ENG-045 — What a bill cost through time

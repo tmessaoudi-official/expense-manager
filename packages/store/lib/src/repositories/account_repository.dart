@@ -604,17 +604,22 @@ final class AccountRepository {
   /// What [watchBalances] gives, once.
   Future<List<AccountBalance>> balancesOn(Day day) async {
     final moved = await _movedUntil(day);
-    final counts = await _lastCounts();
+    final counts = await _lastCounts(day.addDays(1));
     return [
       for (final row in await _rows())
         _balance(_of(row), day, moved[row.id], _statement(row), counts[row.id]),
     ];
   }
 
-  /// The newest count of each cash account that has one.
-  Future<Map<String, CashCountRow>> _lastCounts() async {
+  /// The newest count of each cash account that has one, up to [until]: one of
+  /// a later day was made while the clock was ahead.
+  Future<Map<String, CashCountRow>> _lastCounts(Day until) async {
     final query = _db.select(_db.cashCountTable)
-      ..where((row) => row.deletedAt.isNull())
+      ..where(
+        (row) =>
+            row.deletedAt.isNull() &
+            row.countedOn.isSmallerOrEqualValue('$until'),
+      )
       ..orderBy([
         (row) => OrderingTerm(expression: row.countedOn),
         (row) => OrderingTerm(expression: row.createdAt),
@@ -681,10 +686,13 @@ final class AccountRepository {
     final account = _of(row);
     // One of a day to come was written while the clock was ahead: no bank says
     // it, and another one takes its place.
-    final last = switch (row.lastReconciledOn) {
-      final later? when later > change.today => account.since,
-      final stated => stated ?? account.since,
+    final isLastAhead = switch (row.lastReconciledOn) {
+      final last? => last > change.today,
+      null => false,
     };
+    final last = isLastAhead
+        ? account.since
+        : row.lastReconciledOn ?? account.since;
     if (day > change.today || (last != null && day < last)) {
       throw ArgumentError.value(day, 'day', 'after $last and not to come');
     }
@@ -714,6 +722,22 @@ final class AccountRepository {
       ]),
     );
     if (!gap.isZero) return gap;
+    if (isLastAhead) {
+      // What only that one confirmed is for a statement to come.
+      final early = _db.update(table)
+        ..where(
+          (other) =>
+              other.accountId.equals(id) &
+              other.status.equalsValue(EntryStatus.reconciled) &
+              other.date.isBiggerThanValue('$day'),
+        );
+      await early.write(
+        TransactionTableCompanion(
+          status: const Value(EntryStatus.cleared),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
     await Settling(_db, change).confirm([
       for (final other in held)
         if (other.status != EntryStatus.reconciled &&
