@@ -91,6 +91,8 @@ final class MovingDraft {
       ),
       choices: const MovingChoices(),
       refused: const {},
+      texts: const {},
+      joined: _nobodyJoined,
     );
     return base._started(_Answers.read(saved));
   }
@@ -105,6 +107,8 @@ final class MovingDraft {
     required this._proposedTexts,
     required this.choices,
     required this._refused,
+    required this._texts,
+    required this._joined,
   });
 
   final FormerFile file;
@@ -120,18 +124,29 @@ final class MovingDraft {
   /// backup does not tick it again.
   final Set<String> _refused;
 
-  MovingDraft _with(MovingChoices choices, [Set<String>? refused]) =>
-      MovingDraft._(
-        file: file,
-        today: today,
-        ground: ground,
-        reading: reading,
-        proposals: proposals,
-        mover: _mover,
-        proposedTexts: _proposedTexts,
-        choices: choices,
-        refused: refused ?? _refused,
-      );
+  /// What the user said of one text. The others of the [choices] are only
+  /// proposed, and follow their category.
+  final Map<FormerTextKey, MovingTarget> _texts;
+  final _Joined _joined;
+
+  MovingDraft _with(
+    MovingChoices choices, {
+    Set<String>? refused,
+    Map<FormerTextKey, MovingTarget>? texts,
+    _Joined? joined,
+  }) => MovingDraft._(
+    file: file,
+    today: today,
+    ground: ground,
+    reading: reading,
+    proposals: proposals,
+    mover: _mover,
+    proposedTexts: _proposedTexts,
+    choices: choices,
+    refused: refused ?? _refused,
+    texts: texts ?? _texts,
+    joined: joined ?? _joined,
+  );
 
   /// What was said of an older backup holds for this one, and what it has that
   /// is new is proposed. What is not here any more is asked again.
@@ -144,21 +159,18 @@ final class MovingDraft {
     };
     bool isHere(FormerUse use, MovingTarget target) =>
         target is! ToCategory || categories[target.id] == use.isIncome;
+    final targets = {
+      for (final MapEntry(:key, :value) in said.targets.entries)
+        if (isHere(key, value)) key: value,
+    };
+    final texts = {
+      for (final MapEntry(:key, :value) in said.texts.entries)
+        if (isHere(key.use, value)) key: value,
+    };
     final firm = said.copyWith(
       accounts: _accountsFrom(said.accounts, no),
-      targets: {
-        for (final MapEntry(:key, :value) in said.targets.entries)
-          if (isHere(key, value)) key: value,
-      },
-      texts: {
-        for (final MapEntry(:key, :value) in _proposedTexts.entries)
-          if (!no.contains(_textOf(key)) &&
-              (!said.targets.containsKey(key.use) ||
-                  _isAsProposed(key.use, said.targets[key.use]!)))
-            key: value,
-        for (final MapEntry(:key, :value) in said.texts.entries)
-          if (isHere(key.use, value)) key: value,
-      },
+      targets: targets,
+      texts: _textsWith(targets, texts, no),
       // What an account holds was true on the day it was counted.
       realBalances: saved?.sha256 == file.sha256 ? null : const {},
       habitsSince: no.contains(_habits) || said.habitsSince != null
@@ -185,14 +197,42 @@ final class MovingDraft {
               _chosen(one),
         ],
       ),
-      no,
+      refused: no,
+      texts: texts,
+      joined: saved?.joined,
     )._ticking();
   }
+
+  /// Where each text goes that does not go with its category: what was [said]
+  /// of it, and what is proposed while the category is as it was proposed too.
+  Map<FormerTextKey, MovingTarget> _textsWith(
+    Map<FormerUse, MovingTarget> targets,
+    Map<FormerTextKey, MovingTarget> said,
+    Set<String> refused,
+  ) => {
+    for (final MapEntry(:key, :value) in _proposedTexts.entries)
+      if (!refused.contains(_textOf(key)) &&
+          (!targets.containsKey(key.use) ||
+              _isAsProposed(key.use, targets[key.use]!)))
+        key: value,
+    ...said,
+  };
 
   /// What is surely so now is ticked, unless the user took its tick away. It is
   /// done after each answer that these rest on: the same answers make the same
   /// draft when the file is picked again.
-  MovingDraft _ticking() => _with(
+  MovingDraft _ticking() {
+    // What is no double any more would be taken out where nobody sees it. It
+    // is a loan, or a bill, before those are ticked.
+    final twice = {for (final one in doubles) one.payment.row.id};
+    return twice.containsAll(choices.takenOut)
+        ? _ticked()
+        : _with(
+            choices.copyWith(takenOut: choices.takenOut.intersection(twice)),
+          )._ticked();
+  }
+
+  MovingDraft _ticked() => _with(
     choices.copyWith(
       gifts: {
         ...choices.gifts,
@@ -209,10 +249,6 @@ final class MovingDraft {
                         !_refused.contains(_repeat(one.repeat.id))))
             one.repeat.id,
       },
-      // What is no double any more would be taken out where nobody sees it.
-      takenOut: choices.takenOut.intersection({
-        for (final one in doubles) one.payment.row.id,
-      }),
     ),
   );
 
@@ -293,8 +329,12 @@ final class MovingDraft {
   /// What is kept of it in the settings, to be found again with the file.
   String toAnswers() => jsonEncode({
     'sha256': file.sha256,
-    'choices': choices.toJson(),
+    'choices': choices.copyWith(texts: _texts).toJson(),
     'refused': [..._refused],
+    'joined': {
+      'rows': _joined.rows,
+      'settled': [..._joined.settled],
+    },
   });
 
   // What the file holds.
@@ -424,14 +464,18 @@ final class MovingDraft {
 
   /// The names that the file has for [person], when the user said that they
   /// are one.
-  List<String> namesOf(MovedPerson person) {
-    final held = {
+  List<String> namesOf(MovedPerson person) => switch (_fileNames(person)) {
+    final names when names.length > 1 => names,
+    _ => const [],
+  };
+
+  List<String> _fileNames(MovedPerson person) => [
+    ...{
       for (final one in _people.people)
         if (one.categoryIds.any(person.categoryIds.contains))
           formerKey(one.name): one.name,
-    };
-    return held.length > 1 ? [...held.values] : const [];
-  }
+    }.values,
+  ];
 
   /// Names that may be of one person, that nobody settled yet.
   late final List<(String, String)> alike = [
@@ -449,9 +493,12 @@ final class MovingDraft {
       .map((one) => choices.people[one.categoryIds.first] ?? name)
       .first;
 
+  /// Nothing in the file says with whom they are. One that is a gift is with
+  /// nobody.
   late final List<FormerPayment> unnamed = [
     for (final one in loans)
-      if (_mover.personOf(one, choices.copyWith(rowPeople: const {})) == null)
+      if (!_isGift(one) &&
+          _mover.personOf(one, choices.copyWith(rowPeople: const {})) == null)
         one,
   ];
 
@@ -523,32 +570,17 @@ final class MovingDraft {
         old: ?here,
       },
     ),
-    _refusing({_account(old)}, isOn: here != null),
+    refused: _refusing({_account(old)}, isOn: here != null),
   )._ticking();
 
   /// What the user says of a whole old category goes before what was only
   /// proposed for a text of it, not before what they said of one.
   MovingDraft withTarget(FormerUse use, MovingTarget target) {
-    final was = _mover.ofUse(use, choices);
-    final proposed = {
-      for (final MapEntry(:key, :value) in _proposedTexts.entries)
-        if (key.use == use && !_refused.contains(_textOf(key))) key: value,
-    };
-    final texts = switch ((
-      _isAsProposed(use, was),
-      _isAsProposed(use, target),
-    )) {
-      (true, false) => {
-        for (final MapEntry(:key, :value) in choices.texts.entries)
-          if (proposed[key] != value) key: value,
-      },
-      (false, true) => {...proposed, ...choices.texts},
-      _ => choices.texts,
-    };
+    final targets = {...choices.targets, use: target};
     return _with(
       choices.copyWith(
-        targets: {...choices.targets, use: target},
-        texts: texts,
+        targets: targets,
+        texts: _textsWith(targets, _texts, _refused),
       ),
     )._ticking();
   }
@@ -565,29 +597,76 @@ final class MovingDraft {
   );
 
   /// With null, the text goes where its category does.
-  MovingDraft withText(FormerTextKey text, MovingTarget? target) => _with(
-    choices.copyWith(
-      texts: {
-        for (final MapEntry(:key, :value) in choices.texts.entries)
-          if (key != text) key: value,
-        text: ?target,
-      },
-    ),
+  MovingDraft withText(FormerTextKey text, MovingTarget? target) {
+    final texts = {
+      for (final MapEntry(:key, :value) in _texts.entries)
+        if (key != text) key: value,
+      text: ?target,
+    };
     // What was proposed for it does not come back.
-    _refusing({_textOf(text)}, isOn: target != null),
-  )._ticking();
+    final refused = _refusing({_textOf(text)}, isOn: target != null);
+    return _with(
+      choices.copyWith(texts: _textsWith(choices.targets, texts, refused)),
+      refused: refused,
+      texts: texts,
+    )._ticking();
+  }
 
-  MovingDraft withOwed(String person, {required bool isOwed}) => _with(
-    choices.copyWith(
-      stillOwed: isOwed
-          ? {...choices.stillOwed, formerKey(person)}
-          : choices.stillOwed.difference({formerKey(person)}),
-    ),
-  );
+  MovingDraft withOwed(String person, {required bool isOwed}) {
+    final key = formerKey(person);
+    return _with(
+      choices.copyWith(
+        stillOwed: isOwed
+            ? {...choices.stillOwed, key}
+            : choices.stillOwed.difference({key}),
+      ),
+      // That is said of each name they have.
+      joined: (
+        rows: _joined.rows,
+        settled: _joined.settled.difference(switch (_everybody.where(
+          (one) => formerKey(one.name) == key,
+        )) {
+          final found when found.isNotEmpty => _keysOf(found.first),
+          _ => {key},
+        }),
+      ),
+    );
+  }
+
+  /// Every name that [person] has, or has in the file.
+  Set<String> _keysOf(MovedPerson person) => {
+    formerKey(person.name),
+    for (final name in _fileNames(person)) formerKey(name),
+  };
+
+  /// What is to be remembered of two people that become one.
+  _Joined _joining(MovedPerson one, MovedPerson other) {
+    String nameOf(MovedPerson person, String said) =>
+        switch (_fileNames(person)) {
+          [final name] => name,
+          _ => said,
+        };
+    return (
+      rows: {
+        for (final MapEntry(:key, :value) in choices.rowPeople.entries)
+          for (final person in [one, other])
+            if (formerKey(value) == formerKey(person.name))
+              key: nameOf(person, value),
+        ..._joined.rows,
+      },
+      settled: {
+        ..._joined.settled,
+        if (one.isOwed != other.isOwed) ..._keysOf(one.isOwed ? other : one),
+      },
+    );
+  }
 
   /// Everything of [person] is of somebody called [name].
   MovingDraft withName(MovedPerson person, String name) {
     final was = formerKey(person.name);
+    final other = _everybody
+        .where((one) => formerKey(one.name) == formerKey(name))
+        .firstOrNull;
     return _with(
       choices.copyWith(
         people: {
@@ -604,12 +683,17 @@ final class MovingDraft {
           if (person.isOwed) formerKey(name),
         },
       ),
+      joined: other == null || formerKey(name) == was
+          ? null
+          : _joining(person, other),
     );
   }
 
   /// Whether the two names are one person.
   MovingDraft withAlike(String one, String other, {required bool isOne}) {
-    if (!isOne) return _with(choices, {..._refused, _alike(one, other)});
+    if (!isOne) {
+      return _with(choices, refused: {..._refused, _alike(one, other)});
+    }
     final name = _nameNow(one);
     final was = formerKey(_nameNow(other));
     return withName(
@@ -618,31 +702,57 @@ final class MovingDraft {
     );
   }
 
-  /// [person] is as many as the file has names for them, each under their own.
+  /// [person] is as many as the file has names for them, each under their own,
+  /// and as they were before the user said that they are one.
   MovingDraft withSeparated(MovedPerson person) {
     final ids = person.categoryIds;
-    final names = namesOf(person);
+    final own = formerKey(person.name);
+    final rows = {
+      for (final MapEntry(:key, :value) in choices.rowPeople.entries)
+        key: formerKey(value) == own ? _joined.rows[key] ?? value : value,
+    };
+    final keys = {
+      for (final name in namesOf(person)) formerKey(name),
+      for (final MapEntry(:key, :value) in choices.rowPeople.entries)
+        if (formerKey(value) == own) formerKey(rows[key]!),
+    };
     return _with(
       choices.copyWith(
         people: {
           for (final MapEntry(:key, :value) in choices.people.entries)
             if (!ids.contains(key)) key: value,
         },
+        rowPeople: rows,
         stillOwed: {
-          ...choices.stillOwed,
-          if (person.isOwed)
-            for (final one in names) formerKey(one),
+          for (final one in choices.stillOwed)
+            if (one != own) one,
+          if (person.isOwed) ...keys.difference(_joined.settled),
         },
+      ),
+      joined: (
+        rows: {
+          for (final MapEntry(:key, :value) in _joined.rows.entries)
+            if (rows[key] != value) key: value,
+        },
+        settled: _joined.settled.difference({own, ...keys}),
       ),
     )._ticking();
   }
 
-  MovingDraft withRowPerson(String rowId, String name) =>
-      _with(choices.copyWith(rowPeople: {...choices.rowPeople, rowId: name}));
+  MovingDraft withRowPerson(String rowId, String name) => _with(
+    choices.copyWith(rowPeople: {...choices.rowPeople, rowId: name}),
+    joined: (
+      rows: {
+        for (final MapEntry(:key, :value) in _joined.rows.entries)
+          if (key != rowId) key: value,
+      },
+      settled: _joined.settled,
+    ),
+  );
 
   MovingDraft withGift(String rowId, {required bool isOn}) => _with(
-    choices.copyWith(gifts: _ticked(choices.gifts, {rowId}, isOn: isOn)),
-    _refusing({_gift(rowId)}, isOn: isOn),
+    choices.copyWith(gifts: _turned(choices.gifts, {rowId}, isOn: isOn)),
+    refused: _refusing({_gift(rowId)}, isOn: isOn),
   );
 
   /// With a [name] when it is not the one of the file.
@@ -665,19 +775,19 @@ final class MovingDraft {
           ),
       ],
     ),
-    _refusing(_events(one), isOn: isOn),
+    refused: _refusing(_events(one), isOn: isOn),
   );
 
   MovingDraft withTakenOut(Iterable<String> rowIds, {required bool isOn}) =>
       _with(
         choices.copyWith(
-          takenOut: _ticked(choices.takenOut, rowIds, isOn: isOn),
+          takenOut: _turned(choices.takenOut, rowIds, isOn: isOn),
         ),
-      );
+      )._ticking();
 
   MovingDraft withRepeat(String id, {required bool isOn}) => _with(
-    choices.copyWith(repeats: _ticked(choices.repeats, {id}, isOn: isOn)),
-    isOn
+    choices.copyWith(repeats: _turned(choices.repeats, {id}, isOn: isOn)),
+    refused: isOn
         ? {
             ..._refused.difference({_repeat(id)}),
             if (repeats.any((one) => one.repeat.id == id && one.isHere))
@@ -691,7 +801,7 @@ final class MovingDraft {
 
   MovingDraft withHabits(Day? since) => _with(
     choices.copyWith(habitsSince: () => since),
-    _refusing({_habits}, isOn: since != null),
+    refused: _refusing({_habits}, isOn: since != null),
   );
 
   /// What the account [old] really holds. Null when it holds what its rows
@@ -706,16 +816,23 @@ final class MovingDraft {
     ),
   );
 
-  static Set<String> _ticked(
+  static Set<String> _turned(
     Set<String> held,
     Iterable<String> ids, {
     required bool isOn,
   }) => isOn ? {...held, ...ids} : held.difference({...ids});
 }
 
+/// What is undone when people that were made one are several again: the names
+/// that loans had, by their row, and the keys of those with whom it was over
+/// while it was not with another.
+typedef _Joined = ({Map<String, String> rows, Set<String> settled});
+
+const _Joined _nobodyJoined = (rows: {}, settled: {});
+
 /// What was kept of the last draft.
 final class _Answers {
-  const new(this.sha256, this.choices, this.refused);
+  const new(this.sha256, this.choices, this.refused, this.joined);
 
   /// Null when nothing was kept, or when it cannot be read: the user says it
   /// again.
@@ -727,11 +844,26 @@ final class _Answers {
         'sha256': final String sha256,
         'choices': final Map<String, Object?> choices,
         'refused': final List<Object?> refused,
+        'joined': {
+          'rows': final Map<String, Object?> rows,
+          'settled': final List<Object?> settled,
+        },
       }) {
-        return _Answers(sha256, .of(choices), {
-          for (final one in refused)
-            if (one is String) one,
-        });
+        return _Answers(
+          sha256,
+          .of(choices),
+          {
+            for (final one in refused)
+              if (one is String) one,
+          },
+          (
+            rows: {
+              for (final MapEntry(:key, :value) in rows.entries)
+                if (value is String) key: value,
+            },
+            settled: {...settled.whereType<String>()},
+          ),
+        );
       }
       return null;
     } on FormatException {
@@ -742,4 +874,5 @@ final class _Answers {
   final String sha256;
   final MovingChoices choices;
   final Set<String> refused;
+  final _Joined joined;
 }

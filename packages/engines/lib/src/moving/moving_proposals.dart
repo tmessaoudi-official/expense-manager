@@ -309,7 +309,8 @@ List<DoubleProposal> proposeDoubles(
   for (final move in reading.moves) {
     (moves[(move.received, move.day)] ??= []).add(move);
   }
-  final found = <DoubleProposal>[];
+  final found = <String, DoubleProposal>{};
+  final given = <(FormerPayment, String)>[];
   for (final one in reading.payments) {
     // It is in no spending.
     if (one.isCorrection) continue;
@@ -320,11 +321,15 @@ List<DoubleProposal> proposeDoubles(
       one.row.categoryId,
       formerKey('${one.row.text} ${one.row.memo}'),
     ))) {
-      found.add((payment: one, reason: .same));
+      found[one.row.id] = (payment: one, reason: .same);
       continue;
     }
-    final name = someone(one);
-    if (name == null) continue;
+    if (someone(one) case final name?) given.add((one, name));
+  }
+  // The earliest takes the earliest it can have: another order would leave one
+  // without, where there is one for each.
+  given.sort((a, b) => a.$1.day.compareTo(b.$1.day));
+  for (final (one, name) in given) {
     final words = [formerKey(name)];
     for (var away = -_movedDays; away <= _movedDays; away++) {
       final near = moves[(one.amount.abs(), one.day.addDays(away))];
@@ -334,11 +339,11 @@ List<DoubleProposal> proposeDoubles(
       );
       if (at < 0) continue;
       near.removeAt(at);
-      found.add((payment: one, reason: .alsoMoved));
+      found[one.row.id] = (payment: one, reason: .alsoMoved);
       break;
     }
   }
-  return found;
+  return [for (final one in reading.payments) ?found[one.row.id]];
 }
 
 /// Why a repeating entry is not made, and is listed for the user to set.

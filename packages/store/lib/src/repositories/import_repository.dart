@@ -9,7 +9,7 @@ import 'package:store/src/repositories/categoriser.dart';
 import 'package:store/src/repositories/covering.dart';
 import 'package:store/src/repositories/entry_repository.dart';
 import 'package:store/src/repositories/joining.dart';
-import 'package:store/src/repositories/moved.dart';
+import 'package:store/src/repositories/known_entries.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/search.dart';
 import 'package:store/src/repositories/settling.dart';
@@ -973,72 +973,19 @@ final class ImportRepository {
         'NOT (t.deleted_at IS NOT NULL AND EXISTS '
         '(SELECT 1 FROM import_batch b '
         'WHERE b.id = t.import_batch_id AND b.deleted_at IS NOT NULL))';
-    final rows = await _db
-        .customSelect(
-          'SELECT t.*, p.id AS named_id, p.display_name AS payee_name, '
-          // What was lent, or is not explained, is no side of a move between
-          // two accounts.
-          '$holdsMore OR ${isAside('t')} AS is_needed, $coveredOf AS covered '
-          'FROM "transaction" t '
-          // What covers a part of a purchase is paid where it was made.
-          'LEFT JOIN "transaction" w ON w.id = t.rest_of_id '
-          'LEFT JOIN payee p ON p.id = ifnull(t.payee_id, w.payee_id) '
-          // The bank shows it in the line of its purchase.
-          'WHERE (t.rest_of_id IS NULL OR t.amount_minor < 0) AND t.id IN '
-          '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
-          'AND n.date BETWEEN ?2 AND ?3 '
-          'UNION SELECT h.id FROM "transaction" h '
-          'WHERE h.import_hash IN (SELECT value FROM json_each(?4))) '
-          'AND $isKnown ORDER BY t.id',
-          variables: [
-            Variable(await _db.household()),
-            Variable('${days.first.addDays(-10)}'),
-            Variable('${days.last.addDays(10)}'),
-            Variable(jsonEncode(importHashesOf(lines, accountId))),
-          ],
-        )
-        .get();
-    return [
-      for (final found in rows)
-        if (_db.transactionTable.map(found.data) case final row)
-          KnownEntry(
-            id: row.id,
-            accountId: row.accountId,
-            day: row.date,
-            amount: Money(
-              row.amountMinor + // one currency: that of the cover
-                  found.read<int>('covered'),
-              Currency.of(row.currency),
-            ),
-            names: [
-              ?found.readNullable<String>('payee_name'),
-              ?row.descriptionRaw,
-            ],
-            payeeId: found.readNullable<String>('named_id'),
-            bookedOn: row.bookedOn,
-            importHash: row.importHash,
-            isFromFile: row.source == EntrySource.import,
-            externalRef: row.externalRef,
-            original: row.originalCurrency == null
-                ? null
-                : Money(
-                    row.originalAmountMinor!,
-                    Currency.of(row.originalCurrency!),
-                  ),
-            fxStatus: row.fxStatus,
-            // What could be one side of a transfer, and lose nothing by it.
-            isAlone:
-                row.transferPeerId == null &&
-                row.feeOfId == null &&
-                row.fxStatus == FxStatus.none &&
-                !row.isReimbursable &&
-                !row.isOccasional &&
-                !found.read<bool>('is_needed'),
-            isFixed:
-                row.transferPeerId != null ||
-                row.status == EntryStatus.reconciled,
-            isDeleted: row.deletedAt != null,
-          ),
-    ];
+    return await _db.knownWhere(
+      't.id IN '
+      '(SELECT n.id FROM "transaction" n WHERE n.household_id = ?1 '
+      'AND n.date BETWEEN ?2 AND ?3 '
+      'UNION SELECT h.id FROM "transaction" h '
+      'WHERE h.import_hash IN (SELECT value FROM json_each(?4))) '
+      'AND $isKnown',
+      variables: [
+        Variable(await _db.household()),
+        Variable('${days.first.addDays(-10)}'),
+        Variable('${days.last.addDays(10)}'),
+        Variable(jsonEncode(importHashesOf(lines, accountId))),
+      ],
+    );
   }
 }

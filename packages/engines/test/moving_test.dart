@@ -755,6 +755,31 @@ void main() {
       expect(found('2026-01-04', '81', 'n'), isEmpty);
       expect(found('2026-01-04', '80', 'bank'), isEmpty);
     });
+
+    test('each finds its own, whatever the order of the file', () {
+      final late = _row(.expense, '2026-01-05', '80', category: 'c');
+      final early = _row(.expense, '2026-01-01', '80', category: 'c');
+      final ledger = _ledger(
+        [
+          late,
+          early,
+          for (final (pair, day) in const [
+            ('p', '2026-01-04'),
+            ('q', '2026-01-08'),
+          ]) ...[
+            _row(.movedOut, day, '80', on: 'cash', pair: pair),
+            _row(.movedIn, day, '80', on: 'n', pair: pair),
+          ],
+        ],
+        more: [('n', 'Livret Nora', 'EUR')],
+      );
+      final found = proposeDoubles(
+        ledger,
+        _read(ledger),
+        someone: (_) => 'Nora',
+      );
+      expect([for (final one in found) one.payment.row], [late, early]);
+    });
   });
 
   group('choices', () {
@@ -911,6 +936,17 @@ void main() {
       expect([for (final one in texts) one.key], ['', 'DENTISTE']);
       expect(texts.last.target, const ToCategory('health.doctor'));
       expect(texts.last.totals['EUR'], Money(5000, _eur));
+    });
+
+    test('a person is written as among the loans', () {
+      // What was paid for them comes first in the file.
+      final choices = MovingChoices(
+        targets: const {
+          (categoryId: 'food', isIncome: false): ToSomeone('karim'),
+        },
+      );
+      expect(made(0, choices).person, 'Karim');
+      expect(made(4, choices).person, 'Karim');
     });
 
     test('a loan is with a person, and is to check where it says so', () {

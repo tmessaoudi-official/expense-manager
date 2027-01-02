@@ -716,6 +716,105 @@ void main() {
       expect((await _store.entries.readAll()).single.id, typed);
     });
 
+    test('so does one that the bank tells otherwise', () async {
+      final day = Day(2026, 12, 10);
+      // Its price is known, and what it came to was only estimated.
+      final abroad = await _add(
+        Payment(
+          accountId: _bank,
+          day: day,
+          amount: _euros(-4000),
+          foreign: ForeignAmount(
+            original: Money(-130000, _tnd),
+            status: .estimated,
+            source: .reference,
+            rate: Decimal.parse('0.3077'),
+            rateDay: day,
+          ),
+          splits: [Split(amount: _euros(-4000), categoryId: _groceries)],
+          payee: 'Le Patio',
+        ),
+      );
+      // Another account paid a part.
+      final covered = await _add(
+        Payment(
+          accountId: _bank,
+          day: day,
+          amount: _euros(-900),
+          splits: [Split(amount: _euros(-900), categoryId: _groceries)],
+          cover: (accountId: _other, amount: _euros(300)),
+        ),
+      );
+      final batch = await _save(_file(_former(), _choices()));
+      expect(await _store.moving.takenOut(batch), hasLength(2));
+      for (final (minor, label, id) in [
+        (-4123, 'CB LE PATIO TUNIS', abroad),
+        (-600, 'CB AILLEURS', covered),
+      ]) {
+        final again = await _statement(minor, label);
+        expect(
+          [for (final one in await _store.moving.takenOut(batch)) one.id],
+          [if (id == abroad) covered else abroad],
+          reason: label,
+        );
+        await expectLater(
+          _store.moving.undo(batch, _change()),
+          throwsA(isA<MovingHeld>()),
+        );
+        await _store.imports.undo(again, _change());
+      }
+      await _store.moving.undo(batch, _change());
+    });
+
+    test('so does a line whose text the bank changed since', () async {
+      final first = await _statement(-1234, 'CB AILLEURS');
+      final batch = await _save(_file(_former(), _choices()));
+      final again = await _statement(-1234, 'AILLEURS SARL');
+      expect(await _store.moving.takenOut(batch), isEmpty);
+      await expectLater(
+        _store.moving.undo(batch, _change()),
+        throwsA(isA<MovingHeld>()),
+      );
+      await _store.imports.undo(again, _change());
+      await _store.moving.undo(batch, _change());
+      await _store.imports.undo(first, _change());
+    });
+
+    test('one line is one entry', () async {
+      final day = Day(2026, 12, 10);
+      await _add(_paid(-1234, day));
+      await _add(_paid(-1234, day));
+      final batch = await _save(_file(_former(), _choices()));
+      await _statement(-1234, 'CB AILLEURS');
+      expect(await _store.moving.takenOut(batch), hasLength(1));
+    });
+
+    test('the other side of a transfer hides both', () async {
+      await _add(
+        Transfer(
+          fromId: _other,
+          toId: _bank,
+          day: Day(2026, 12, 10),
+          sent: _euros(1234),
+          received: _euros(1234),
+        ),
+      );
+      final batch = await _save(_file(_former(), _choices()));
+      expect(await _store.moving.takenOut(batch), hasLength(1));
+      await _statement(1234, 'VIR RECU');
+      expect(await _store.moving.takenOut(batch), isEmpty);
+    });
+
+    test('one that the user deleted again waits for nothing', () async {
+      final typed = await _add(_paid(-1234, Day(2026, 12, 10)));
+      final batch = await _save(_file(_former(), _choices()));
+      await _store.moving.bringBack(typed, _change());
+      await _store.entries.delete(typed, _change());
+      await _statement(-1234, 'CB AILLEURS');
+      await _store.moving.undo(batch, _change());
+      expect(await _store.entries.readAll(), hasLength(1));
+    });
+
     test('and a statement never wait for each other', () async {
       final typed = await _add(
         _paid(-1234, Day(2026, 12, 10), payee: 'Ailleurs'),
@@ -757,13 +856,44 @@ void main() {
       expect((await _balances())['Ma poche'], _euros(10000));
     });
 
-    test('what was gone at its last day is not when it never came', () async {
-      final card = await _store.accounts.save(
+    test('a purchase that took off what was past stays', () async {
+      final card = await _card();
+      final batch = await _save(
+        _file(
+          _former([_row(.income, '2026-12-10', '180', on: 'cash')]),
+          _choices(accounts: {'bank': _bank, 'cash': card}),
+        ),
+      );
+      final dated = await _store.expiries.toDate(card, today: today);
+      await _store.expiries.date(card, dated, _change());
+      final (:on, :left, keptBefore: _) = (await _passed(card)).last;
+      final typed = await _add(
+        Payment(
+          accountId: card,
+          day: on.addDays(1),
+          amount: -left,
+          splits: [Split(amount: -left)],
+          note: 'Le marché',
+        ),
+      );
+      await _store.expiries.nameTakenOff(typed, on, _change());
+      expect(await _passed(card), hasLength(1));
+      // It only says no more that it took off what never came.
+      await _store.moving.undo(batch, _change());
+      final entry = (await _store.entries.readAll()).single as Payment;
+      expect(entry.id, typed);
+      expect(entry.amount, -left);
+      expect(entry.expiresOn, isNull);
+    });
+
+    test('one that a bank says too, as well', () async {
+      await _store.accounts.save(
         Account(
-          name: 'Carte repas',
+          id: _bank,
+          name: 'Banque',
           type: .current,
           country: 'FR',
-          opening: _euros(0),
+          opening: _euros(123456),
           openingDay: today.addDays(-20),
           limits: const AccountLimits(
             expiry: ExpiresAfter(1, ExpiryUnit.day),
@@ -774,17 +904,80 @@ void main() {
       );
       final batch = await _save(
         _file(
+          FormerLedger(
+            accounts: _former().accounts,
+            categories: _former().categories,
+            rows: [_row(.income, '2026-12-08', '180')],
+          ),
+          _choices(),
+        ),
+      );
+      final dated = await _store.expiries.toDate(_bank, today: today);
+      await _store.expiries.date(_bank, dated, _change());
+      final (:on, left: _, keptBefore: _) = (await _passed(_bank)).single;
+      await _statement(-18000, 'PERTE');
+      final line = (await _store.entries.readAll()).last;
+      await _store.expiries.nameTakenOff(line.id!, on, _change());
+      await _store.moving.undo(batch, _change());
+      final entry = (await _store.entries.readAll()).single;
+      expect(entry.id, line.id);
+      expect(entry.expiresOn, isNull);
+    });
+
+    test('what was gone where nothing came from it stays gone', () async {
+      final card = await _card();
+      await _add(_paid(-300, today.addDays(-19), account: card));
+      final batch = await _save(_file(_former(), _choices()));
+      await _add(
+        Payment(
+          accountId: card,
+          day: today.addDays(-9),
+          amount: _euros(2000),
+          splits: [Split(amount: _euros(2000), categoryId: _salary)],
+          expiresOn: today.addDays(-8),
+        ),
+      );
+      await _add(
+        Payment(
+          accountId: card,
+          day: today.addDays(-5),
+          amount: _euros(700),
+          splits: [Split(amount: _euros(700), categoryId: _salary)],
+          expiresOn: today.addDays(-4),
+        ),
+      );
+      await _store.expiries.answer(
+        card,
+        today.addDays(-8),
+        kept: _euros(0),
+        note: 'Non utilisé à temps',
+        change: _change(),
+      );
+      await _store.expiries.answer(
+        card,
+        today.addDays(-4),
+        kept: _euros(700),
+        until: today.addDays(9),
+        note: 'Non utilisé à temps',
+        change: _change(),
+      );
+      expect((await _balances())['Carte repas'], _euros(700));
+      await _store.moving.undo(batch, _change());
+      expect((await _balances())['Carte repas'], _euros(400));
+      expect(await _passed(card), isEmpty);
+    });
+
+    test('what was gone at its last day is not when it never came', () async {
+      final card = await _card();
+      final batch = await _save(
+        _file(
           _former([_row(.income, '2026-12-10', '180', on: 'cash')]),
           _choices(accounts: {'bank': _bank, 'cash': card}),
         ),
       );
       final dated = await _store.expiries.toDate(card, today: today);
       await _store.expiries.date(card, dated, _change());
-      final passed = (await _store.accounts.watchLimited(today).first)
-          .singleWhere((one) => one.account.id == card)
-          .days
-          .passed;
-      for (final one in passed) {
+      for (final one in await _passed(card)) {
         await _store.expiries.answer(
           card,
           one.on,
@@ -963,7 +1156,29 @@ Agreed _agreed(Day first) => (
   trial: null,
 );
 
-/// A statement of the bank with one line, on 10 December.
+/// A card whose money must be used by the day after it came.
+Future<String> _card() async => await _store.accounts.save(
+  Account(
+    name: 'Carte repas',
+    type: .current,
+    country: 'FR',
+    opening: _euros(0),
+    openingDay: today.addDays(-20),
+    limits: const AccountLimits(
+      expiry: ExpiresAfter(1, ExpiryUnit.day),
+      beyond: .stop,
+    ),
+  ),
+  _change(),
+);
+
+/// What is past its last day and still there on the account [id].
+Future<List<LeftUntil>> _passed(String id) async =>
+    (await _store.accounts.watchLimited(today).first)
+        .singleWhere((one) => one.account.id == id)
+        .days
+        .passed;
+
 Future<String> _pocket() async => await _store.accounts.save(
   Account(
     name: 'Ma poche',
@@ -975,6 +1190,7 @@ Future<String> _pocket() async => await _store.accounts.save(
   _change(),
 );
 
+/// A statement of the bank with one line, on 10 December.
 Future<String> _statement(
   int minor,
   String label, {

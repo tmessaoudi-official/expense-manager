@@ -543,6 +543,7 @@
 - [2027-01-01 11:46] ASSUMED (review): import, the answers are kept on the phone after the import, so an undo does not cost them; the reasons of what stayed out are listed before the import, only their number after — because whoever undoes to change one answer would have to give all again. Alternatives: erase them after the import, as the first design said.
 - [2027-01-01 11:46] ASSUMED (review): import, undo: it takes back cash counts, kept amounts and settled loans made since and says so; it waits for a statement that brought a taken-out line again; the undo of a statement older than the import is refused while the import is there; only entries the file does not hold can be brought back one by one — because the ledger must be what it was. Alternatives: refuse the undo as soon as anything was added.
 - [2027-01-01 11:46] ASSUMED (review): import, scope: the backup has a rule of its own (ENG-043); the tables of other apps (ENG-027) come later; the other app's short text is the title of an entry that has no payee; the first steps of Home offer the import until one is there — because a backup holds transfers, repeats and identifiers that a table does not. Alternatives: read the Excel export.
+- [2027-01-01 12:27] AGREED: The import of Money Manager gets one more round (the sixth), two reviewers on the fixes of round five only, before its app is sent
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
