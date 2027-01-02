@@ -7384,9 +7384,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loanNoGift =>
-      'A part of what was lent is settled already: it is no whole gift any more. What is left can be settled.';
+      'A part of what was lent is owed no more: it is no whole gift any more. What is left can be settled.';
 
   @override
-  String get loanGiftMany =>
-      'They cannot all be gifts: a part was already given back or settled. Untick at least one.';
+  String get loanGiftMany => 'They cannot all be gifts. Untick at least one.';
 }

@@ -567,11 +567,13 @@ void main() {
     );
     await tapAndSettle(tester, chip('Revenu'));
     expect(chip('Dépense occasionnelle'), findsNothing);
+    // Who only looked at it finds the mark again.
     await tapAndSettle(tester, chip('Dépense'));
     expect(
       tester.widget<RawChip>(chip('Dépense occasionnelle')).selected,
-      isFalse,
+      isTrue,
     );
+    await tapAndSettle(tester, chip('Revenu'));
     await save(tester);
     expect(await mark(), isFalse);
   });

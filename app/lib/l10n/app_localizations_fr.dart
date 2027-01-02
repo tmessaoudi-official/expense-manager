@@ -7467,9 +7467,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loanNoGift =>
-      'Une partie de ce qui a été prêté est déjà réglée : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.';
+      'Une partie de ce qui a été prêté n’est déjà plus due : ce n’est plus un cadeau entier. Ce qui reste peut être réglé.';
 
   @override
   String get loanGiftMany =>
-      'Ils ne peuvent pas être tous des cadeaux : une partie a déjà été rendue ou réglée. Décochez-en au moins un.';
+      'Ils ne peuvent pas être tous des cadeaux. Décochez-en au moins un.';
 }
