@@ -40,9 +40,13 @@ String repairedFuel(String read) =>
 /// read badly. "1664 BLONDE" keeps its own among names without one.
 List<String> withoutCodes(List<String> names) {
   final before = [for (final name in names) ?_before.firstMatch(name)?[1]];
-  // A word may be first in many names, and "6 OEUFS" is no number of an
-  // article: a longer one or a sign is first in few.
-  final worn = before.where((it) => !_isWord(it) && !_few.hasMatch(it)).length;
+  // A word, a mark ("CRF") or a count ("6 OEUFS", "1,5L EAU") may be first in
+  // many names, the mark again and again: a longer number or a sign is first
+  // in few.
+  final worn = before
+      .where((it) => !_isWord(it) && !_few.hasMatch(it))
+      .where((it) => before.where((other) => other == it).length == 1)
+      .length;
   if (worn < _fewest ||
       worn * 3 < names.length ||
       before.length * 2 < names.length) {
@@ -72,9 +76,9 @@ final _spaces = RegExp(r'\s+');
 final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
 final _figure = RegExp(r'\d');
 
-/// Between two words, as in "YAOURT(BIO", it is a bracket that was cut.
+/// Between two words, as in "RIZ(BIO", it is a bracket that was cut.
 final _bracketInCapitals = RegExp(
-  r'(?<!\p{Lu}{3}(?=\p{Lu}[(\[]\p{Lu}{3}))(\p{Lu})[(\[](?=\p{Lu})',
+  r'(?<!\p{Lu}{2}(?=\p{Lu}[(\[][\p{Lu}\p{N}]{2}))(\p{Lu})[(\[](?=\p{Lu})',
   unicode: true,
 );
 
@@ -108,7 +112,10 @@ final _before = RegExp(
   r'{1,2}?)(?=[\p{L}\p{N}]*\p{L}{3}|\()',
   unicode: true,
 );
-final _few = RegExp(r'^\d{1,2}\s+$');
+final _few = RegExp(
+  r'^(?:\d{1,2}|[x×]\s?\d{1,3}|\d{1,3}\s?[x×]|\d{1,4}(?:[.,]\d{1,3})?\s?(?:k?gr?|[mc]?l))\s+$',
+  caseSensitive: false,
+);
 final _noWord = RegExp(r'[^\p{L}\s.]', unicode: true);
 final _vowel = RegExp('[AEIOUYaeiouyÀ-ÿ]');
 final _mixed = RegExp(r'\p{Ll}\p{Lu}|\p{Lu}{2}\p{Ll}', unicode: true);

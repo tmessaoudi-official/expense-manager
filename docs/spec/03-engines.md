@@ -1285,12 +1285,13 @@ them uses a model, a network request or a paid service.
   16. The name of an article is given as printed, and put right beside it where it cannot be what was printed: a bracket or
       a bar between two capitals (`HU(LE`), a zero between two capitals in a word with no other figure, a hat on an I where
       French has none, a hook in place of an l, the signs at both ends. What could be printed so stays (`YAOURT (X2)`, `CO2`,
-      `YAOURT(BIO`, `7 UP`): only the user knows better. When half of the names have something before them, and four of those, a
+      `RIZ(BIO`, `7 UP`): only the user knows better. When half of the names have something before them, and four of those, a
       third of all, begin with a number of three figures or with a bit that is no word, that column is not of the names, and every
-      one loses it: `6 OEUFS` is a count, and no reason. A fuel has the name of one that exists (`SF98`, `SP9B`,
+      one loses it. A count or what one holds (`6 OEUFS`, `1,5L EAU`) is no reason, nor a mark that comes again (`CRF`). A fuel has the name of one that exists (`SF98`, `SP9B`,
       `spBSE10`).
   17. The price of one is given with its unit, a piece, a kilogram or a litre, when it is printed and the quantity times it makes
-      the amount, to half the smallest unit. Otherwise a figure was misread and there is none. One piece has none.
+      the amount, to half the smallest unit. Otherwise a figure was misread and there is none. One piece has none. What one pack
+      holds is no quantity: `RIZ 5KG 2 x 4,50` is two pieces.
   18. A shop is known again by what all of its receipts print: the number of its company and of this shop of it (a SIRET whose
       last figure is right), then its telephone. Lines that name a client, a fax or a service of the chain give none.
       The payee that the user gave in place of the name that was read, on the last such receipt that holds one of them, is proposed, before

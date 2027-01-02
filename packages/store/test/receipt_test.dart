@@ -511,7 +511,10 @@ void main() {
         final second = await _draft(lines, 'two');
         await _save(second, _spent(3500), _change(), keepsPhoto: true);
         final shown = (await _store.receipts.linesOf(second)).first;
-        expect((shown.label, shown.said), ('Huile de noix', null));
+        expect(
+          (shown.label, shown.said, shown.known, shown.read),
+          ('Huile de noix', null, 'Huile de noix', 'HUILE'),
+        );
         // The user takes it back where they said it: nobody says it any more.
         await _store.receipts.say(
           first,

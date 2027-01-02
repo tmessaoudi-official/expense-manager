@@ -1272,6 +1272,67 @@ void main() {
       expect(find.text('Pain complet'), findsOneWidget);
     });
 
+    testWidgets('says that its price is lost where no line is left', (
+      tester,
+    ) async {
+      receipts.lines = [
+        'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', //
+        'TOTAL 20,00', 'CB 20,00',
+      ];
+      final store = await show(tester);
+      await photograph(tester, form);
+      await openLines(tester, count: 2);
+      await tapAndSettle(tester, pencil('PAIN'));
+      await price(tester, '4');
+      await keep(tester);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      final tunis = (await accounts(
+        tester,
+        store,
+      )).firstWhere((one) => one.name == 'Compte à Tunis');
+      await tester.runAsync(
+        () => store.settings.write(.lastAccount, tunis.id!, now: testNow),
+      );
+      await openDraft(tester);
+      expect(find.byType(ReceiptLines), findsNothing);
+      expect(
+        says('Les prix que vous aviez corrigés sont de nouveau ceux'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      'has its name of before on a saved receipt, and may refuse it',
+      (tester) async {
+        await show(tester);
+        for (final day in ['21/12', '20/12']) {
+          receipts.lines = [
+            for (final line in someReceipt) line.replaceAll('21/12', day),
+          ];
+          await photograph(tester, form);
+          if (day == '21/12') {
+            await tapAndSettle(tester, chip('Courses'));
+            await openLines(tester);
+            await tapAndSettle(tester, pencil('PAIN'));
+            await tester.enterText(name, 'Pain complet');
+            await keep(tester);
+          }
+          await saveIt(tester);
+        }
+        await tapAndSettle(tester, find.text('Opérations'));
+        await tapAndSettle(tester, find.text('Chez Lea').last);
+        await tapAndSettle(tester, find.text('Voir le ticket et ses lignes'));
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        await findAndTap(tester, find.text('Pain complet'));
+        await tester.tap(find.text('Remettre comme sur le ticket'));
+        await letLedgerWork(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('PAIN'), findsOneWidget);
+        expect(find.text('Pain complet'), findsNothing);
+      },
+    );
+
     testWidgets('of an expense that is saved changes nothing of it', (
       tester,
     ) async {
