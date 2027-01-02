@@ -177,7 +177,13 @@ void main() {
       await add(tester);
       await pick(tester, 'Dirham marocain');
       expect(asked(), {'EUR>MAD since 2026-12-12', 'MAD>TND since 2026-12-12'});
-      await tapAndSettle(tester, chip('Aujourd’hui'));
+      await tapAndSettle(
+        tester,
+        find.ancestor(
+          of: find.textContaining('Aujourd’hui'),
+          matching: find.byType(RawChip),
+        ),
+      );
       await tapAndSettle(tester, find.text('14'));
       await tapAndSettle(tester, find.text('OK'));
       expect(asked(), {

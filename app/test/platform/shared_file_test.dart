@@ -76,6 +76,15 @@ void main() {
       );
     });
 
+    test('is not waited for without end', () async {
+      final never = Completer<Object?>();
+      phone.setMockMethodCallHandler(channel, (_) => never.future);
+      await expectLater(
+        PhoneShared.takeFrom(channel, patience: Duration.zero),
+        throwsA(isA<PhotoNotRead>()),
+      );
+    });
+
     test('a PDF has a limit of its own', () async {
       final heavy = Uint8List(10 * 1024 * 1024 + 1);
       answer((_) => heavy);
@@ -108,14 +117,35 @@ void main() {
       expect(phone.read(photoWaitingProvider), [2]);
     });
 
-    test('only the last one', () async {
-      final shared = _Shared([_file(1)]);
+    test('waits behind the one that came before', () async {
+      // Two before the app looked, and one that cannot be read between them.
+      final shared = _Shared([_file(1), const PhotoNotRead(), _file(2)]);
       final phone = app(shared)..read(photoWaitingProvider);
       await pumpEventQueue();
-      shared.come(_file(2));
+      expect(phone.read(photoLostProvider), PhotoLoss.shared);
+      shared.come(_file(3));
       await pumpEventQueue();
-      expect(phone.read(photoWaitingProvider.notifier).take(), [2]);
-      expect(phone.read(photoWaitingProvider), isNull);
+      final waiting = phone.read(photoWaitingProvider.notifier);
+      expect(
+        [for (var at = 0; at < 4; at++) waiting.take()?.single],
+        [
+          1, 2, 3, null, //
+        ],
+      );
+    });
+
+    test('is told when too many wait', () async {
+      final shared = _Shared();
+      final phone = app(shared)..read(photoWaitingProvider);
+      await pumpEventQueue();
+      for (var at = 1; at <= 5; at++) {
+        shared.come(_file(at));
+      }
+      await pumpEventQueue();
+      expect(phone.read(photoLostProvider), isNull);
+      shared.come(_file(6));
+      await pumpEventQueue();
+      expect(phone.read(photoLostProvider), PhotoLoss.shared);
     });
 
     test('takes no place of the photo that the camera left', () async {

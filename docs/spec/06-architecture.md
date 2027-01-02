@@ -321,24 +321,31 @@ build with another file stops. `tool/check_platforms.dart` fails when either cha
 The language file is copied to the code cache of the app, which the phone empties at each update, because the library
 opens it by its name. It holds nothing of the user.
 
-**A PDF** (`CAP-007` acceptance 12) is opened by PDFium, the PDF code of Chrome, on both systems. Each character comes with its place on
-the page, and the lines are put together from those places, so the columns of a receipt stay columns; `ENG-025` sees them as it sees a
-photo. A page without text is drawn at 1600 pixels at most and goes through the reader above. All of it runs away from the screen, one PDF at a
-time. A script in a PDF never runs: the build used holds no engine for one. The first build of each version downloads PDFium from its publisher
-and compares it with a checksum that is written in the package; it adds about 3.4 MB to the app. The licences of the native libraries are
-in `app/licences/native_libraries.txt`, which the build puts beside those of the packages.
+**A PDF** (`CAP-007` acceptance 12) is opened by PDFium, the PDF code of Chrome, on both systems. Each character comes
+with its place on the page, and the lines are put together from those places, so the columns of a receipt stay columns;
+`ENG-025` sees them as it sees a photo. A page without text is drawn, 1400 points wide and 12 800 long at most, and goes
+through the reader above; the first three pages are read so, and ten are shown. A page that would be under 100 points
+wide at that length is left out, and so is one that is missing. All of it runs away from the screen, one PDF at a time.
+One that takes more than a minute is given up, and no other is opened until it ends: nothing can stop the library. A PDF
+made to fill the memory can still close the app; it is kept only once it was opened and drawn, so it does so once. A
+script in a PDF never runs: the build used holds no engine for one. The first build of each version downloads PDFium
+from its publisher and compares it with a checksum that is written in the package; it adds about 3.4 MB to the app. The
+licences of the native libraries are in `app/licences/native_libraries.txt`, which the build puts beside those of the
+packages.
 
 If no reader is good enough on a platform, `CAP-007` acceptance 7 already describes
 the result: quick add opens with the photo attached.
 
 ### 6.3 Sharing a file or an image to the app
 
-Any app of the phone can send anything to this one, so little is taken, and by one door: `SharedFile.kt`, a small channel of the app.
-It takes one picture or one PDF at a time, by the content address that Android gives with the right to read it. A path, and an address of
-the app's own files, are refused: they would be read with the rights of this app. The file is read in memory, away from the screen, up to
-40 MB counted as they come. Nothing of it is written down before it is sealed, and the name that the other app gives it is not used. The
-app has one screen only (`singleTask`), so a shared file never opens a second one on the same ledger; the cost is that a camera left
-open closes when the app is opened again by its icon. What is shared waits for the lock (`TRU-001`), and goes with the rest when all is erased.
+Any app of the phone can send anything to this one, so little is taken, and by one door: `SharedFile.kt`, a small
+channel of the app. It takes one picture or one PDF at a time, by the content address that Android gives with the right
+to read it. A path, and an address of the app's own files, are refused, and the user is told: they would be read with
+the rights of this app. The file is read in memory, away from the screen, up to 40 MB counted as they come, and is given
+up after a minute. Up to five wait, each opened in its turn. Nothing of it is written down before it is sealed, and the
+name that the other app gives it is not used. The app has one screen only (`singleTask`), so a shared file never opens a
+second one on the same ledger; the cost is that a camera left open closes when the app is opened again by its icon. What
+is shared waits for the lock (`TRU-001`), and goes with the rest when all is erased.
 
 The package receive_sharing_intent 1.9.0 was planned for it and is not used: it copies the file under the name that the other app
 gives, unchecked, which can overwrite the files of this one [Verified: read in its source, 2026-12-31].

@@ -66,6 +66,9 @@ void main() {
     expect(shared, contains('if (read.size() + length > largest) return null'));
     expect(shared, isNot(contains('java.io.File')));
     expect(shared, isNot(contains('DISPLAY_NAME')));
+    // One that is refused is told, and one that never comes stops no other.
+    expect(shared, contains('waiting.add(Shared(fileOf(intent)))'));
+    expect(shared, contains('thread(name = "shared file")'));
   });
 
   test('iPhone: covered from the moment it leaves the front', () {

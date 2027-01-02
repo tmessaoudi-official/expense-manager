@@ -5039,7 +5039,7 @@
   },
   "seriesAutopayHelp": "Par prélèvement : rien à faire le jour venu.",
   "@seriesAutopayHelp": {
-    "description": "Under the choice of the dates that are shown."
+    "description": "Under the switch."
   },
   "seriesNameHelp": "Pour distinguer deux contrats chez le même.",
   "@seriesNameHelp": {
@@ -5051,7 +5051,7 @@
   },
   "seriesUnknownChargeHelp": "Le prix ne sera pas surveillé.",
   "@seriesUnknownChargeHelp": {
-    "description": "Under the choice of the dates that are shown."
+    "description": "Under the switch."
   },
   "seriesTrial": "Période d’essai",
   "@seriesTrial": {
@@ -9014,7 +9014,7 @@
   },
   "seriesVariableHelp": "Comme l’électricité ou un salaire\u00a0: indiquez un montant habituel.",
   "@seriesVariableHelp": {
-    "description": "Under the choice of the dates that are shown."
+    "description": "Under the switch."
   },
   "reviewAnswered": "Vos réponses peuvent encore changer cette semaine.",
   "@reviewAnswered": {
@@ -9928,7 +9928,7 @@
   "@receiptFileHint": {
     "description": "Under the way to the files of the phone"
   },
-  "receiptFileNotOpened": "Ce fichier n’a pas pu être ouvert.",
+  "receiptFileNotOpened": "Ce fichier n’a pas pu être ouvert. Essayez avec une photo ou une capture d’écran.",
   "@receiptFileNotOpened": {
     "description": "A PDF or another file that is no receipt"
   },
@@ -10011,5 +10011,9 @@
         "example": "12 rajab 1448"
       }
     }
+  },
+  "receiptPdfNotShown": "Ce PDF ne peut pas être affiché.",
+  "@receiptPdfNotShown": {
+    "description": "In the page of a PDF that is kept"
   }
 }

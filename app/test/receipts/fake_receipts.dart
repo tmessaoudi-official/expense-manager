@@ -91,6 +91,8 @@ final class FakeReceipts
   /// opened.
   List<String>? words = someReceipt;
 
+  int pages = 1;
+
   /// The PDF asks for a password.
   bool isPdfLocked = false;
 
@@ -230,8 +232,12 @@ final class FakeReceipts
   Future<List<GreyPaper>> forReader(Uint8List file) async => [_grey];
 
   @override
-  Future<List<Uint8List>> pictures(Uint8List file) async =>
-      words == null ? const [] : [somePhoto];
+  Future<List<PdfPicture>> pictures(Uint8List file) async => words == null
+      ? const []
+      : [
+          for (var at = 0; at < pages; at++)
+            (jpeg: somePhoto, width: 300, height: 400),
+        ];
 
   bool isTooLarge = false;
 

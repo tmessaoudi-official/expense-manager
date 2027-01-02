@@ -83,21 +83,34 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
   /// What was looked for before the last [forget] is of no use.
   int _round = 0;
 
-  /// The one of the camera goes first. Of those that are shared, only the last
-  /// one waits.
-  Uint8List? _shared;
+  /// The one of the camera goes first, then those that are shared, in their
+  /// order.
+  final List<Uint8List> _shared = [];
 
+  /// They are in memory while the lock is closed. More is said to be lost.
+  static const _most = 5;
+
+  /// All that came since the last time.
   Future<void> _receive() async {
     final round = _round;
-    try {
-      final file = await ref.read(sharedFileProvider).receive();
-      if (!ref.mounted || round != _round || file == null) return;
-      if (state == null || identical(state, _shared)) state = file;
-      _shared = file;
-    } on FileTooLarge {
-      _say(.tooLarge, round);
-    } on Exception {
-      _say(.shared, round);
+    for (var at = 0; at < _most; at++) {
+      try {
+        final file = await ref.read(sharedFileProvider).receive();
+        if (!ref.mounted || round != _round || file == null) return;
+        if (_shared.length == _most) {
+          _say(.shared, round);
+          continue;
+        }
+        _shared.add(file);
+        state ??= file;
+      } on FileTooLarge {
+        _say(.tooLarge, round);
+      } on PhotoNotRead {
+        _say(.shared, round);
+      } on Exception {
+        return _say(.shared, round);
+      }
+      if (!ref.mounted || round != _round) return;
     }
   }
 
@@ -139,15 +152,17 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
   /// All that the phone holds of the user goes, this too.
   void forget() {
     _round++;
-    _shared = null;
+    _shared.clear();
     state = null;
     ref.read(photoLostProvider.notifier).forget();
   }
 
   Uint8List? take() {
     final photo = state;
-    if (identical(photo, _shared)) _shared = null;
-    state = _shared;
+    if (_shared.isNotEmpty && identical(photo, _shared.first)) {
+      _shared.removeAt(0);
+    }
+    state = _shared.firstOrNull;
     return photo;
   }
 }

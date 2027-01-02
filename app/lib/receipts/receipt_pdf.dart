@@ -41,13 +41,19 @@ abstract interface class ReceiptPdfs {
 
   /// Its pages as pictures that are put one under the other. None when it
   /// cannot be opened.
-  Future<List<Uint8List>> pictures(Uint8List file);
+  Future<List<PdfPicture>> pictures(Uint8List file);
 }
+
+/// A piece of a page, a JPEG, and its size in points.
+typedef PdfPicture = ({Uint8List jpeg, int width, int height});
 
 final receiptPdfsProvider = Provider<ReceiptPdfs>((ref) => const PhonePdfs());
 
 final class PhonePdfs implements ReceiptPdfs {
-  const new();
+  const new({this.patience = const Duration(minutes: 1)});
+
+  /// A file can be made so that opening it never ends.
+  final Duration patience;
 
   /// A receipt has one or two. More is a catalogue.
   static const mostPages = 10;
@@ -67,13 +73,29 @@ final class PhonePdfs implements ReceiptPdfs {
   /// Of one page, with all its pictures.
   static const int _longest = 12 * tallest;
 
+  /// Of one page that is read as a photo: the reader holds it whole.
+  static const int longestRead = 8 * tallest;
+
   /// The library can do one thing at a time.
   static Future<void> _last = Future.value();
 
-  static Future<T> _inTurn<T>(Future<T> Function() work) {
+  /// What runs now was given up. Nothing can stop it: what comes meanwhile is
+  /// not opened, rather than left to wait behind it.
+  static bool _isStuck = false;
+
+  /// Null when it took too long.
+  Future<T?> _inTurn<T>(Future<T?> Function() work) async {
+    if (_isStuck) return null;
     final mine = _last.then((_) => work());
-    _last = mine.then((_) {}, onError: (_) {});
-    return mine;
+    void end(Object? _) => _isStuck = false;
+    _last = mine.then(end, onError: end);
+    return await mine.timeout(
+      patience,
+      onTimeout: () {
+        _isStuck = true;
+        return null;
+      },
+    );
   }
 
   @override
@@ -81,12 +103,12 @@ final class PhonePdfs implements ReceiptPdfs {
       _inTurn(() => _away(file, _lines));
 
   @override
-  Future<List<GreyPaper>> forReader(Uint8List file) =>
-      _inTurn(() async => await _away(file, _greys) ?? const []);
+  Future<List<GreyPaper>> forReader(Uint8List file) async =>
+      await _inTurn(() => _away(file, _greys)) ?? const [];
 
   @override
-  Future<List<Uint8List>> pictures(Uint8List file) =>
-      _inTurn(() async => await _away(file, _pictures) ?? const []);
+  Future<List<PdfPicture>> pictures(Uint8List file) async =>
+      await _inTurn(() => _away(file, _pictures)) ?? const [];
 
   static Future<T?> _away<T>(Uint8List file, T Function(_Pdf) work) =>
       Isolate.run(() => _Pdf.opened(file, work));
@@ -98,39 +120,52 @@ final class PhonePdfs implements ReceiptPdfs {
 
   static List<GreyPaper> _greys(_Pdf pdf) => [
     for (var page = 0; page < min(pdf.pages, mostRead); page++)
-      pdf.drawn(page, width: _read, longest: _longest, (width, height, draw) {
-        final points = draw(0, height);
-        return (
-          grey: Uint8List.fromList([
-            // Blue, green, red, and one that is not used.
-            for (var at = 0; at < points.length; at += 4)
-              (points[at] * 29 + points[at + 1] * 150 + points[at + 2] * 77) >>
-                  8,
-          ]),
-          width: width,
-          height: height,
-        );
+      ?pdf.drawn(page, width: _read, longest: longestRead, (
+        width,
+        height,
+        draw,
+      ) {
+        final grey = Uint8List(width * height);
+        var to = 0;
+        // A piece at a time: the colours take four times as much.
+        for (var top = 0; top < height; top += tallest) {
+          final points = draw(top, min(tallest, height - top));
+          // Blue, green, red, and one that is not used.
+          for (var at = 0; at < points.length; at += 4) {
+            grey[to++] =
+                (points[at] * 29 +
+                    points[at + 1] * 150 +
+                    points[at + 2] * 77) >>
+                8;
+          }
+        }
+        return (grey: grey, width: width, height: height);
       }),
   ];
 
-  static List<Uint8List> _pictures(_Pdf pdf) => [
+  static List<PdfPicture> _pictures(_Pdf pdf) => [
     for (var page = 0; page < min(pdf.pages, mostPages); page++)
-      ...pdf.drawn(
+      ...?pdf.drawn(
         page,
         width: _drawn,
         longest: _longest,
         (width, height, draw) => [
           for (var top = 0; top < height; top += tallest)
-            image.encodeJpg(
-              image.Image.fromBytes(
+            if (min(tallest, height - top) case final tall)
+              (
+                jpeg: image.encodeJpg(
+                  image.Image.fromBytes(
+                    width: width,
+                    height: tall,
+                    bytes: draw(top, tall).buffer,
+                    numChannels: 4,
+                    order: image.ChannelOrder.bgra,
+                  ),
+                  quality: 85,
+                ),
                 width: width,
-                height: min(tallest, height - top),
-                bytes: draw(top, min(tallest, height - top)).buffer,
-                numChannels: 4,
-                order: image.ChannelOrder.bgra,
+                height: tall,
               ),
-              quality: 85,
-            ),
         ],
       ),
   ];
@@ -177,7 +212,7 @@ final class _Pdf {
 
   int get pages => _library.FPDF_GetPageCount(_document);
 
-  T? _page<T>(int number, T Function(FPDF_PAGE) work) {
+  T? _page<T>(int number, T? Function(FPDF_PAGE) work) {
     final page = _library.FPDF_LoadPage(_document, number);
     if (page == nullptr) return null;
     try {
@@ -236,8 +271,12 @@ final class _Pdf {
     ];
   });
 
-  /// The page [number], [width] points wide unless it would be too long.
-  T drawn<T>(
+  /// No paper is so thin once it is [drawn]. A file can say any size.
+  static const _thinnest = 100;
+
+  /// The page [number], [width] points wide unless it would be too long. Null
+  /// when it is not there, or is no paper.
+  T? drawn<T>(
     int number,
     T Function(int width, int height, _Draw draw) work, {
     required int width,
@@ -245,14 +284,15 @@ final class _Pdf {
   }) => _page(number, (page) {
     final long =
         _library.FPDF_GetPageHeightF(page) / _library.FPDF_GetPageWidthF(page);
-    final wide = max(1, min(width, longest ~/ long));
-    final tall = max(1, (wide * long).round());
+    if (!long.isFinite || long <= 0 || longest / long < _thinnest) return null;
+    final wide = min(width, longest ~/ long);
+    final tall = (wide * long).round().clamp(1, longest);
     return work(
       wide,
       tall,
       (top, height) => _draw(page, wide, tall, top, height),
     );
-  })!;
+  });
 
   /// Blue, green, red, and one byte that is not used.
   static const _points = 3;

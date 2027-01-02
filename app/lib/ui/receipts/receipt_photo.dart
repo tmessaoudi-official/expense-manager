@@ -75,7 +75,7 @@ class _FirstPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(pdfPicturesProvider(file)).value?.firstOrNull) {
-        final picture? => _top(context, picture),
+        final picture? => _top(context, picture.jpeg),
         null => ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainerHigh,
           child: const Icon(Icons.picture_as_pdf_outlined, size: 40),
@@ -131,34 +131,65 @@ class _PdfScreen extends ConsumerWidget {
             child: CircularProgressIndicator(),
           ),
           final pictures? when pictures.isNotEmpty => LayoutBuilder(
-            builder: (context, space) => InteractiveViewer(
-              // It is as long as it needs to be, and is pushed up to be read.
-              constrained: false,
+            // It is as long as it needs to be, and is pushed up to be read.
+            builder: (context, space) => InteractiveViewer.builder(
               minScale: 1,
               maxScale: 8,
-              child: Semantics(
+              builder: (context, seen) => Semantics(
                 image: true,
                 label: texts.receiptPdf,
-                child: SizedBox(
+                child: _Pages(
+                  pictures,
                   width: space.maxWidth,
-                  child: Column(
-                    children: [
-                      for (final one in pictures)
-                        Image.memory(
-                          one,
-                          width: space.maxWidth,
-                          fit: BoxFit.fitWidth,
-                          excludeFromSemantics: true,
-                        ),
-                    ],
-                  ),
+                  from: seen.point0.y - space.maxHeight,
+                  to: seen.point2.y + space.maxHeight,
                 ),
               ),
             ),
           ),
-          _ => Message(sentence: texts.receiptFileNotOpened),
+          _ => Message(sentence: texts.receiptPdfNotShown),
         },
       ),
     );
+  }
+}
+
+/// The pages one under the other, and only the pictures between [from] and
+/// [to]: ten long pages would fill the memory of the phone.
+class _Pages extends StatelessWidget {
+  const new(
+    this.pictures, {
+    required this.width,
+    required this.from,
+    required this.to,
+  });
+
+  final List<PdfPicture> pictures;
+  final double width;
+  final double from;
+  final double to;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = <Widget>[];
+    var top = 0.0;
+    for (final one in pictures) {
+      final tall = width * one.height / one.width;
+      all.add(
+        SizedBox(
+          width: width,
+          height: tall,
+          child: top < to && top + tall > from
+              ? Image.memory(
+                  one.jpeg,
+                  fit: BoxFit.fill,
+                  excludeFromSemantics: true,
+                )
+              : null,
+        ),
+      );
+      top += tall;
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: all);
   }
 }

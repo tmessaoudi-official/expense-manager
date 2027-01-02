@@ -257,6 +257,19 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     if (outside.mounted) tell(outside, said);
   }
 
+  Future<void> _discard(String id) async {
+    final (texts, close) = (context.texts, closing(context));
+    final isSure = await confirm(
+      context,
+      title: texts.receiptDiscardTitle,
+      body: texts.receiptDiscardBody,
+      action: texts.receiptDiscard,
+    );
+    if (!isSure || !mounted) return;
+    await ref.read(receiptDeskProvider).discard(id);
+    close();
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
@@ -298,6 +311,12 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                 FilledButton(
                   onPressed: () => unawaited(_work()),
                   child: Text(texts.receiptAgain),
+                ),
+              // One that fails each time would stay among the drafts for good.
+              if (widget.id case final id? when trouble == _Trouble.failed)
+                OutlinedButton(
+                  onPressed: () => unawaited(_answer(() => _discard(id))),
+                  child: Text(texts.receiptDiscard),
                 ),
               if (widget.id == null && trouble != _Trouble.noAccount)
                 OutlinedButton(

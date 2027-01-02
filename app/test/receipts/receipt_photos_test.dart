@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:store/store.dart';
@@ -67,6 +69,21 @@ void main() {
     expect(text(onDisk), isNot(contains('JFIF')));
     expect(onDisk.sublist(0, 3), isNot([0xff, 0xd8, 0xff]));
     expect(text(onDisk), isNot(contains(text(photo.sublist(100, 116)))));
+  });
+
+  test('a large PDF is sealed and opened away from the screen', () async {
+    final large = Uint8List(6 * 1024 * 1024)..setAll(0, '%PDF-1.4'.codeUnits);
+    var longest = Duration.zero;
+    final since = Stopwatch()..start();
+    final beat = Timer.periodic(const Duration(milliseconds: 1), (_) {
+      if (since.elapsed > longest) longest = since.elapsed;
+      since.reset();
+    });
+    final kept = await store.receipts.read(await photos.begin(large));
+    expect(await photos.open(kept!.photo!), large);
+    beat.cancel();
+    expect(kept.photo!.sha256, '${sha256.convert(large)}');
+    expect(longest, lessThan(const Duration(milliseconds: 120)));
   });
 
   test('the same photo is never sealed alike', () async {

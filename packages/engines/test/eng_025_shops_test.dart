@@ -292,6 +292,26 @@ CB 4.90
       );
     });
 
+    test('is the name at the top when the slip has a longer form of it', () {
+      for (final (head, foot) in [
+        ('LECLERC', 'E LECLERC'),
+        ('AUCHAN', 'SA AUCHAN'),
+        ('DUPONT', 'BOULANGERIE DUPONT'),
+      ]) {
+        for (final town in ['BELLEVILLE\n95130\n', '']) {
+          expect(read(receipt(head, '$foot\n$town')).shop, head);
+        }
+      }
+    });
+
+    test('may have an hour in its name', () {
+      expect(read(receipt('EPICERIE 24H', '')).shop, 'EPICERIE 24H');
+      for (final hours in ['Ouvert jusqu’à 22h', '9h30-20h', '9 h à 21 h']) {
+        expect(read(receipt('CHEZ LEA\n$hours', '')).shop, 'CHEZ LEA');
+        expect(read(receipt(hours, 'CHEZ LEA\n')).shop, 'CHEZ LEA');
+      }
+    });
+
     test('keeps a town that is no other name', () {
       expect(read(receipt('BELLEVILLE', '')).shop, 'BELLEVILLE');
     });
@@ -323,6 +343,96 @@ CB 2,30
       );
       expect(items(draft)[1], ('REMISE', -250, null));
     });
+  });
+
+  group('an article whose amount was not read', () {
+    int? ofWhat(String text) =>
+        read(text).items.where((one) => one.amount.isNegative).first.discountOf;
+
+    test('has the discount right under it, and not the one above it', () {
+      expect(
+        ofWhat('''
+CHEZ LEA
+PAIN 1,20
+BEURRE DOUX 2,5
+REMISE -0,50
+LAIT 0,95
+TOTAL 4,15
+CB 4,15
+'''),
+        null,
+      );
+      // Its amount is gone altogether.
+      expect(
+        ofWhat('''
+CHEZ LEA
+PAIN 1,20
+BEURRE DOUX
+REMISE -0,50
+LAIT 0,95
+TOTAL 4,15
+CB 4,15
+'''),
+        null,
+      );
+    });
+
+    test('has the discount that names it, wherever it stands', () {
+      expect(
+        ofWhat('''
+CHEZ LEA
+BEURRE DOUX 2,5
+PAIN 1,20
+REMISE BEURRE -0,50
+LAIT 0,95
+TOTAL 4,15
+CB 4,15
+'''),
+        null,
+      );
+      expect(
+        ofWhat('''
+CHEZ LEA
+PAIN 1,20
+BEURRE DOUX 2,5
+BEURRE SALE 2,00
+LAIT 0,95
+REMISE BEURRE -0,50
+TOTAL 6,15
+CB 6,15
+'''),
+        null,
+      );
+    });
+
+    test('has the discount that is told again under what was paid', () {
+      final draft = read('''
+CHEZ LEA
+LAIT 1,00
+LAIT DE COCO 3,0
+TOTAL 4,00
+BON IMMEDIAT 0,50
+RESTE A PAYER 3,50
+CB 3,50
+LAIT DE COCO 0,50
+TOTAL BON IMMEDIAT 0,50
+''');
+      expect(draft.total, Money(350, euro));
+      expect(items(draft), [('LAIT', 100, null), ('BON IMMEDIAT', -50, null)]);
+    });
+  });
+
+  test('of two articles that a discount names, it is of the one above it', () {
+    final draft = read(
+      'CHEZ LEA\nYAOURT FRAISE 2,00\nYAOURT NATURE 2,00\n'
+      'REMISE YAOURT -0,50\nTOTAL 3,50\nCB 3,50',
+    );
+    expect(items(draft).last, ('REMISE YAOURT', -50, 1));
+    final apart = read(
+      'CHEZ LEA\nYAOURT FRAISE 2,00\nYAOURT NATURE 2,00\nPAIN 1,00\n'
+      'REMISE YAOURT -0,50\nTOTAL 4,50\nCB 4,50',
+    );
+    expect(items(apart).last, ('REMISE YAOURT', -50, null));
   });
 
   test('the sign of a rate may stand in the head of the table alone', () {
@@ -439,6 +549,7 @@ TOTAL 1,20
 CB 1,20
 LE 25/07/26 A 16:00:01
 BELMARCHE BELLEVILLE
+95130 BELLEVILLE
 ''');
     expect(draft.shop, 'BELMARCHE');
   });
