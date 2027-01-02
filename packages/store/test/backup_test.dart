@@ -267,6 +267,7 @@ void main() {
       SettingKey.budgetsOccasionalOut,
       SettingKey.usualOccasionalOut,
       SettingKey.amountsHidden,
+      SettingKey.transactionsCalendar,
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
       SettingKey.learnsSince,

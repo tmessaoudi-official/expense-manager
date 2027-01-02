@@ -854,10 +854,12 @@ reader itself has only run on a computer: the user's phone is its first real one
 each): photos and PDFs in the backup and in the export, what is learnt from moved lines, the purge after
 90 days. **Built on 2026-12-31 in the evening, for the next app:** four more shops, a discount that follows its article, a receipt that is a
 PDF (its own text is read, no photo needed), a picture or a PDF shared by another app, and the dates of `SET-006` (both, usual or Hijri).
+Its app is sent, 2027-01-01 at 00:06. Its five rounds of review are done; the repairs of the fifth, all about which article a discount
+follows, were read by nobody else: 20,000 receipts that a program made show none that is read worse than before.
 **For whom an expense was paid (`WPK-029`, `DCN-039`) is built, 2026-12-31**, asked for that evening: a name on a part
 of an expense, one page that divides by category and by name, the list filtered by a name, what each month noted for each, and a name changed,
 joined or removed. Tables version 23; its app is sent. Then the order agreed on 2026-12-31 at 21:47 (Decisions Log): the calendar of the
-month (`FOR-008`), one payment a month with « to check », Lent and borrowed, events, and the import of Money Manager. A bank file is still to come: it begins point 3 below.
+month (`FOR-008`, built in the first hour of 2027), one payment a month with « to check », Lent and borrowed, events, and the import of Money Manager. A bank file is still to come: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,

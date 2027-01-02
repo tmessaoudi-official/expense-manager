@@ -22,6 +22,37 @@ final monthsProvider = StreamProvider.autoDispose.family<Months, MonthRange>(
   retry: (_, _) => null,
 );
 
+/// The days of a month for the calendar (`ENG-037`).
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final monthDaysProvider = StreamProvider.autoDispose.family<MonthDays, Month>(
+  (ref, month) => ref
+      .watch(storeProvider)
+      .months
+      .watchDays(month, today: ref.watch(todayProvider)),
+  retry: (_, _) => null,
+);
+
+/// Whether the transactions are seen as a calendar. Null until it is read: one
+/// would show for a moment in the place of the other.
+final seesCalendarProvider = Provider<bool?>(
+  (ref) => switch (ref.watch(settingsProvider)) {
+    AsyncValue(value: final settings?) =>
+      settings[SettingKey.transactionsCalendar] == 'yes',
+    AsyncValue(hasError: true) => false,
+    _ => null,
+  },
+);
+
+Future<void> seeCalendar(WidgetRef ref, {required bool isOn}) => ref
+    .read(storeProvider)
+    .settings
+    .write(
+      SettingKey.transactionsCalendar,
+      isOn ? 'yes' : 'no',
+      now: ref.read(clockProvider)().toUtc(),
+    );
+
 /// Whether the results of the months are first shown without the occasional
 /// expenses. Off until it is asked for (`LED-013`).
 final leavesOccasionalOutProvider = Provider<bool>(
