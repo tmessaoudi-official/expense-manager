@@ -443,3 +443,9 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
 - **Ruling:** 2026-12-31, and 2027-01-01 for the order. Once a month the app lists the accounts and the user says for each one whether the bank says the same. What nobody can explain is "not explained", on
   its own line, never an expense. The page of a bill says what it cost through time. Both only read or confirm what is there: the app adjusts nothing by itself. They come before the prices of
   what is on the tickets.
+
+### DCN-046 — A receipt that is read wrong is put right once
+- **Status:** Ruled
+- **Ruling:** 2027-01-01. The name of a shop comes from several clues, and stays empty when they do not settle it. What is clearly misread in the name
+  of an article is repaired. The user puts a name or a price right with a touch, and the app remembers it for that shop. What was weighed or
+  counted is shown. A receipt can be shared by hand to have it checked.

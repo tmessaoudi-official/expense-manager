@@ -102,7 +102,7 @@ typedef KeptLine = ({
 const ItemSaid _nothingSaid = (name: null, amount: null);
 
 /// What the user said of a line that prints this, and was read as that.
-typedef _Said = ({String printed, Money read, ItemSaid said});
+typedef _Said = ({String printed, Money? read, ItemSaid said});
 
 /// The receipts that were photographed (`CAP-007`, `CAP-011`). A draft holds
 /// the photo and what was read of it, so that it outlives the app; the entry is
@@ -198,7 +198,10 @@ final class ReceiptRepository {
         updatedAt: Value(change.at),
       ),
     );
-    final said = await _saidOf(row);
+    final now = await _saidOf(row);
+    // Read in another currency it may have no line at all, and then it is read
+    // in its own again.
+    final said = now.isEmpty ? await _namedBefore(row) : now;
     await _dropLines(id, change);
     await _db.batch((batch) {
       for (final (order, item) in draft.items.indexed) {
@@ -232,6 +235,32 @@ final class ReceiptRepository {
       }
     });
   });
+
+  /// The names that the user gave to the last lines that [receipt] had. What
+  /// they cost was of a currency that is not known any more.
+  Future<List<_Said>> _namedBefore(ReceiptRow receipt) async {
+    final gone =
+        await (_db.select(_lines)
+              ..where(
+                (row) =>
+                    row.receiptId.equals(receipt.id) &
+                    row.deletedAt.isNotNull(),
+              )
+              ..orderBy([
+                (row) => OrderingTerm.desc(row.deletedAt),
+                (row) => OrderingTerm(expression: row.sortOrder),
+              ]))
+            .get();
+    return [
+      for (final row in gone)
+        if (row.deletedAt == gone.first.deletedAt)
+          (
+            printed: row.labelRaw,
+            read: null,
+            said: (name: row.labelSaid, amount: null),
+          ),
+    ];
+  }
 
   /// What the user said of the lines of [receipt], in their order.
   Future<List<_Said>> _saidOf(ReceiptRow receipt) async => [

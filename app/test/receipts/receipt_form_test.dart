@@ -54,7 +54,7 @@ ReceiptAtHand _hand(
 }) => ReceiptAtHand(
   id: 'draft',
   form: _form(draft),
-  draft: draft,
+  read: draft,
   accounts: accounts,
 );
 

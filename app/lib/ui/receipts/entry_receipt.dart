@@ -8,8 +8,11 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/receipts/add_receipt.dart';
+import 'package:expense_manager/ui/receipts/receipt_counted.dart';
+import 'package:expense_manager/ui/receipts/receipt_line_form.dart';
 import 'package:expense_manager/ui/receipts/receipt_parts.dart';
 import 'package:expense_manager/ui/receipts/receipt_photo.dart';
+import 'package:expense_manager/ui/receipts/receipt_share_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:store/store.dart';
@@ -85,6 +88,48 @@ class KeptReceiptScreen extends ConsumerWidget {
     if (isDone && navigator.mounted) navigator.pop();
   }
 
+  /// What it was made of, then where it went. Null when neither is known.
+  String? _under(BuildContext context, KeptLine line, Category? category) {
+    final said = [
+      ?countedSaid(
+        context,
+        quantityMilli: line.quantityMilli,
+        unit: line.unit,
+        unitPrice: line.unitPrice,
+        currency: line.amount.currency,
+      ),
+      ?category?.nameIn(context.language),
+    ];
+    return said.isEmpty ? null : said.join('\n');
+  }
+
+  Future<void> _fix(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    int order,
+    KeptLine line,
+  ) => fixLine(
+    context,
+    (
+      printed: line.printed,
+      name: line.read,
+      amount: line.amountRead ?? line.amount,
+      said: (
+        name: line.label == line.read ? null : line.label,
+        amount: line.amountRead == null ? null : line.amount,
+      ),
+      known: null,
+      isInEntry: line.categoryId != null,
+      isSaved: true,
+    ),
+    canCost: (amount) => amount.isNegative == line.amount.isNegative,
+    onSaid: (said) async {
+      await ref.read(receiptDeskProvider).say(id, order, said);
+      if (context.mounted) ref.invalidate(receiptLinesProvider(id));
+    },
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
@@ -124,18 +169,28 @@ class KeptReceiptScreen extends ConsumerWidget {
                     children: [
                       if (kept != null) _photo(context, ref, kept.photo),
                       if (lines != null && lines.isEmpty)
-                        ReceiptNote(texts.receiptNoLines),
+                        ReceiptNote(texts.receiptNoLines)
+                      else if (lines != null)
+                        ReceiptNote(texts.receiptFixHint),
                     ],
                   ),
                 ),
-                for (final line in lines ?? const <KeptLine>[])
+                for (final (order, line)
+                    in (lines ?? const <KeptLine>[]).indexed)
                   LedgerTile(
                     title: line.label,
-                    subtitle: categories[line.categoryId]?.nameIn(
-                      context.language,
+                    subtitle: _under(
+                      context,
+                      line,
+                      categories[line.categoryId],
                     ),
                     money: line.amount,
-                    onTap: null,
+                    onTap: () => _fix(context, ref, kept!.id, order, line),
+                  ),
+                if (kept != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ShareReceipt(kept.id),
                   ),
               ],
             ),

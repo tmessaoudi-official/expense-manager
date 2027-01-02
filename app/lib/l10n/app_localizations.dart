@@ -12843,6 +12843,174 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'ne correspond plus au comptage du {day}'**
   String accountCountedNoMore(String day);
+
+  /// Under a printed line of several articles: how many, and the price of one
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} × {price}'**
+  String receiptByPiece(String count, String price);
+
+  /// Under a printed line that was weighed
+  ///
+  /// In fr, this message translates to:
+  /// **'{weight} kg × {price}/kg'**
+  String receiptByKilo(String weight, String price);
+
+  /// Under a printed line of a liquid, such as fuel
+  ///
+  /// In fr, this message translates to:
+  /// **'{volume} L × {price}/L'**
+  String receiptByLitre(String volume, String price);
+
+  /// Name of the pencil beside a printed line
+  ///
+  /// In fr, this message translates to:
+  /// **'Corriger {name}'**
+  String receiptFix(String name);
+
+  /// Title of the page that puts a printed line right
+  ///
+  /// In fr, this message translates to:
+  /// **'Corriger cette ligne'**
+  String get receiptFixTitle;
+
+  /// What was read of a printed line, above its correction
+  ///
+  /// In fr, this message translates to:
+  /// **'Lu sur le ticket : « {printed} », {amount}'**
+  String receiptFixPrinted(String printed, String amount);
+
+  /// The name of something bought, on the page that puts a printed line right
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get receiptFixName;
+
+  /// Under the name of a printed line that is being corrected
+  ///
+  /// In fr, this message translates to:
+  /// **'Le nom est retenu pour les prochains tickets de ce magasin.'**
+  String get receiptFixKept;
+
+  /// What a printed line cost, on the page that puts it right
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix'**
+  String get receiptFixPrice;
+
+  /// What a printed discount took off, on the page that puts it right
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant de la remise'**
+  String get receiptFixDiscount;
+
+  /// Why the price of a printed line of a saved entry cannot be corrected here
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette ligne a sa propre catégorie : son prix se change dans l’opération.'**
+  String get receiptFixInEntry;
+
+  /// Under the price of a printed line of a saved entry, on the page that puts it right
+  ///
+  /// In fr, this message translates to:
+  /// **'Le total de l’opération ne change pas.'**
+  String get receiptFixTotalStays;
+
+  /// Button: takes back what the user corrected of a printed line
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre comme sur le ticket'**
+  String get receiptFixAsRead;
+
+  /// On the button that saves a corrected line, while its name is missing
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un nom à cette ligne'**
+  String get receiptFixGapName;
+
+  /// On the button that saves a corrected line, while its amount is zero
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnez un montant à cette ligne'**
+  String get receiptFixGapPrice;
+
+  /// On the button that saves a corrected line, when a discount would be worth more than what it was given on
+  ///
+  /// In fr, this message translates to:
+  /// **'Remise plus grande que l’article'**
+  String get receiptFixGapDiscount;
+
+  /// Above the printed lines of a receipt that is saved
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez une ligne pour corriger son nom ou son prix.'**
+  String get receiptFixHint;
+
+  /// Above the printed lines, after the currency of the receipt changed
+  ///
+  /// In fr, this message translates to:
+  /// **'Les prix que vous aviez corrigés sont de nouveau ceux du ticket : il est lu dans une autre devise.'**
+  String get receiptPricesLost;
+
+  /// Button on a receipt: opens what would be shared with whoever helps when it was misread
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager pour vérifier'**
+  String get receiptShare;
+
+  /// Title of the page that shows what would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager ce ticket'**
+  String get receiptShareTitle;
+
+  /// Top of the page that shows what would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour faire vérifier une erreur de lecture : un seul fichier, avec la photo et le texte lu. L’application n’envoie rien : vous choisissez à qui le donner.'**
+  String get receiptShareWhy;
+
+  /// Warning on the page that shows what would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'Regardez avant de partager : un ticket peut porter un nom, une adresse ou la fin d’un numéro de carte.'**
+  String get receiptShareLook;
+
+  /// Part of the page that shows what would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo'**
+  String get receiptSharePhoto;
+
+  /// Under the photo that would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est la copie gardée, parfois plus petite que celle qui a été lue.'**
+  String get receiptShareSmaller;
+
+  /// Part of the page that shows what would be shared
+  ///
+  /// In fr, this message translates to:
+  /// **'Le texte lu'**
+  String get receiptShareText;
+
+  /// In the place of the text that would be shared, while amounts are hidden
+  ///
+  /// In fr, this message translates to:
+  /// **'Masqué avec les montants. Il sera dans le fichier.'**
+  String get receiptShareHidden;
+
+  /// Button: opens the sheet of the phone that gives a file to another app
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir à qui l’envoyer'**
+  String get receiptShareSend;
+
+  /// The sheet of the phone did not open
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier n’a pas pu être partagé. Réessayez.'**
+  String get receiptShareFailed;
 }
 
 class _AppLocalizationsDelegate

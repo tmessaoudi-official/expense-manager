@@ -124,6 +124,11 @@ const _typed = {
   'receipt: read': '18 € | 5,00 € | 15,00 € | -2,00 €',
   'receipt: read, some lines ticked': '5,00 € | 15,00 € | -2,00 €',
   'receipt: read, without its shop': '18 €',
+  'receipt: read, with weights':
+      '11,59 € | 1,22 € | 7,40 € | 2,97 € | 0,175 kg × 6,99 €/kg '
+      '| 3 × 0,99 €',
+  'receipt: a line to put right':
+      '5,00 € | Lu sur le ticket : « PAIN », 5,00 €',
   'receipt: read, with discounts':
       '5,00 € | 15,00 € | -2,00 € | 4,00 € | -1,00 €',
   'receipt: two ways to pay':

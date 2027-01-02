@@ -924,8 +924,13 @@ final class _Reading {
     _Row? last;
     final unread = <_Row>[];
     final weighed = <({_Weighed it, int at})>[];
+    // The article of the line just above.
+    _Row? near;
+    final counted = <({_Row row, int quantity, String text, int at})>[];
     String? shop;
     for (final line in lines.take(end)) {
+      final over = near;
+      near = null;
       if (line.weighed case final it?) {
         weighed.add((it: it, at: rows.length));
         above = null;
@@ -933,6 +938,16 @@ final class _Reading {
       }
       final own = _quantity(line);
       if (line.kind != _Kind.item) {
+        if (own != null && over != null && _isCounted(over, own, line.text)) {
+          counted.add((
+            row: over,
+            quantity: own,
+            text: line.text,
+            at: rows.length,
+          ));
+          above = null;
+          continue;
+        }
         above = own;
         aboveText = line.text;
         if (line.amount != null || line.holds(const {'SOUS'})) last = null;
@@ -948,7 +963,7 @@ final class _Reading {
         );
         row.more.addAll([?line.ofOneLitre, if (above != null) ?aboveText]);
         if (!isOff) {
-          last = row;
+          last = near = row;
         } else if (!_taken.contains(line)) {
           row.under = last;
         }
@@ -975,6 +990,16 @@ final class _Reading {
       }
       above = null;
     }
+    for (final (:row, :quantity, :text, :at) in counted) {
+      // It can be of the one under it just as well: then nobody knows.
+      if (rows.elementAtOrNull(at) case final next?
+          when _isCounted(next, quantity, text)) {
+        continue;
+      }
+      row
+        ..quantityMilli = quantity
+        ..more.add(text);
+    }
     _weighIn(rows, weighed);
     _tie(rows, unread);
     _spread(rows, unread);
@@ -1000,36 +1025,50 @@ final class _Reading {
     ];
   }
 
-  /// The price of one is printed where the quantity is, and makes the amount
-  /// with it: no other number is shown as a price.
+  /// Whether the [quantity] of a line of its own, and the price in its [text],
+  /// make what [row] cost. One that has a number already needs no other.
+  bool _isCounted(_Row row, int quantity, String text) =>
+      (row.quantityMilli ?? _milli) == _milli &&
+      quantity != _milli &&
+      _priceIn(text, quantity, row.amount) != null;
+
   /// Whether it was bought by the litre: a fuel, or something in bulk.
   bool _isPumped(_Row row) =>
       row.line.ofOneLitre != null ||
       row.more.any(_litres.hasMatch) ||
       _oneOf(row)?.unit == ReceiptUnit.litre;
 
+  /// The price in [text] that makes the [amount] with the [quantity], to half
+  /// the smallest unit.
+  Decimal? _priceIn(String text, int quantity, Money amount) {
+    for (final match in _anyPrice.allMatches(text)) {
+      final price = Decimal.parse('${match[1]}.${match[2]}');
+      // In its smallest units, of which half may be lost.
+      final worth = (Decimal.fromInt(quantity) * price).shift(
+        currency.storageExponent - 3,
+      );
+      final off = (worth - Decimal.fromInt(amount.abs().minor)).abs();
+      if (off * Decimal.fromInt(2) <= Decimal.one) return price;
+    }
+    return null;
+  }
+
+  /// The price of one is printed where the quantity is, and makes the amount
+  /// with it: no other number is shown as a price.
   ({ReceiptUnit unit, Decimal price})? _oneOf(_Row row) {
     final quantity = row.quantityMilli;
     if (quantity == null || quantity == 0 || quantity == _milli) return null;
     for (final text in [...row.more, (row.line.plain ?? row.line).text]) {
-      for (final match in _anyPrice.allMatches(text)) {
-        final price = Decimal.parse('${match[1]}.${match[2]}');
-        // In its smallest units, of which half may be lost.
-        final worth = (Decimal.fromInt(quantity) * price).shift(
-          currency.storageExponent - 3,
-        );
-        final onPaper = Decimal.fromInt(row.amount.abs().minor);
-        final off = (worth - onPaper).abs();
-        if (off * Decimal.fromInt(2) > Decimal.one) continue;
-        final unit = row.line.ofOneLitre != null || _litres.hasMatch(text)
-            ? ReceiptUnit.litre
-            : _kilograms.hasMatch(text)
-            ? ReceiptUnit.kilogram
-            : quantity % _milli == 0
-            ? ReceiptUnit.piece
-            : null;
-        return unit == null ? null : (unit: unit, price: price);
-      }
+      final price = _priceIn(text, quantity, row.amount);
+      if (price == null) continue;
+      final unit = row.line.ofOneLitre != null || _litres.hasMatch(text)
+          ? ReceiptUnit.litre
+          : _kilograms.hasMatch(text)
+          ? ReceiptUnit.kilogram
+          : quantity % _milli == 0
+          ? ReceiptUnit.piece
+          : null;
+      return unit == null ? null : (unit: unit, price: price);
     }
     return null;
   }

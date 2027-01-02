@@ -40,6 +40,7 @@ void main() {
     const dialogs = 'app/lib/platform/backup_files.dart';
     const former = 'app/lib/moving/former_files.dart';
     const pictures = 'app/lib/platform/receipt_pictures.dart';
+    const shared = 'app/lib/platform/file_to_share.dart';
     const android =
         'app/android/app/src/main/kotlin/io/github/tmessaoudiofficial/'
         'expense_manager';
@@ -73,6 +74,10 @@ void main() {
         // and what its dialog copied.
         '$former: getTemporaryDirectory',
         '$former: package:file_picker/file_picker',
+        // A receipt that the user shares: the copy of it that is given is
+        // deleted once the dialog closed, and with the temporary files.
+        '$shared: getTemporaryDirectory',
+        '$shared: package:share_plus',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',
@@ -126,6 +131,8 @@ void main() {
         'image_picker', //
         // They ask the phone, and keep nothing.
         'local_auth', 'local_auth_android', 'local_auth_darwin', //
+        // Its copy of what is shared is a temporary file.
+        'share_plus', //
         // When the next backup is due, and nothing of the user.
         'workmanager', //
       },

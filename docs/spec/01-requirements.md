@@ -663,7 +663,14 @@ later are at feature level: a title, a phase and a short description.
       kept as the shop gave it, sealed as a photo is and under the same setting, and its pages can be looked at, ten at most.
       A PDF of more than 10 MB, a picture of more than 40 MB, a PDF with a password and a file that is neither are refused, each
       with its reason and what to do instead. What is shared waits for the lock to open; before there is an account, one is asked for first.
-- **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31
+  13. The name of a shop, or of an article, that was read wrong is put right by the user, and the one of an article with its price: a
+      touch on the line. What was printed stays beside it. It is kept at once, so it outlives the form, the app, and an entry that
+      is undone. The next receipt with the number of that shop, or the same words at that shop, has the name that the user gave. Only
+      what the user said is remembered, never a proposal of the app. A price that a saved expense holds in another category is not changed there.
+  14. A receipt that was read wrong can be given to who will look at it, by a button under it. A page first shows all that would go: the photo, or the
+      pages of the PDF as pictures, and the text that was read; and it says what a receipt may tell of its owner. The user then picks the
+      app that takes the file. The app itself sends nothing (`TRU-005`), and its copy is deleted once that is done.
+- **Source:** DCN-022, DCN-024; research 02 §5.3, 07b §5; acceptance 11 and 12: the user, 2026-12-31; 13 and 14: `DCN-046`
 
 ### CAP-008 — OFX, QIF and PDF statement import
 - **Phase:** v1
@@ -694,7 +701,8 @@ later are at feature level: a title, a phase and a short description.
   5. A line the user moved teaches `ENG-026`: on the next receipt the same words arrive already ticked for
      that category, and one tap unticks them.
   6. A line without a readable amount is not listed.
-- **Source:** DCN-022
+  7. A line says how much was taken and what one costs, when it is printed: "0,175 kg × 6,99 €/kg", "3 × 0,99 €".
+- **Source:** DCN-022; acceptance 7: `DCN-046`
 
 ### CAP-012 — Import from another money manager
 - **Phase:** MVP-1
@@ -1549,7 +1557,8 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Data:** `FxRate`
 - **Android:** The only network requests are for public exchange rates, and for sealed backups once the user has
-  connected their Google Drive (`TRU-008`). There is no analytics, no crash upload and no account of the app.
+  connected their Google Drive (`TRU-008`). There is no analytics, no crash upload and no account of the app. What the user
+  gives to another app by hand, an export or a receipt (`CAP-007` acceptance 14), is sent by that app.
 - **iOS:** Same
 - **Acceptance:**
   1. A test runs the app with a recording network layer and fails on any request to a host outside the allow-list.

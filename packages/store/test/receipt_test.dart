@@ -373,9 +373,15 @@ void main() {
       expect(await _store.receipts.saidOf(id), said);
       // Of another amount, only its name is known.
       await again([...lines]..[5] = 'VIN 14,00');
-      expect(await _store.receipts.saidOf(id), {
-        second: (name: 'Vin rouge', amount: null),
-      });
+      final named = {second: (name: 'Vin rouge', amount: null)};
+      expect(await _store.receipts.saidOf(id), named);
+      // None of its lines is an amount in the currency of an account that was
+      // picked by mistake.
+      await again(const ['CHEZ LEA', '22/12/2026', 'TOTAL 35,00']);
+      expect(await _store.receipts.saidOf(id), isEmpty);
+      await again(const ['CHEZ LEA', '22/12/2026', 'TOTAL 35,00']);
+      await again(lines);
+      expect(await _store.receipts.saidOf(id), named);
     });
 
     test('stays so when its entry is undone, or lets it go', () async {

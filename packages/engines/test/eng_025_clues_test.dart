@@ -392,8 +392,32 @@ CB 7,80
       const three = (3000, ReceiptUnit.piece, '0.99');
       expect(one('YAOURT 3 x 0,99 2,97', '2,97'), three);
       expect(one('3 x 0,99\nYAOURT 2,97', '2,97'), three);
+      expect(one('YAOURT 2,97\n3 x 0,99\nPAIN 1,00', '3,97'), three);
       expect(one('YAOURT 0,99 3 2,97', '2,97'), three);
       expect(one('YAOURT\n3 X 0,99 EUR 2,97 EUR', '2,97'), three);
+    });
+
+    test('a number of pieces is of the line whose price it makes', () {
+      List<int?> counts(String lines) => [
+        for (final item in read('CHEZ LEA\n$lines\nTOTAL 11,59').items)
+          item.quantityMilli,
+      ];
+      // Under the article, with another one after it.
+      expect(counts('YAOURT 2,97\n3 x 0,99\nPAIN 1,00'), [3000, null]);
+      expect(counts('LAIT 2,00\nYAOURT 2,97\n3 x 0,99'), [null, 3000]);
+      // Over each of two that cost the same.
+      expect(counts('3 x 0,99\nYAOURT 2,97\n3 x 0,99\nCREME 2,97'), [
+        3000,
+        3000,
+      ]);
+      // It makes both, and nobody knows which.
+      expect(counts('YAOURT 2,97\n3 x 0,99\nPAIN 2,97'), [null, null]);
+      // A discount under it is still of the article.
+      final draft = read(
+        'CHEZ LEA\nYAOURT 2,97\n3 x 0,99\nREMISE -0,50\nPAIN 1,00\n'
+        'TOTAL 3,47',
+      );
+      expect(draft.items[1].discountOf, 0);
     });
 
     test('is none when it does not make the amount', () {

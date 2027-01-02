@@ -8694,4 +8694,107 @@ class AppLocalizationsFr extends AppLocalizations {
   String accountCountedNoMore(String day) {
     return 'ne correspond plus au comptage du $day';
   }
+
+  @override
+  String receiptByPiece(String count, String price) {
+    return '$count × $price';
+  }
+
+  @override
+  String receiptByKilo(String weight, String price) {
+    return '$weight kg × $price/kg';
+  }
+
+  @override
+  String receiptByLitre(String volume, String price) {
+    return '$volume L × $price/L';
+  }
+
+  @override
+  String receiptFix(String name) {
+    return 'Corriger $name';
+  }
+
+  @override
+  String get receiptFixTitle => 'Corriger cette ligne';
+
+  @override
+  String receiptFixPrinted(String printed, String amount) {
+    return 'Lu sur le ticket : « $printed », $amount';
+  }
+
+  @override
+  String get receiptFixName => 'Nom';
+
+  @override
+  String get receiptFixKept =>
+      'Le nom est retenu pour les prochains tickets de ce magasin.';
+
+  @override
+  String get receiptFixPrice => 'Prix';
+
+  @override
+  String get receiptFixDiscount => 'Montant de la remise';
+
+  @override
+  String get receiptFixInEntry =>
+      'Cette ligne a sa propre catégorie : son prix se change dans l’opération.';
+
+  @override
+  String get receiptFixTotalStays => 'Le total de l’opération ne change pas.';
+
+  @override
+  String get receiptFixAsRead => 'Remettre comme sur le ticket';
+
+  @override
+  String get receiptFixGapName => 'Donnez un nom à cette ligne';
+
+  @override
+  String get receiptFixGapPrice => 'Donnez un montant à cette ligne';
+
+  @override
+  String get receiptFixGapDiscount => 'Remise plus grande que l’article';
+
+  @override
+  String get receiptFixHint =>
+      'Touchez une ligne pour corriger son nom ou son prix.';
+
+  @override
+  String get receiptPricesLost =>
+      'Les prix que vous aviez corrigés sont de nouveau ceux du ticket : il est lu dans une autre devise.';
+
+  @override
+  String get receiptShare => 'Partager pour vérifier';
+
+  @override
+  String get receiptShareTitle => 'Partager ce ticket';
+
+  @override
+  String get receiptShareWhy =>
+      'Pour faire vérifier une erreur de lecture : un seul fichier, avec la photo et le texte lu. L’application n’envoie rien : vous choisissez à qui le donner.';
+
+  @override
+  String get receiptShareLook =>
+      'Regardez avant de partager : un ticket peut porter un nom, une adresse ou la fin d’un numéro de carte.';
+
+  @override
+  String get receiptSharePhoto => 'La photo';
+
+  @override
+  String get receiptShareSmaller =>
+      'C’est la copie gardée, parfois plus petite que celle qui a été lue.';
+
+  @override
+  String get receiptShareText => 'Le texte lu';
+
+  @override
+  String get receiptShareHidden =>
+      'Masqué avec les montants. Il sera dans le fichier.';
+
+  @override
+  String get receiptShareSend => 'Choisir à qui l’envoyer';
+
+  @override
+  String get receiptShareFailed =>
+      'Le fichier n’a pas pu être partagé. Réessayez.';
 }

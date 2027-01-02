@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:engines/engines.dart' show Currency, Payment, readReceipt;
+import 'package:expense_manager/platform/file_to_share.dart';
 import 'package:expense_manager/platform/receipt_pictures.dart';
 import 'package:expense_manager/platform/shared_file.dart';
 import 'package:expense_manager/receipts/paper.dart';
@@ -37,6 +39,13 @@ const someReceiptOfDiscounts = [
 const someReceiptOfTwo = [
   'CHEZ LEA', '21/12/2026', 'PAIN 5,00', 'VIN ROUGE 15,00', 'REMISE -2,00', //
   'TOTAL 18,00', 'TITRES RESTAURANT 8,00', 'CB 10,00',
+];
+
+/// Lines that say how much was taken, of a shop with a number that only it has.
+const someReceiptOfWeights = [
+  'CHEZ LEA', 'SIRET 732 829 320 00074', '21/12/2026', //
+  'OLIVES VERTES 1,22', '0,175 kg x 6,99 EUR/kg', 'HU(LE 7,40', //
+  'YAOURT 2,97', '3 x 0,99', 'TOTAL 11,59', 'CB 11,59',
 ];
 
 /// A photo of [lines] on a table, for whoever looks at the screens.
@@ -79,7 +88,8 @@ final class FakeReceipts
         ReceiptImages,
         ReceiptReader,
         ReceiptPdfs,
-        SharedFile {
+        SharedFile,
+        FileToShare {
   new(this.folder, {this.lines, this.photo});
 
   final Directory folder;
@@ -139,6 +149,18 @@ final class FakeReceipts
     _tell?.call();
   }
 
+  /// What was given to another app, by its name.
+  final List<({String name, Uint8List bytes})> given = [];
+
+  /// The phone opens no sheet.
+  bool givesNothing = false;
+
+  @override
+  Future<void> give(String name, Uint8List bytes, {required Rect from}) async {
+    if (givesNothing) throw Exception('no sheet');
+    given.add((name: name, bytes: bytes));
+  }
+
   @override
   void onCome(void Function() tell) => _tell = tell;
 
@@ -159,6 +181,7 @@ final class FakeReceipts
     receiptReaderProvider.overrideWithValue(this),
     receiptPdfsProvider.overrideWithValue(this),
     sharedFileProvider.overrideWithValue(this),
+    fileToShareProvider.overrideWithValue(this),
     // Not the folder of the ledger: it would be opened for true, and the turn
     // that openings take outlives the time of a test.
     receiptPhotosProvider.overrideWith(
