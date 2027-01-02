@@ -1,6 +1,7 @@
 import 'package:engines/engines.dart';
 
 final Currency eur = Currency.of('EUR');
+final Currency tnd = Currency.of('TND');
 Money euros(int minor) => Money(minor, eur);
 
 /// A Tuesday.

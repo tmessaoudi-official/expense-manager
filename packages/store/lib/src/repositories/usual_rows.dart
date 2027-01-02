@@ -70,6 +70,7 @@ final class UsualRows {
     final looked = Week.lookedAtOn(
       _today,
       since: _since,
+      currency: currency,
       weekStart: _weekStart,
       bought: _isWithoutOccasional ? _bought : const [],
     );

@@ -43,6 +43,7 @@ void main() {
     String? from,
     String? payee,
     bool isOccasional = false,
+    InEvent? event,
   }) async => (await store.entries.save([
     Payment(
       accountId: from ?? bank,
@@ -51,6 +52,7 @@ void main() {
       splits: [Split(amount: amount)],
       payee: payee,
       isOccasional: isOccasional,
+      event: event,
     ),
   ], change())).single;
 
@@ -456,6 +458,32 @@ void main() {
 
       test('it says so, for as long as the week holds them', () async {
         await late(ago: 57);
+        expect((await pocket()).horizon.week, isA<UsualWeek>());
+        expect(await isTwice(), isTrue);
+      });
+
+      test('it says so of a week that took the place of one away', () async {
+        final trip = await store.events.save((
+          name: 'Djerba',
+          kind: .trip,
+          first: on(-43),
+          last: today,
+          currency: _eur,
+          planned: null,
+          isOutOfUsual: true,
+          isProposed: true,
+        ), change());
+        final away = (await store.events.all()).single.inEntry;
+        expect(away.id, trip);
+        for (var week = 1; week <= 14; week++) {
+          for (var i = 0; i < 3; i++) {
+            final day = -1 - 7 * week + i;
+            await pay(day, _euros(-1000), event: week <= 6 ? away : null);
+          }
+        }
+        // Ten weeks ago.
+        await pay(-70, _euros(-6000), payee: 'Énergie');
+        bill = await plan(20, _euros(6000));
         expect((await pocket()).horizon.week, isA<UsualWeek>());
         expect(await isTwice(), isTrue);
       });
