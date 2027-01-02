@@ -492,7 +492,7 @@
 - [2026-12-31 17:12] ASSUMED (review): A receipt photo that was kept with an entry stays when the receipt is moved to another entry, whatever the setting — because the user had kept it and nothing asked to delete it. Alternatives: follow the setting of that moment
 - [2026-12-31 18:09] AGREED: For whom an expense was paid: one optional name per expense, that only says who it was for (what a person owes stays with Lent and borrowed, with the same names). Stored on each part. Expenses only. Built right after the receipts APK, before the calendar. Alternatives: a switch 'they pay me back' now; tags; several names in equal shares; income too.
 - [2026-12-31 18:10] AGREED: One 'Répartir' for categories and people: each part has its amount, its category and an optional name, so two parts may have the same category; from the first version. Without a division, one name for the whole expense. Alternatives: two separate divisions; one name first, dividing later.
-- [2026-12-31 20:04] AGREED: Receipts (WPK-017, first part): the app of dd3b885 is sent (tables version 22, now frozen), and one more review follows, a sixth one, at the user's word: they test it while it is reviewed.
+- [2026-12-31 20:04] AGREED: Receipts (WPK-017, first part): the app of a12ccc9 is sent (tables version 22, now frozen), and one more review follows, a sixth one, at the user's word: they test it while it is reviewed.
 - [2026-12-31 20:26] AGREED: PDF receipts and the layouts of four more shops (Auchan, Leclerc, Intermarché, Leroy Merlin) come right after "For whom", before the calendar.
 - [2026-12-31 20:26] AGREED: A discount follows the article it is printed for, when that is certain; otherwise it stays in the main category and the page says so. This changes CAP-011 acceptance 2.
 - [2026-12-31 20:26] AGREED: Of a PDF receipt the app keeps the real PDF, sealed on the phone, with a size limit; the setting to keep receipt photos covers it; photos and PDFs join the backup together. A PDF with a password, Word files and e-mails are not taken: a screenshot is.
@@ -691,7 +691,7 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 24 | WPK-014 File import and the duplicate guard | L | doing | f119dda | packages/engines/lib/src/imports/**, packages/store/** |
 | 25 | WPK-016 Categorisation, category words, starter list | L | doing | a6b30a0 | packages/engines/lib/src/categories/**, app/lib/ui/entry/** |
 | 26 | WPK-018 Trust core and export | L | doing | affbee2 | packages/engines/lib/src/ledger/ledger_check.dart, app/lib/** |
-| 27 | WPK-025 The result of each month, occasional expenses | L | done | f6b487c | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
+| 27 | WPK-025 The result of each month, occasional expenses | L | done | 4cd1d03 | packages/engines/lib/src/ledger/month_result.dart, packages/store/lib/src/repositories/month_repository.dart, app/lib/ui/month/** |
 | 28 | WPK-020 Budgets | L | doing | 592f207 | packages/engines/lib/src/ledger/budget_line.dart, packages/store/lib/src/repositories/budget_repository.dart, app/lib/ui/budget/** |
 | 29 | WPK-022 Reminders | L | doing | 881fc2e | packages/engines/lib/src/reminders/**, packages/store/lib/src/repositories/reminder_repository.dart, app/lib/reminders/**, app/lib/ui/reminders/** |
 | 30 | WPK-023 Foresight | L | doing | ad0bd6d | packages/engines/lib/src/foresight/**, packages/store/lib/src/repositories/foresight_repository.dart, app/lib/ledger/foresight.dart, app/lib/ui/foresight/** |
@@ -707,14 +707,14 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 56 | WPK-036 Zakat on money | L | done | 008cf8c | packages/engines/lib/src/zakat/**, packages/store/lib/src/repositories/zakat_repository.dart, app/lib/ledger/zakat.dart, app/lib/ui/zakat/** |
 | 57 | WPK-040 The simulated household, speed, a killed import | M | done | d2a8429 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
 | 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | done | 5962330 | app/lib/ui/settings_screen.dart, app/lib/ui/calendar.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
-| 59 | FOR-008 The calendar of the month, Hijri months in Arabic letters | M | done | f6b487c | app/lib/ui/entry/calendar_view.dart, packages/store/lib/src/repositories/month_repository.dart |
-| 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
-| 61 | WPK-058 Money lent and borrowed | L | done | d17f132 | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
-| 62 | WPK-059 Events, and a stay that is noticed | L | done | 1739572 | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
-| 63 | WPK-015 Import of the backup of Money Manager (first part) | L | done | 7b44c0a | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, packages/store/lib/src/repositories/moving_repository.dart, app/lib/moving/**, app/lib/ui/moving/** |
-| 64 | WPK-060 The accounts checked once a month, the prices of a bill | L | done | d9cce49 | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/**, app/lib/ui/accounts/** |
-| 65 | WPK-017 Tickets, App 1: shop by several clues, names repaired, a line put right, weights shown, a ticket shared to be checked (DCN-046) | L | done | 3d3ee11 | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/receipt_repository.dart, app/lib/receipts/**, app/lib/ui/receipts/** |
-| 66 | App 2: the import of Money Manager by two doors (DCN-045) | L | done | 5f7063d | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, app/lib/moving/**, app/lib/ui/moving/** |
+| 59 | FOR-008 The calendar of the month, Hijri months in Arabic letters | M | done | 4cd1d03 | app/lib/ui/entry/calendar_view.dart, packages/store/lib/src/repositories/month_repository.dart |
+| 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | adb6f6a | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
+| 61 | WPK-058 Money lent and borrowed | L | done | edd7d1f | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
+| 62 | WPK-059 Events, and a stay that is noticed | L | done | 48bc0fd | packages/engines/lib/src/ledger/event_cost.dart, packages/engines/lib/src/insights/stay.dart, packages/store/lib/src/repositories/event_repository.dart, app/lib/ui/events/, app/lib/ledger/events.dart |
+| 63 | WPK-015 Import of the backup of Money Manager (first part) | L | done | 9a4bf36 | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, packages/store/lib/src/repositories/moving_repository.dart, app/lib/moving/**, app/lib/ui/moving/** |
+| 64 | WPK-060 The accounts checked once a month, the prices of a bill | L | done | 4bded9c | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/**, app/lib/ui/accounts/** |
+| 65 | WPK-017 Tickets, App 1: shop by several clues, names repaired, a line put right, weights shown, a ticket shared to be checked (DCN-046) | L | done | 214de3b | packages/engines/lib/src/receipts/**, packages/store/lib/src/repositories/receipt_repository.dart, app/lib/receipts/**, app/lib/ui/receipts/** |
+| 66 | App 2: the import of Money Manager by two doors (DCN-045) | L | done | dfa723a | packages/engines/lib/src/moving/**, packages/store/lib/src/moving/**, app/lib/moving/**, app/lib/ui/moving/** |
 | 67 | App 3: category, occasional, for whom and event of ticked lines and of parts, behind one button; kinds of events (tables 29) | L | todo | - | app/lib/ui/entry/**, app/lib/ui/events/**, packages/store/lib/src/repositories/event_repository.dart |
 | 68 | Price lists: the last price paid and the lowest known, from tickets | L | todo | - | packages/engines/lib/src/receipts/** |
 | 69 | What can be gathered by a date or for an amount | M | todo | - | packages/engines/lib/src/ahead/** |
@@ -735,10 +735,10 @@ share of rows marked "done" is lower than the 73 % by likely hours. The whole li
 ### Needs input
 Only the user can do these. None of them stops the next package.
 
-- **New on 2027-01-01.** (1) RULED 21:48: with the amounts hidden the photo of a ticket is covered, and one touch shows it (`4a59850`).
+- **New on 2027-01-01.** (1) RULED 21:48: with the amounts hidden the photo of a ticket is covered, and one touch shows it (`2a8d1fb`).
   (2) The choices of 30 December to 1 January marked `ASSUMED (review)` are to be
   accepted or refused. (3) Real tickets of Tunisia, and a file of a bank. (4) On a real phone: see "certified or not" in the Handoff.
-  (5) RULED 21:48: repaired with one more review (`3d3ee11`, `eaf670d`). (6) A clean start has no page for the categories: loans kept in the
+  (5) RULED 21:48: repaired with one more review (`214de3b`, `cbfc935`). (6) A clean start has no page for the categories: loans kept in the
   other app under a category whose name does not say so ("loan", "prêt", "dette") cannot be declared there. "My history" can. Add it to
   the clean start, or leave it?
 
@@ -856,7 +856,7 @@ seen on an iPhone. Nothing is installed on one before step 1 ends (`DCN-029`).
   shown; on a saved expense a discount can be made larger than its article; of two lines that print the same, one may lose its name after the
   account changed currency and came back; a new photo does not ask first when only a name was put right and no line is left in that currency.
 - Names of tickets (`withoutCodes`, `receipt_names.dart`): the two faults left open by the fifth round ("T-SHIRT XL" lost, "#3250" kept) are
-  repaired in `3d3ee11` and `eaf670d`, 2027-01-01.
+  repaired in `214de3b` and `cbfc935`, 2027-01-01.
 - Import by two doors, known: an entry typed here after the file was read but dated inside its period goes in a whole history (`ENG-043` rule 22);
   the last page lists it before the yes. With "learn nothing" the usual week stays empty until 4 weeks and 20 purchases. Two people made one
   on the page or in the app can be made two again; where the one who is here was given the name of the other since, who is here is that other.
@@ -936,7 +936,7 @@ The round before the certificate of this step is still to run, on the statement 
 ### Handoff — resume here (brought up to date 2027-01-01, and in the night, at the end of the cloud session)
 
 **Where it stopped: 2027-01-02, in the night, at the user's word.** The work goes on on the PC. All that is finished is on the branch
-`claude/zealous-euler-tfx4hk`; the newest code is `5f7063d`, and its app was sent in the night (expense-manager-2027-01-02-import). **Version 28 of the tables is in that app and
+`claude/zealous-euler-tfx4hk`; the newest code is `dfa723a`, and its app was sent in the night (expense-manager-2027-01-02-import). **Version 28 of the tables is in that app and
 is frozen: the next table or column makes version 29.** By likely hours, 999 of the 1,376 of step 1 are in packages that are wholly built
 (73 %): 32 packages of 39. Partly: `WPK-006`, `014`, `015` (the tables of other apps are left), `017`, `040`, `041`. Not begun: `024`.
 
@@ -954,9 +954,9 @@ is frozen: the next table or column makes version 29.** By likely hours, 999 of 
 | State | What |
 |---|---|
 | Done since 29 December, each in an app that was sent | budgets that warn; backups to Google Drive; lock; insights; bills, subscriptions, income; hidden amounts, erase, export; reminders; what can be spent and 45 days ahead; occasional switch; "Can I afford it?"; suggestions; worth-it; owner, limits, places and last days of an account; amounts to check; Hijri dates, in Arabic letters too; zakat; calendar; for whom; tickets by photo, PDF or share (those of nine shops were tried); a card to use each month; loans; events; monthly check; prices of a bill |
-| Done in the last app (`5f7063d`) | the import of Money Manager by two doors, its lists put right before; names of tickets ("T-SHIRT XL"); the photo of a ticket covered while amounts are hidden |
+| Done in the last app (`dfa723a`) | the import of Money Manager by two doors, its lists put right before; names of tickets ("T-SHIRT XL"); the photo of a ticket covered while amounts are hidden |
 | In progress | `WPK-014`: the engine and the store read a bank file, its screens wait for a real one (row 72). `WPK-017`: photos and PDFs in the backup and the export, what moved lines teach, the purge after 90 days (row 71). `WPK-006`: 20 tickets to measure, and those of Tunisia. `WPK-015`: the tables (CSV, Excel) of other apps, `ENG-027`. `WPK-040`: speed, battery and crash on a real phone. `WPK-041`: what real use brings up, time set aside |
-| One check left | a fifth and last short review of the last repairs of the import (`5f7063d`) |
+| One check left | a fifth and last short review of the last repairs of the import (`dfa723a`) |
 | To do, step 1 | rows 67 to 71 and 74, in the order below; `WPK-024`, notifications (row 73); an iPhone that runs it |
 | To do, step 2 | the month in review, the goals: after a month of real data (`DCN-005`) |
 
@@ -973,7 +973,7 @@ and the goals wait for a month of real data (`DCN-005`). What was ruled for each
 **Certified or not.** Every package that the table calls done passed its own tests, the whole check, and at least one fresh reviewer; the
 milestones B, C and D had their panel of three. App 1 had five rounds, and one more for its last fault.
 App 2 (the import by two doors) had four rounds of two reviewers, of at most five: about ten findings, then 5, 8 and 4, all repaired.
-Nobody but tests has read the last repairs (`5f7063d`, two people made two again, and two sentences): one short round is left,
+Nobody but tests has read the last repairs (`dfa723a`, two people made two again, and two sentences): one short round is left,
 worth doing on the PC before the milestone. **Nobody but tests has read**
 the last repairs of: the first import (sixth review), the panel (fifth round), the PDFs and shops (fifth round). **Never seen on a real phone:**
 reminders after a restart, the finger, the blocked screenshot, a screen reader, the speed, the page that shares a ticket; nothing at all on an iPhone.
@@ -995,7 +995,7 @@ one of every year. Repaired (the test alone). At 12:00 the user asked to go on, 
 - `INS-011`: at a look with 10 or fewer entries without a category, forget that the card was put away. No table changed.
 - `ENG-017`: a named test for each of its three vectors, and its line in `tool/built_engines.txt`; `WPK-030` is built.
 
-Then one app for the user, of `0865b0d`. **Receipts (`WPK-017`) are begun: the engine alone, `ENG-025`, built the same day** from two real
+Then one app for the user, of `14fc8a1`. **Receipts (`WPK-017`) are begun: the engine alone, `ENG-025`, built the same day** from two real
 purchases, each on paper and from the app of the shop: `samples/receipts/` of the session, never in git. What they taught is in the rules:
 a total is certain only when what was bought, or what was paid under it, adds up to it; one purchase may be paid by two cards. The same
 purchase has another number and another second on each copy: two receipts are never told apart, or judged the same, by the exact time.
@@ -1020,10 +1020,10 @@ month (`FOR-008`, built in the first hour of 2027), one payment a month with « 
 **Where to start, as it was on 2026-12-31.** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
-is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
+is 23, in the app of `4cd1d03` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
 step 2, the month in review and the goals, wait for a month of real data (`DCN-005`).
-**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 (the events, `WPK-059`) went to the user the same day at 09:38 and is frozen; version 27 (the import of Money Manager, `WPK-015`) went to the user the same day at 12:54 and is frozen. The sixth review found that an undo could delete a purchase the user had named as having taken off what was past; that and the rest were repaired in `d7a178f`, each test seen red first, and no review read the repairs. Next: the monthly check of the accounts and the prices of a bill, designed and not written. Left, in this order:
+**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 (the loans, `WPK-058`) went to the user the same day at 06:42 and is frozen; version 26 (the events, `WPK-059`) went to the user the same day at 09:38 and is frozen; version 27 (the import of Money Manager, `WPK-015`) went to the user the same day at 12:54 and is frozen. The sixth review found that an undo could delete a purchase the user had named as having taken off what was past; that and the rest were repaired in `22ceb98`, each test seen red first, and no review read the repairs. Next: the monthly check of the accounts and the prices of a bill, designed and not written. Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all
