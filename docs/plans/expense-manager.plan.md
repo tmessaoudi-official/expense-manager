@@ -521,6 +521,14 @@
 - [2027-01-01 02:03] ASSUMED (review): WPK-057: reminders on the 20th and five days before the end of the month, no figure in the setting, the cost only when amounts may be shown - because the 20th was proposed to the user on 2026-12-31 and a bank can count a payment some days later. Alternatives: a day chosen for each account.
 - [2027-01-01 02:03] ASSUMED (review): WPK-057: Which card orders by money that will be lost, then a card to use this month, then limited cards, then the order of the user, and is offered only when the first one has a reason - because a list without a reason says nothing. Alternatives: always show it.
 - [2027-01-01 02:03] ASSUMED (review): WPK-057: To review is a mark on an entry with a page of its own, opened from the list and the calendar; saving only the mark or the answer about the card asks nothing about a statement - because neither changes an amount. Alternatives: a filter only.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: a loan is one entry of an account with the built-in transfer category and a person, and a mark of its own - because a transfer is already left out of every sum of expenses and income, so nothing new has to learn to skip it. Alternatives: a kind of entry of its own; an account for each person.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: what cancels what is worked out each time, never stored, and only when one single loan has exactly that amount - because the user asked to group them only when 100 % clear and to keep a trail. Alternatives: store the pairs; match the nearest amount.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: a gift is a whole loan of which nothing came back; what is left of one that came back in part is settled, not spent - because a part has no entry of its own to become an expense. Alternatives: divide the entry.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: an entry that is repaid, pays a bill, is shared by two accounts, has a fee, paid a zakat or comes from a count cannot become a loan, and the form says why - because each of these has another meaning that a loan would lose. Alternatives: drop the link without a word.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: the line of the loans is among the accounts, apart from every total - because what is owed is not money the user has (ruling of 31 December: no expense, no income). Alternatives: count it in the wealth; only on the home page.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: a loan is not offered while a receipt is read or a bill is paid, and the first loan does not start the history of the months - because neither is a purchase or a habit. Alternatives: offer it everywhere.
+- [2027-01-01 04:20] ASSUMED (review): WPK-058: in French a loan that came back says Vous a rendu, never Revenu - because Revenu is the word for income in the same app. Alternatives: Rembourse.
+- [2027-01-01 04:20] ASSUMED (review): WPK-057: the fourth review found five small faults (P3): the two that could write or read something wrong are fixed with the loans (an answer about a card kept on another account; two bank texts about the fee of a card), three are accepted - because none can lose or miscount money. Alternatives: a fifth review.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -644,7 +652,8 @@ Report published (private): https://claude.ai/artifact/Fbjg72qHCG87LW7pExhGe2
 | 57 | WPK-040 The simulated household, speed, a killed import | M | done | d2a8429 | app/test/household/**, packages/store/test/import_killed_test.dart, .github/workflows/household.yml |
 | 58 | WPK-019 Settings by section, first day of the week, what is still being learned | M | done | 5962330 | app/lib/ui/settings_screen.dart, app/lib/ui/calendar.dart, app/lib/ui/insights/insights_view.dart, app/lib/ledger/series.dart |
 | 59 | FOR-008 The calendar of the month, Hijri months in Arabic letters | M | done | f6b487c | app/lib/ui/entry/calendar_view.dart, packages/store/lib/src/repositories/month_repository.dart |
-| 60 | WPK-057 A card to use each month, which card now, the mark to review | L | doing | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
+| 60 | WPK-057 A card to use each month, which card now, the mark to review | L | done | 947a08d | packages/engines/lib/src/ledger/card_use.dart, packages/engines/lib/src/ledger/which_card.dart, packages/store/lib/src/repositories/card_use_repository.dart, app/lib/ui/accounts/card_use.dart, app/lib/ui/entry/which_card.dart, app/lib/ui/entry/to_review_screen.dart |
+| 61 | WPK-058 Money lent and borrowed | L | doing | - | packages/engines/lib/src/ledger/loans.dart, packages/store/lib/src/repositories/loan_repository.dart, app/lib/ui/loans/, app/lib/ledger/loans.dart, app/lib/ui/entry/entry_screen.dart |
 <!-- /progress-block -->
 
 Rows 15 to 21 are built and their acceptance tests pass on the build server. Rows 22 to 28 are built in part: what
@@ -876,7 +885,8 @@ it was on 2026-12-29. The user has used the app with real money since 2026-12-30
 and an APK must be signed with the key they have.** A version of the tables that was in an app sent to them never changes any more: the newest
 is 23, in the app of `f6b487c` (the calendar), sent on 2027-01-01 at 02:04; version 24 (`WPK-057`) is frozen with the first app that holds it. Nothing is left that needs
 neither the user, nor a file of theirs, nor their phone: `WPK-019` was the last one (three rounds of review, the third clean). The packages of
-step 2, the month in review and the goals, wait for a month of real data (`DCN-005`). Left, in this order:
+step 2, the month in review and the goals, wait for a month of real data (`DCN-005`).
+**Since then:** version 24 (`WPK-057`) went to the user on 2027-01-01 at 04:15 and is frozen too; version 25 is for the loans (`WPK-058`). Left, in this order:
 
 1. DONE 2026-12-31: the panel of milestones B, C and D (three reviewers on a frozen commit, five rounds at most), and the last APK of it, sent.
    The five rounds are done: 11 findings in the third, 13 in the fourth and 9 in the fifth, none of which lost, doubled or hid money; all

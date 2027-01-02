@@ -567,7 +567,7 @@ void main() {
               !key.startsWith('zakat_') &&
               !const {
                 'attachment', 'receipt', 'receipt_line', 'payment_name', //
-                'person',
+                'person', 'loan_change',
               }.contains(key))
             key: value,
         'account': without('account', [

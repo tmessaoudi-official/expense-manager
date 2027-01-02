@@ -256,7 +256,7 @@ void main() {
     expect(beside(tester, 'Léa'), '9200 EUR');
     expect(beside(tester, 'Sami'), '6500 EUR');
     expect(beside(tester, 'Sans nom'), isNotNull);
-    expect(says('Cela ne dit pas qui doit'), findsOneWidget);
+    expect(says('Qui doit de l’argent à qui est dans'), findsOneWidget);
     // Each opens the parts it is made of.
     await tapAndSettle(tester, find.text('Sami'));
     expect(find.text('Chausseur'), findsOneWidget);

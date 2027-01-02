@@ -277,7 +277,7 @@ final class ReceiptRepository {
       to: day.addDays(receiptReach.after),
     );
     final some = paidAlready(
-      entries.whereType<Payment>(),
+      entries.whereType<Payment>().where((one) => !one.isLoan),
       day: day,
       total: total,
       shop: shop,

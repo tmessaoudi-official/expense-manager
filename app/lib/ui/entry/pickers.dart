@@ -324,6 +324,17 @@ Future<ForWhom?> pickPerson(
   ),
 );
 
+/// One of [names], or a new one: a loan is always with somebody. Null when
+/// nothing was said.
+Future<String?> pickPersonAmong(
+  BuildContext context, {
+  required List<String> names,
+  required String? chosen,
+}) async => (await showSheet<ForWhom>(
+  context,
+  _PersonSheet(known: names, chosen: chosen, canBeNobody: false),
+))?.name;
+
 /// A name that was typed in other letters is the one that is known.
 List<String> _eachOnce(List<String> names) {
   final seen = <String>{};
@@ -346,10 +357,15 @@ List<PaidFor> peopleAt(WidgetRef ref, String payee) {
 }
 
 class _PersonSheet extends StatefulWidget {
-  const new({required this.known, required this.chosen});
+  const new({
+    required this.known,
+    required this.chosen,
+    this.canBeNobody = true,
+  });
 
   final List<String> known;
   final String? chosen;
+  final bool canBeNobody;
 
   @override
   State<_PersonSheet> createState() => _PersonSheetState();
@@ -402,7 +418,7 @@ class _PersonSheetState extends State<_PersonSheet> {
                   selected: foldName(name) == chosen,
                   onSelected: (_) => _pick(name),
                 ),
-              if (widget.chosen != null)
+              if (widget.canBeNobody && widget.chosen != null)
                 ActionChip(
                   avatar: const Icon(Icons.close, size: 18),
                   label: ChipText(texts.forNobody),

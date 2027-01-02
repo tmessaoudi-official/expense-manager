@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/hijri.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/loans.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
@@ -241,6 +242,7 @@ class FoundSummary extends StatelessWidget {
                 Text(texts.foundPaidBack(context.money(one.paidBack))),
             if (estimated > 0) Text(texts.holdsEstimates(estimated)),
             if (unconverted > 0) Text(texts.holdsUnconverted(unconverted)),
+            if (found.loans > 0) Text(texts.foundLoans(found.loans)),
           ],
         ],
       ),
@@ -308,6 +310,32 @@ class EntryTile extends ConsumerWidget {
         held.account.id: held.account.title,
     };
     final (icon, colour, title, details, money, isIn) = switch (entry) {
+      Payment(isLoan: true, :final foreign, :final splits) => () {
+        final isWaiting = foreign?.status == FxStatus.unconverted;
+        final way = ref.watch(
+          loanWaysProvider.select((ways) => ways[entry.id]),
+        );
+        return (
+          LookIcon.loan,
+          LookColour.purple,
+          splits.single.person ?? texts.kindLoan,
+          [
+            // Until it is known which, what it is.
+            if (way == null)
+              texts.kindLoan.toLowerCase()
+            else
+              texts.loanWay(way.name),
+            if (accountId == null) ?accounts[entry.accountId],
+            if (foreign != null && !isWaiting)
+              context.money(foreign.original.abs()),
+            if (isWaiting) texts.unconverted,
+            if (foreign?.status == FxStatus.estimated) texts.estimated,
+            if (entry.isToReview) texts.toReviewMark,
+          ],
+          isWaiting ? foreign!.original : entry.amount,
+          !entry.typed.isNegative,
+        );
+      }(),
       Payment(:final splits, :final payee, :final foreign) => () {
         final isWaiting = foreign?.status == FxStatus.unconverted;
         // Without a rate, what is known is what was paid.
@@ -394,7 +422,10 @@ class EntryTile extends ConsumerWidget {
       ].join(' · '),
       money: money,
       withSign: isIn,
-      moneyColour: isIn ? LookColour.green.on(theme.brightness) : null,
+      // What comes back is not earned.
+      moneyColour: isIn && !(entry is Payment && entry.isLoan)
+          ? LookColour.green.on(theme.brightness)
+          : null,
       onTap: onTap ?? () => openEntry(context, entry),
     );
   }

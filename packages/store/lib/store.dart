@@ -24,6 +24,8 @@ export 'src/repositories/identity_repository.dart';
 export 'src/repositories/import_profile_repository.dart';
 export 'src/repositories/import_repository.dart';
 export 'src/repositories/insight_repository.dart';
+export 'src/repositories/joining.dart' show LoanBar;
+export 'src/repositories/loan_repository.dart';
 export 'src/repositories/month_repository.dart' show MonthRepository, Months;
 export 'src/repositories/payee_repository.dart';
 export 'src/repositories/people_repository.dart';

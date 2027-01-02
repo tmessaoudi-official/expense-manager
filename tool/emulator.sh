@@ -66,12 +66,13 @@ grep -m 1 "emulator version" emulator.log || true # for the day the fault above 
 aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
 name=$("$aapt2" dump packagename "$apk")
 "$adb" shell df -h /data
-if ! "$adb" install "$apk"; then
+# It can hang: 19 minutes on Android 7, where all of the start takes two (run 53075289782).
+if ! timeout 300 "$adb" install "$apk"; then
   # What stopped, and why. Each line is asked for whatever became of the one before: the phone may be gone, and the
   # script stops at the first command that fails.
-  "$adb" shell uptime || true
-  "$adb" shell pidof system_server || true
-  "$adb" logcat -d -b all -v brief >logcat.txt || true
+  timeout 20 "$adb" shell uptime || true
+  timeout 20 "$adb" shell pidof system_server || true
+  timeout 60 "$adb" logcat -d -b all -v brief >logcat.txt || true
   grep -aE "Fatal signal|FATAL EXCEPTION|Watchdog.*(KILL|BLOCK)|lowmemorykiller|Exit zygote|am_crash" logcat.txt | tail -n 60 || true
   tail -n 40 emulator.log || true
   die "The package could not be installed."

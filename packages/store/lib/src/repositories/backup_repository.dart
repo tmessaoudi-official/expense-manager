@@ -117,6 +117,7 @@ final class BackupRepository {
     'receipt',
     'receipt_line',
     'payment_name',
+    'loan_change',
   };
 
   /// The version that brought a table, when backups are older than it is.
@@ -131,6 +132,7 @@ final class BackupRepository {
     'zakat_threshold': 21, 'zakat_item': 21, 'zakat_record': 21, //
     'attachment': 22, 'receipt': 22, 'receipt_line': 22, 'payment_name': 22,
     'person': 23,
+    'loan_change': 25,
   };
 
   /// The tables that a backup of a [version] has.
@@ -592,6 +594,8 @@ final class BackupRepository {
     21: _asItWas,
     22: _fromTwentyTwo,
     23: _fromTwentyThree,
+    // A new table.
+    24: _asItWas,
   };
 
   static _Step _asItWas(LedgerRows _) =>

@@ -146,12 +146,14 @@ extension MonthsRead on StoreDatabase {
       _onlyBack(id, back),
   ];
 
-  /// The days when money moved between two accounts, or came back.
+  /// The days when money moved between two accounts, came back, or was lent or
+  /// borrowed.
   Future<Set<Day>> _movedOn(List<Variable> range) async => {
     for (final row in await customSelect(
       'SELECT DISTINCT t.date FROM "transaction" t '
       'WHERE t.deleted_at IS NULL AND ${_within('t')} '
-      'AND (t.transfer_peer_id IS NOT NULL OR (${isIncoming('t')} '
+      'AND (t.transfer_peer_id IS NOT NULL OR ${isLoan('t')} '
+      'OR (${isIncoming('t')} '
       'AND EXISTS (SELECT 1 FROM "transaction" p '
       'WHERE p.id = t.repays_transaction_id AND ${isOutgoing('p')})))',
       variables: range,
@@ -198,17 +200,20 @@ extension MonthsRead on StoreDatabase {
   Future<Set<Month>> _recorded(List<Variable> range) async => {
     for (final row in await customSelect(
       'SELECT DISTINCT substr(t.date, 1, 7) AS month FROM "transaction" t '
-      'WHERE t.deleted_at IS NULL AND ${_within('t')}',
+      'WHERE t.deleted_at IS NULL AND ${_within('t')} '
+      'AND NOT ${isLoan('t')}',
       variables: range,
     ).get())
       Month.of(Day.parse('${row.read<String>('month')}-01')),
   };
 
-  /// The day of the oldest entry. Null in an empty ledger.
+  /// The day of the oldest entry. Null in an empty ledger. Money lent says
+  /// nothing of it: that may be written long after, and alone.
   Future<Day?> firstDay() async {
     final row = await customSelect(
-      'SELECT min(date) AS day FROM "transaction" '
-      'WHERE household_id = ? AND deleted_at IS NULL',
+      'SELECT min(t.date) AS day FROM "transaction" t '
+      'WHERE t.household_id = ? AND t.deleted_at IS NULL '
+      'AND NOT ${isLoan('t')}',
       variables: [Variable(await householdOrNull())],
     ).getSingle();
     return switch (row.read<String?>('day')) {
@@ -222,7 +227,7 @@ extension MonthsRead on StoreDatabase {
 
   /// Every payment from the [first] day to the [last], and each older one that
   /// a payment of these days repays. A repayment is told with its purchase, and
-  /// not at all after [until].
+  /// not at all after [until]. What was lent or borrowed is not told.
   Future<List<MonthEntry>> entriesBetween(
     Day first,
     Day last, {
@@ -264,7 +269,7 @@ extension MonthsRead on StoreDatabase {
       'ON s.transaction_id = t.id AND s.deleted_at IS NULL '
       'LEFT JOIN category c ON c.id = s.category_id '
       'WHERE t.deleted_at IS NULL AND t.transfer_peer_id IS NULL '
-      'AND ${_within('t')} '
+      'AND NOT ${isLoan('t')} AND ${_within('t')} '
       'AND NOT (${isIncoming('t')} AND EXISTS (SELECT 1 FROM "transaction" p '
       'WHERE p.id = t.repays_transaction_id AND ${isOutgoing('p')})) '
       'ORDER BY t.id, s.sort_order',

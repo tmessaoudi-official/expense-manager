@@ -665,7 +665,8 @@ class ZakatRecordSheet extends ConsumerWidget {
     final isRead = await tryToSave(context, () async {
       among = [
         for (final entry in await store.entries.readAll(from: record.startedOn))
-          if (entry is Payment && entry.amount.isNegative) entry,
+          if (entry is Payment && entry.amount.isNegative && !entry.isLoan)
+            entry,
       ]..sort((a, b) => b.day.compareTo(a.day));
     });
     if (!isRead || !context.mounted) return;

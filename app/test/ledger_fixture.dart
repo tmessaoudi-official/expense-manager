@@ -429,6 +429,44 @@ Future<void> fillPeople(Store store) async {
   ], testChange());
 }
 
+/// The same life, with money that goes between friends: Sami gave one loan back
+/// and owes the next, Léa lent more than she got back, Nadia is even, Inès
+/// gives hers back in January, and Karim owed something before the app.
+Future<void> fillLoans(Store store) async {
+  await fillLedger(store);
+  final (eur, tnd) = (Currency.of('EUR'), Currency.of('TND'));
+  final current = (await store.accounts.watch().first).singleWhere(
+    (account) => account.name == 'Compte courant',
+  );
+  await store.entries.save([
+    for (final (day, person, minor, note) in [
+      (Day(2026, 11, 5), 'Sami', -20000, 'Réparation du vélo'),
+      (Day(2026, 12, 10), 'Sami', 20000, null),
+      (Day(2026, 12, 15), 'Sami', -5000, null),
+      (Day(2026, 12, 2), 'Léa', 12000, null),
+      (Day(2026, 12, 18), 'Léa', -4000, null),
+      (Day(2026, 11, 20), 'Nadia', -3000, null),
+      (Day(2026, 12, 4), 'Nadia', 3000, null),
+      (Day(2026, 12, 1), 'Inès', -6000, null),
+      (Day(2027, 1, 2), 'Inès', 6000, null),
+    ])
+      Payment(
+        accountId: current.id!,
+        day: day,
+        amount: Money(minor, eur),
+        isLoan: true,
+        note: note,
+        splits: [Split(amount: Money(minor, eur), person: person)],
+      ),
+  ], testChange());
+  await store.loans.start(
+    'Karim',
+    Money(500000, tnd),
+    Day(2026, 6, 1),
+    testChange(),
+  );
+}
+
 /// The same life since June, a month of each kind: about even in June, nothing
 /// in July, only a transfer in August, nothing that came in in September, a
 /// repair in October that cost more than the rest, money saved in November.

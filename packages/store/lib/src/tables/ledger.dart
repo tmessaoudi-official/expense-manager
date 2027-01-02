@@ -366,6 +366,35 @@ class PersonTable extends SyncedTable {
   TextColumn get name => text()();
 }
 
+enum LoanReason {
+  /// Owed before the app.
+  start,
+
+  /// The user said that nothing is owed any more.
+  settled,
+}
+
+/// What changed what a person owes, and is no entry of an account (`LED-020`).
+@DataClassName('LoanChangeRow')
+@TableIndex(
+  name: 'loan_change_person',
+  columns: {#householdId, #personId, #currency},
+)
+class LoanChangeTable extends SyncedTable {
+  @override
+  String get tableName => 'loan_change';
+
+  TextColumn get personId => text().references(PersonTable, #id)();
+  TextColumn get currency => text().references(CurrencyTable, #code)();
+  TextColumn get day => text().check(isDay(day)).map(const DayConverter())();
+
+  /// What it adds to what the person owes.
+  IntColumn get amountMinor => integer().check(amountMinor.equals(0).not())();
+  TextColumn get reason => text()
+      .check(reason.isIn(const ['start', 'settled']))
+      .map(const EnumConverter(LoanReason.values))();
+}
+
 @DataClassName('TagRow')
 class TagTable extends SyncedTable {
   @override

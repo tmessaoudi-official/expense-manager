@@ -393,6 +393,37 @@ Alimentation |  |  |  |  |  |  |  | pending | one | 0 |'''),
     expect(csv, contains(',"b\tc",'));
   });
 
+  test('what is lent or borrowed says so, and for whom', () {
+    Payment loan(int minor) {
+      final amount = Money(minor, Currency.of('EUR'));
+      return Payment(
+        accountId: 'a',
+        day: Day(2026, 12, 20),
+        amount: amount,
+        splits: [Split(amount: amount, categoryId: 'pain', person: 'Ali')],
+        rawText: 'VIR',
+        isLoan: true,
+      );
+    }
+
+    String? told(ExportRow row, ExportColumn column) => switch (row[column]) {
+      ExportedText(:final text) => text,
+      ExportedAmount(:final written) => written,
+      _ => null,
+    };
+    final [given, received] = _rows([loan(-5000), loan(2000)]);
+    expect(told(given, .type), 'loan_given');
+    expect(told(received, .type), 'loan_received');
+    expect(told(given, .amount), '50.00');
+    for (final row in [given, received]) {
+      expect(told(row, .paidFor), 'Ali');
+      // The one that the app gives it is no category of the user.
+      expect(told(row, .category), isNull);
+      expect(told(row, .subcategory), isNull);
+      expect(told(row, .payee), 'VIR');
+    }
+  });
+
   test('a space at an end is kept by quotes', () {
     final csv = _csv(_rows([_spent(-100, note: 'pain ', payee: ' ici')]));
     expect(csv, contains(',"pain ",'));

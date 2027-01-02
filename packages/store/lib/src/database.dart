@@ -62,17 +62,18 @@ part 'database.g.dart';
     ReceiptTable,
     ReceiptLineTable,
     PaymentNameTable,
+    LoanChangeTable,
   ],
 )
 class StoreDatabase extends _$StoreDatabase {
   new(super.e);
 
   /// The same number, for whoever needs it before a database is open.
-  static const newestVersion = 24;
+  static const newestVersion = 25;
 
   /// Raised with every change of a table; `tool/check_store.dart` holds that.
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   /// What brings version `n` to version `n + 1`, by `n`.
   ///
@@ -834,6 +835,16 @@ CHECK("expiry_unit" IN ('date', 'day', 'month', 'year'))''',
       ]) {
         await customStatement('ALTER TABLE "$table" ADD COLUMN $column');
       }
+    },
+    24: (_) async {
+      await customStatement(
+        '''
+CREATE TABLE "loan_change" ("household_id" TEXT NOT NULL REFERENCES household (id), "id" TEXT NOT NULL CHECK(LENGTH("id") = 36 AND "id" = LOWER("id")), "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, "person_id" TEXT NOT NULL REFERENCES person (id), "currency" TEXT NOT NULL REFERENCES currency (code), "day" TEXT NOT NULL CHECK("day" LIKE '____-__-__'), "amount_minor" INTEGER NOT NULL CHECK(NOT ("amount_minor" = 0)), "reason" TEXT NOT NULL CHECK("reason" IN ('start', 'settled')), PRIMARY KEY ("id")) STRICT''',
+      );
+      await customStatement(
+        'CREATE INDEX loan_change_person '
+        'ON loan_change (household_id, person_id, currency)',
+      );
     },
   };
 

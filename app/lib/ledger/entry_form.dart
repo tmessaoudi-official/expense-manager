@@ -5,9 +5,9 @@ import 'package:expense_manager/ledger/shares.dart';
 import 'package:flutter/foundation.dart';
 import 'package:store/store.dart';
 
-/// The three things the form writes. Money back for an expense is an [income]
-/// in an expense category (`LED-002` acceptance 2).
-enum EntryKind { expense, income, transfer }
+/// What the form writes. Money back for an expense is an [income] in an expense
+/// category (`LED-002` acceptance 2). A [loan] goes either way (`LED-020`).
+enum EntryKind { expense, income, transfer, loan }
 
 /// A category that the app found by itself, and why (`ENG-005`).
 @immutable
@@ -165,7 +165,16 @@ typedef FormCover = ({String accountId, TypedAmount amount});
 typedef Why = ({CategorySource source, Set<String> words});
 
 /// What the form still needs before it can save, the most useful first.
-enum FormGap { amount, account, destination, other, less, parts, emptyPart }
+enum FormGap {
+  amount,
+  account,
+  destination,
+  person,
+  other,
+  less,
+  parts,
+  emptyPart,
+}
 
 /// All that is typed in the form of an entry. It never changes: each key gives
 /// a new one, which is kept as a draft at once.
@@ -173,6 +182,7 @@ enum FormGap { amount, account, destination, other, less, parts, emptyPart }
 final class EntryForm {
   const new({
     required this.kind,
+    this.isGiven = true,
     this.amount = const TypedAmount(),
     this.currency,
     this.other = const TypedAmount(),
@@ -234,9 +244,12 @@ final class EntryForm {
     ForeignAmount? foreign,
     List<FormPart> parts,
   ) => EntryForm(
-    kind: (foreign?.original ?? entry.amount).isNegative
+    kind: entry.isLoan
+        ? EntryKind.loan
+        : entry.typed.isNegative
         ? EntryKind.expense
         : EntryKind.income,
+    isGiven: entry.typed.isNegative,
     amount: TypedAmount.of(foreign?.original ?? entry.amount),
     currency: foreign?.original.currency,
     other: foreign?.status == FxStatus.realised
@@ -244,7 +257,10 @@ final class EntryForm {
         : const TypedAmount(),
     fee: _feeOf(entry, entry.accountId),
     accountId: entry.accountId,
-    categoryId: parts.length == 1 ? parts.single.categoryId : null,
+    // The one of a loan says that it is one: nobody picked it.
+    categoryId: parts.length == 1 && !entry.isLoan
+        ? parts.single.categoryId
+        : null,
     isGuess: parts.length == 1 && parts.single.isGuess,
     proposal: parts.length == 1 ? parts.single.proposal : null,
     person: parts.length == 1 ? parts.single.person : null,
@@ -271,6 +287,7 @@ final class EntryForm {
       final day = json['day'] as String? ?? json['on']! as String;
       return EntryForm(
         kind: EntryKind.values.byName(json['kind']! as String),
+        isGiven: json['given'] != false,
         amount: TypedAmount.read(json['amount']! as String),
         currency: switch (json['currency']) {
           final String code => Currency.of(code),
@@ -343,6 +360,15 @@ final class EntryForm {
 
   final EntryKind kind;
 
+  /// Whether the user gives the money of a loan, or receives it.
+  final bool isGiven;
+
+  /// The money leaves the account.
+  bool get isOut => _leaves(kind, isGiven: isGiven);
+
+  static bool _leaves(EntryKind kind, {required bool isGiven}) =>
+      kind == EntryKind.expense || kind == EntryKind.loan && isGiven;
+
   /// What was paid, received or sent, in [currency].
   final TypedAmount amount;
 
@@ -372,7 +398,8 @@ final class EntryForm {
   /// is only what the user had for them before.
   final Proposal? proposal;
 
-  /// The name of whom it is for (`LED-016`), when it is not divided.
+  /// The name of whom it is for (`LED-016`), when it is not divided. Of a loan,
+  /// who it is between the user and.
   final String? person;
 
   /// Empty unless the purchase is divided.
@@ -485,6 +512,7 @@ final class EntryForm {
   /// What [read] gives back. [today] is the day it is typed on.
   String toDraft({required Day today}) => jsonEncode({
     'kind': kind.name,
+    'given': isGiven,
     'amount': amount.saved,
     'currency': currency?.code,
     'other': other.saved,
@@ -542,7 +570,7 @@ final class EntryForm {
     required List<FxRate> rates,
     required Day day,
   }) {
-    Money signed(Money money) => kind == EntryKind.expense ? -money : money;
+    Money signed(Money money) => isOut ? -money : money;
     final original = signed(amount.money(currencyOn(account)));
     if (other.money(account.currency).isZero) {
       return estimate(original, account.currency, rates: rates, day: day);
@@ -626,9 +654,9 @@ final class EntryForm {
 
   /// Whether what arrives on [into] can have a last day: money that is limited
   /// can, and what was saved with one keeps it or changes it. An expense only
-  /// names the one of the money it takes off.
-  bool hasLastDayOn(Account? into) => kind == EntryKind.expense
-      ? expiresOn != null
+  /// names the one of the money it takes off, and what is lent names none.
+  bool hasLastDayOn(Account? into) => isOut
+      ? kind == EntryKind.expense && expiresOn != null
       : into?.limits != null ||
             saved?.expiresOn != null && into?.id == _savedInto;
 
@@ -692,8 +720,12 @@ final class EntryForm {
           ? FormGap.other
           : null;
     }
-    if (parts.isNotEmpty && !leftToAssign(typedIn).isZero) return FormGap.parts;
-    if (parts.any((part) => part.amount.money(typedIn).isZero)) {
+    final parts = _written;
+    if (kind == EntryKind.loan) {
+      if ((person ?? '').trim().isEmpty) return FormGap.person;
+    } else if (parts.isNotEmpty && !leftToAssign(typedIn).isZero) {
+      return FormGap.parts;
+    } else if (parts.any((part) => part.amount.money(typedIn).isZero)) {
       return FormGap.emptyPart;
     }
     if (!isForeignOn(account)) return null;
@@ -759,9 +791,10 @@ final class EntryForm {
       );
     }
     final before = saved is Payment ? saved! as Payment : null;
-    Money signed(TypedAmount typed) => kind == EntryKind.expense
-        ? -typed.money(currency)
-        : typed.money(currency);
+    final isLoan = kind == EntryKind.loan;
+    final parts = _written;
+    Money signed(TypedAmount typed) =>
+        isOut ? -typed.money(currency) : typed.money(currency);
     final typed = signed(amount);
     final settled = isForeignOn(account)
         ? settledOn(account, rates: rates, day: day)
@@ -771,10 +804,11 @@ final class EntryForm {
         ? [
             FormPart(
               amount: amount,
-              categoryId: categoryId,
-              person: isForSomeone ? person : null,
-              isGuess: isGuess,
-              proposal: proposal,
+              // The ledger gives a loan its own.
+              categoryId: isLoan ? null : categoryId,
+              person: isForSomeone || isLoan ? person : null,
+              isGuess: isGuess && !isLoan,
+              proposal: isLoan ? null : proposal,
               memo: before?.splits.length == 1
                   ? before!.splits.single.memo
                   : null,
@@ -802,13 +836,14 @@ final class EntryForm {
       amount: total,
       splits: splits,
       foreign: settled?.foreign,
-      fees: fees,
+      fees: isLoan ? const [] : fees,
       feeOfId: before?.feeOfId,
       cover: shares?.cover,
       country: country,
-      payee: payee,
+      payee: isLoan ? null : payee,
       note: note,
       tags: tags,
+      isLoan: isLoan,
       isExpectedBack: isExpectedBack,
       isOccasional: isOccasional,
       isToReview: isToReview,
@@ -897,7 +932,8 @@ final class EntryForm {
   /// The category that the user chose by hand, here and for the whole of a
   /// purchase that says where it was. Null when they chose it before.
   String? get pickedNow {
-    if (kind == EntryKind.transfer || parts.isNotEmpty) return null;
+    if (kind == EntryKind.transfer || kind == EntryKind.loan) return null;
+    if (parts.isNotEmpty) return null;
     if (payee.trim().isEmpty || why.source != CategorySource.user) return null;
     final before = switch (saved) {
       Payment(splits: [final split]) => split,
@@ -951,11 +987,18 @@ final class EntryForm {
               link: () => null,
               repaid: const {},
             );
-    final own = form._withoutGuesses().copyWith(kind: kind);
+    final own = form._withoutGuesses().copyWith(
+      kind: kind,
+      // It goes the way it went.
+      isGiven: this.kind != EntryKind.income,
+    );
     return kind == EntryKind.expense
         ? own._withCategories((id) => !incomeCategories.contains(id))
         : own;
   }
+
+  /// The parts that are saved. Those of another kind wait here, as names do.
+  List<FormPart> get _written => kind == EntryKind.loan ? const [] : parts;
 
   /// Only a purchase is for someone (`LED-016` acceptance 1). The names of
   /// another kind wait here, for the one who only looked at it.
@@ -1054,14 +1097,14 @@ final class EntryForm {
     );
   }
 
-  /// Whether the last day means something else for [kind]: an expense names the
-  /// one of what it takes off, and what arrives has its own.
-  bool _isOther(EntryKind? kind) =>
-      kind != null &&
-      (kind == EntryKind.expense) != (this.kind == EntryKind.expense);
+  /// Whether the last day means something else from now on: an expense names
+  /// the one of what it takes off, and what arrives has its own.
+  bool _turns(EntryKind? kind, bool? isGiven) =>
+      _leaves(kind ?? this.kind, isGiven: isGiven ?? this.isGiven) != isOut;
 
   EntryForm copyWith({
     EntryKind? kind,
+    bool? isGiven,
     TypedAmount? amount,
     Currency? Function()? currency,
     TypedAmount? other,
@@ -1090,6 +1133,7 @@ final class EntryForm {
     Day? Function()? expiresOn,
   }) => EntryForm(
     kind: kind ?? this.kind,
+    isGiven: isGiven ?? this.isGiven,
     amount: amount ?? this.amount,
     currency: currency == null ? this.currency : currency(),
     other: other ?? this.other,
@@ -1126,10 +1170,11 @@ final class EntryForm {
     expiresOn: expiresOn != null
         ? expiresOn()
         // It named an amount of the account that was left.
-        : _isOther(kind) || accountId != null && this.kind == EntryKind.expense
+        : _turns(kind, isGiven) || accountId != null && isOut
         ? null
         : this.expiresOn,
-    isLastDayChosen: expiresOn != null || isLastDayChosen && !_isOther(kind),
+    isLastDayChosen:
+        expiresOn != null || isLastDayChosen && !_turns(kind, isGiven),
     saved: saved,
   );
 
@@ -1139,6 +1184,7 @@ final class EntryForm {
   /// how the first one was paid.
   EntryForm duplicate() => EntryForm(
     kind: kind,
+    isGiven: isGiven,
     amount: amount,
     currency: currency,
     fee: fee,

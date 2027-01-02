@@ -5,6 +5,7 @@ import 'package:expense_manager/ledger/budgets.dart';
 import 'package:expense_manager/ledger/entry_form.dart';
 import 'package:expense_manager/ledger/entry_memory.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/ledger/loans.dart';
 import 'package:expense_manager/ledger/moved.dart';
 import 'package:expense_manager/ledger/places.dart';
 import 'package:expense_manager/ledger/series.dart';
@@ -33,6 +34,7 @@ import 'package:expense_manager/ui/formats.dart';
 import 'package:expense_manager/ui/hijri.dart';
 import 'package:expense_manager/ui/insights/usual_said.dart';
 import 'package:expense_manager/ui/ledger_tile.dart';
+import 'package:expense_manager/ui/loans/loan_words.dart';
 import 'package:expense_manager/ui/look.dart';
 import 'package:expense_manager/ui/message.dart';
 import 'package:expense_manager/ui/rates/conversions_screen.dart';
@@ -147,6 +149,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
 
   /// The last question about the category, while its answer is of use.
   Future<Categorised?>? _question;
+
+  /// Why the entry cannot become a loan, once the user asked for one.
+  Set<LoanBar> _bars = const {};
 
   /// What the words of the payee point to without being sure.
   List<String> _offered = const [];
@@ -310,6 +315,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   void _askCategory() {
     final form = _form!;
     if (form.kind == EntryKind.transfer ||
+        form.kind == EntryKind.loan ||
         form.parts.isNotEmpty ||
         (form.categoryId != null && !form.isGuess)) {
       return;
@@ -475,6 +481,42 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
   void _pick(String? id) {
     _unask();
     _change(_form!.copyWith(categoryId: () => id));
+  }
+
+  /// Another kind of entry. One that is saved is asked first what keeps it from
+  /// being a loan: said after the save, nobody would know what to change.
+  Future<void> _turn(
+    EntryKind kind,
+    Account account,
+    List<Category> categories,
+  ) async {
+    if (isSaving) return;
+    var bars = const <LoanBar>{};
+    if (_form!.saved case Payment(:final id?, isLoan: false)
+        when kind == EntryKind.loan) {
+      try {
+        bars = await ref.read(storeProvider).loans.whyNot(id);
+      } on StoreFailure {
+        // The save meets it too, and says so.
+      }
+      if (!mounted) return;
+    }
+    setState(() => _bars = bars);
+    if (bars.isNotEmpty) return;
+    _unask();
+    _offered = const [];
+    _change(
+      _form!.withKind(
+        kind,
+        account: account,
+        incomeCategories: {
+          for (final category in categories)
+            if (category.kind == CategoryKind.income) category.id!,
+        },
+      ),
+    );
+    // The name says something else of money that comes in.
+    if (_form!.payee.isNotEmpty) _payeeChanged(_form!.payee);
   }
 
   Set<String> _categoryIds() => {
@@ -748,11 +790,39 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 }
               }),
             )
-          : (done: null, undo: null),
+          : _ofLoan(
+              store,
+              change,
+              form.saved!,
+              entry,
+              evenReconciled: evenReconciled,
+            ),
       crossed: said?.effect.crosses ?? false ? over : null,
       payeeId: picked == null ? null : await _payeeNamed(store, form.payee),
       categoryId: picked ?? '',
       entryId: id,
+    );
+  }
+
+  /// What became a loan, or is one no more, lost what the other has: it can be
+  /// taken back (`LED-020` acceptance 5).
+  static Gesture _ofLoan(
+    Store store,
+    Change Function() change,
+    Entry before,
+    Entry now, {
+    required bool evenReconciled,
+  }) {
+    bool isLoan(Entry entry) => entry is Payment && entry.isLoan;
+    if (isLoan(before) == isLoan(now)) return (done: null, undo: null);
+    return (
+      done: (context) =>
+          isLoan(now) ? context.texts.loanMade : context.texts.loanUnmade,
+      undo: () => store.entries.save(
+        [before],
+        change(),
+        evenReconciled: evenReconciled,
+      ),
     );
   }
 
@@ -838,6 +908,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       ref.read(storeProvider).entries,
       ref.read(changeProvider),
     );
+    final owed = owedWithout(ref, entry);
     var evenReconciled = false;
     final isDeleted = await saveAndClose(
       () => entries.delete(entry.id!, change(), evenReconciled: evenReconciled),
@@ -848,7 +919,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
       },
     );
     if (isDeleted) {
-      offerUndoOfDelete(messenger, texts, entries, change, entry);
+      offerUndoOfDelete(
+        messenger,
+        texts,
+        entries,
+        change,
+        entry,
+        owed: await owed,
+      );
     }
   }
 
@@ -1116,23 +1194,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           _KindChoice(
             kind: current.kind,
             withTransfer: _isNew && review == null && accounts.length > 1,
-            onChanged: (kind) {
-              _unask();
-              _offered = const [];
-              _change(
-                _form!.withKind(
-                  kind,
-                  account: account,
-                  incomeCategories: {
-                    for (final category in categories)
-                      if (category.kind == CategoryKind.income) category.id!,
-                  },
-                ),
-              );
-              // The name says something else of money that comes in.
-              if (_form!.payee.isNotEmpty) _payeeChanged(_form!.payee);
-            },
+            // What pays a date of a series, or has a receipt, was spent.
+            withLoan: review == null && widget.after == null,
+            onChanged: (kind) => _turn(kind, account, categories),
           ),
+        if (_bars.isNotEmpty)
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Text(
+              [for (final bar in _bars) texts.loanBar(bar.name)].join('\n'),
+            ),
+          ),
+        if (current.kind == EntryKind.loan) _direction(context, current),
         const SizedBox(height: 8),
         _amount(context, current, typedIn),
         // What is typed stays in sight, above the keys.
@@ -1244,7 +1318,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               _form!.copyWith(isByCard: () => isOn, cardOf: asking.id),
             ),
           ),
-        if (current.kind != EntryKind.transfer) ...[
+        if (current.kind == EntryKind.loan)
+          _between(context, current, typedIn, day: day, today: today)
+        else if (current.kind != EntryKind.transfer) ...[
           const SizedBox(height: 8),
           if (current.parts.isEmpty) ...[
             _categoryChips(context, current, categories),
@@ -1286,7 +1362,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           ),
         if (current.saved case final Payment paid
             when review == null && paid.feeOfId == null)
-          EntryReceipt(paid),
+          EntryReceipt(paid, canAdd: current.kind != EntryKind.loan),
         _more(
           context,
           current,
@@ -1325,7 +1401,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               // Nothing is changed in what was not asked about, or not
               // answered.
               (isSaidOfOther
-                      ? current.cardOf == null && (card?.isAsked ?? false)
+                      // What was said of the account it was moved from goes.
+                      ? current.cardOf == null &&
+                            (card?.isAsked ?? false) &&
+                            current.accountId ==
+                                switch (current.saved) {
+                                  Payment(:final accountId) => accountId,
+                                  _ => null,
+                                }
                       : asking == null)
                   ? null
                   : () => writes,
@@ -1341,9 +1424,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         FormGap.amount => texts.gapAmount,
         FormGap.account => texts.gapAccount,
         FormGap.destination => texts.gapDestination,
+        FormGap.person => texts.gapPerson,
         FormGap.other when isExchange => texts.gapArrived,
-        FormGap.other when current.kind == EntryKind.income =>
-          texts.gapCredited,
+        FormGap.other when !current.isOut => texts.gapCredited,
         FormGap.other => texts.gapCharged,
         FormGap.less => texts.gapLess,
         FormGap.emptyPart => texts.gapEmptyPart,
@@ -1459,7 +1542,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (form.kind == EntryKind.transfer || typed.isZero) return null;
     if (!form.isForeignOn(account)) {
       return (
-        value: Converted(form.kind == EntryKind.expense ? -typed : typed, null),
+        value: Converted(form.isOut ? -typed : typed, null),
         isEstimated: false,
       );
     }
@@ -1685,7 +1768,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               ? null
               : () => openPage(context, SeriesScreen(of.id)),
         )
-      else if (!isSeriesUnread(ref))
+      else if (form.kind != EntryKind.loan && !isSeriesUnread(ref))
         IconButton(
           tooltip: context.texts.seriesRepeat,
           icon: const Icon(Icons.event_repeat_outlined),
@@ -1762,9 +1845,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         : form.settledOn(account, rates: rates, day: day);
     final status = settled?.foreign.status;
     return _SecondAmount(
-      title: form.kind == EntryKind.income
-          ? texts.creditedAmount(account.title)
-          : texts.chargedAmount(account.title),
+      title: form.isOut
+          ? texts.chargedAmount(account.title)
+          : texts.creditedAmount(account.title),
       money: status == null || status == FxStatus.unconverted
           ? null
           : settled!.amount.abs(),
@@ -2309,6 +2392,106 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     if (parts != null) change(parts);
   }
 
+  /// Which way the money of a loan goes.
+  Widget _direction(BuildContext context, EntryForm form) => Chips(
+    children: [
+      for (final (isGiven, text) in [
+        (true, context.texts.loanGive),
+        (false, context.texts.loanReceive),
+      ])
+        ChoiceChip(
+          label: ChipText(text),
+          showCheckmark: false,
+          selected: form.isGiven == isGiven,
+          onSelected: (_) => _change(_form!.copyWith(isGiven: isGiven)),
+        ),
+    ],
+  );
+
+  /// Who the loan is between the user and, and what is owed without it and with
+  /// it (`LED-020` acceptance 4).
+  Widget _between(
+    BuildContext context,
+    EntryForm form,
+    Currency currency, {
+    required Day day,
+    required Day today,
+  }) {
+    final texts = context.texts;
+    final loans = ref.watch(loansProvider).value;
+    final names = offeredForLoan(loans ?? const [], [
+      for (final one in ref.watch(peopleProvider).value ?? const <PaidFor>[])
+        one.name,
+    ], currency: currency);
+    void say(String? name) => _change(_form!.copyWith(person: () => name));
+    Future<void> pick() async {
+      final picked = await pickPersonAmong(
+        context,
+        names: names,
+        chosen: _form!.person,
+      );
+      if (picked != null && mounted) say(picked);
+    }
+
+    String called(String name) =>
+        form.isGiven ? texts.loanTo(name) : texts.loanFrom(name);
+    final amount = form.amount.money(currency);
+    final name = form.person;
+    final owed = name == null || loans == null
+        ? null
+        : owedAround(
+            loans,
+            name: name,
+            amount: form.isGiven ? amount : -amount,
+            day: day,
+            today: today,
+            entryId: form.saved?.id,
+          );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Chips(
+            children: [
+              if (name != null)
+                InputChip(
+                  avatar: const Icon(Icons.person_outline, size: 18),
+                  label: ChipText(called(name)),
+                  deleteButtonTooltipMessage: texts.removeTag(name),
+                  onDeleted: () => say(null),
+                  onPressed: pick,
+                )
+              else ...[
+                ActionChip(
+                  avatar: const Icon(Icons.person_outline, size: 18),
+                  label: ChipText(
+                    form.isGiven ? texts.loanGiveAsk : texts.loanReceiveAsk,
+                  ),
+                  onPressed: pick,
+                ),
+                for (final one in names.take(3))
+                  ActionChip(
+                    label: ChipText(called(one)),
+                    onPressed: () => say(one),
+                  ),
+              ],
+            ],
+          ),
+          if (owed != null) ...[
+            const SizedBox(height: 8),
+            WholeWords(context.owed(owed.before, name!, say: texts.loanBefore)),
+            if (!amount.isZero)
+              WholeWords(
+                context.owed(owed.after, name, say: texts.loanAfter),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _payeeField(BuildContext context, EntryForm form) {
     final texts = context.texts;
     final typed = foldName(form.payee);
@@ -2418,7 +2601,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             toReview,
             // Each card pays in its own currency: it takes no fee.
             if (!isShared &&
-                (form.kind == EntryKind.transfer || form.isForeignOn(account)))
+                (form.kind == EntryKind.transfer ||
+                    form.kind != EntryKind.loan && form.isForeignOn(account)))
               ActionChip(
                 avatar: const Icon(Icons.toll_outlined, size: 18),
                 label: ChipText(
@@ -2440,7 +2624,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   if (typed != null) _change(_form!.copyWith(fee: typed));
                 },
               ),
-            if (form.kind != EntryKind.transfer)
+            if (form.kind != EntryKind.transfer && form.kind != EntryKind.loan)
               ActionChip(
                 avatar: const Icon(Icons.place_outlined, size: 18),
                 label: ChipText(texts.spentIn(context.placeName(place))),
@@ -2497,9 +2681,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               },
             ),
             // A purchase has it beside its name.
-            if (form.kind != EntryKind.transfer &&
-                !form.isForSomeone &&
-                form.parts.isEmpty)
+            if (form.kind == EntryKind.income && form.parts.isEmpty)
               _divideChip(form, currency),
           ],
         ),
@@ -2586,11 +2768,13 @@ class _KindChoice extends StatelessWidget {
   const new({
     required this.kind,
     required this.withTransfer,
+    required this.withLoan,
     required this.onChanged,
   });
 
   final EntryKind kind;
   final bool withTransfer;
+  final bool withLoan;
   final ValueChanged<EntryKind> onChanged;
 
   @override
@@ -2602,6 +2786,7 @@ class _KindChoice extends StatelessWidget {
           (EntryKind.expense, texts.kindExpense),
           (EntryKind.income, texts.kindIncome),
           if (withTransfer) (EntryKind.transfer, texts.kindTransfer),
+          if (withLoan) (EntryKind.loan, texts.kindLoan),
         ])
           ChoiceChip(
             label: ChipText(name),

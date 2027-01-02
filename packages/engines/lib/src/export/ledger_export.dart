@@ -185,11 +185,14 @@ Iterable<ExportRow> _payment(
   for (final (index, split) in splits.indexed) {
     if (!scope._hasPart(split.categoryId)) continue;
     final original = split.original ?? (splits.length == 1 ? whole : null);
-    final category = categories[split.categoryId];
+    final category = entry.isLoan ? null : categories[split.categoryId];
     yield {
       ExportColumn.date: ExportedDay(entry.day),
       ..._of(accounts[entry.accountId]),
-      ExportColumn.type: ExportedText(isOut ? 'expense' : 'income'),
+      ExportColumn.type: ExportedText(switch (entry.isLoan) {
+        true => isOut ? 'loan_given' : 'loan_received',
+        false => isOut ? 'expense' : 'income',
+      }),
       ..._paid(split.amount.abs()),
       if (original != null) ...{
         ExportColumn.originalAmount: ExportedAmount(original.abs()),

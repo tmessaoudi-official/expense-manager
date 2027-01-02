@@ -15,6 +15,7 @@ import 'package:store/src/repositories/identity_repository.dart';
 import 'package:store/src/repositories/import_profile_repository.dart';
 import 'package:store/src/repositories/import_repository.dart';
 import 'package:store/src/repositories/insight_repository.dart';
+import 'package:store/src/repositories/loan_repository.dart';
 import 'package:store/src/repositories/month_repository.dart';
 import 'package:store/src/repositories/payee_repository.dart';
 import 'package:store/src/repositories/people_repository.dart';
@@ -50,6 +51,7 @@ final class Store {
   late final PeopleRepository people = PeopleRepository(_db);
   late final ExpiryRepository expiries = ExpiryRepository(_db);
   late final EntryRepository entries = EntryRepository(_db);
+  late final LoanRepository loans = LoanRepository(_db);
   late final RepaymentRepository repayments = RepaymentRepository(_db);
   late final TransferRepository transfers = TransferRepository(_db);
   late final MonthRepository months = MonthRepository(_db);

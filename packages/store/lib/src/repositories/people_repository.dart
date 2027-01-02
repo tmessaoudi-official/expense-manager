@@ -2,7 +2,17 @@ import 'package:drift/drift.dart';
 import 'package:engines/engines.dart';
 import 'package:store/src/change.dart';
 import 'package:store/src/database.dart';
+import 'package:store/src/repositories/moved.dart';
 import 'package:store/src/repositories/payee_repository.dart';
+
+/// Money was lent to this one or borrowed from them: without the name, nobody
+/// would know who owes what (`LED-020` acceptance 11).
+final class NameInLoans implements Exception {
+  const new();
+
+  @override
+  String toString() => 'NameInLoans';
+}
 
 /// Someone an expense was paid for (`LED-016`), and where that was.
 final class PaidFor {
@@ -10,6 +20,7 @@ final class PaidFor {
     required this.id,
     required this.name,
     this.entries = 0,
+    this.isInLoans = false,
     this.lastDay,
     this.lastDayAt = const {},
   });
@@ -17,8 +28,12 @@ final class PaidFor {
   final String id;
   final String name;
 
-  /// How many entries have a part with this name.
+  /// How many expenses have a part with this name.
   final int entries;
+
+  /// Something was lent to or borrowed from them (`LED-020`), deleted or not:
+  /// the name cannot be removed.
+  final bool isInLoans;
 
   /// The last day one was paid, and the last one at each payee.
   final Day? lastDay;
@@ -52,14 +67,20 @@ final class PeopleRepository {
 
   /// Every name, in alphabetical order.
   Stream<List<PaidFor>> watch() => _db.watching(
-    {_people, _db.transactionSplitTable, _db.transactionTable},
+    {
+      _people,
+      _db.transactionSplitTable,
+      _db.transactionTable,
+      _db.loanChangeTable,
+    },
     () async {
       final uses = await _db.customSelect('''
 SELECT s.person_id AS id, t.payee_id AS payee, max(t.date) AS day,
-  count(DISTINCT t.id) AS n
+  count(DISTINCT t.id) FILTER (WHERE NOT ${isLoan('t')}) AS n
 FROM transaction_split s JOIN "transaction" t ON t.id = s.transaction_id
 WHERE s.person_id IS NOT NULL AND s.deleted_at IS NULL AND t.deleted_at IS NULL
 GROUP BY s.person_id, t.payee_id''').get();
+      final inLoans = await _inLoans();
       final counts = <String, int>{};
       final days = <String, Map<String?, Day>>{};
       for (final row in uses) {
@@ -75,6 +96,7 @@ GROUP BY s.person_id, t.payee_id''').get();
             id: row.id,
             name: row.name,
             entries: counts[row.id] ?? 0,
+            isInLoans: inLoans.contains(row.id),
             lastDay: days[row.id]?.values.reduce((a, b) => a > b ? a : b),
             lastDayAt: {
               for (final MapEntry(key: payee, value: day)
@@ -115,9 +137,22 @@ GROUP BY s.person_id, t.payee_id''').get();
     await _move(from, into, change);
   });
 
-  /// What was noted for this one is for nobody. The expenses stay.
-  Future<void> remove(String id, Change change) =>
-      _db.transaction(() => _move(id, null, change));
+  /// What was noted for this one is for nobody. The expenses stay. Throws
+  /// [NameInLoans] when it is one that money was lent to or borrowed from.
+  Future<void> remove(String id, Change change) => _db.transaction(() async {
+    if ((await _inLoans()).contains(id)) throw const NameInLoans();
+    await _move(id, null, change);
+  });
+
+  /// The deleted ones too: an undo brings them back.
+  Future<Set<String>> _inLoans() async => {
+    for (final row in await _db.customSelect('''
+SELECT s.person_id AS id FROM transaction_split s
+JOIN category c ON c.id = s.category_id AND c.system_key = 'transfer'
+WHERE s.person_id IS NOT NULL
+UNION SELECT person_id FROM loan_change''').get())
+      row.read<String>('id'),
+  };
 
   /// The deleted entries follow, so that an undo finds them right.
   Future<void> _move(String from, String? into, Change change) async {
@@ -129,6 +164,16 @@ GROUP BY s.person_id, t.payee_id''').get();
         updatedAt: Value(change.at),
       ),
     );
+    if (into != null) {
+      await (_db.update(
+        _db.loanChangeTable,
+      )..where((row) => row.personId.equals(from))).write(
+        LoanChangeTableCompanion(
+          personId: Value(into),
+          updatedAt: Value(change.at),
+        ),
+      );
+    }
     await _write(
       from,
       PersonTableCompanion(

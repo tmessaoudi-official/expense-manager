@@ -1462,7 +1462,8 @@ them uses a model, a network request or a paid service.
      `transfer_account`, `transfer_amount`, `transfer_currency`, `transfer_date`, `status`, `transaction_id`,
      `split_index`, `paid_for`. The header names are the same in every interface language. `status` is empty for a transfer:
      each of its two sides has its own.
-  2. `type` is `expense`, `income`, `transfer` or `opening`. A transfer is one row: `account` is where the money
+  2. `type` is `expense`, `income`, `transfer`, `opening`, `loan_given` or `loan_received`. The last two are of `LED-020`, with the person in `paid_for` and no
+     category: what was lent or given back, and what was borrowed or came back. A transfer is one row: `account` is where the money
      left, `transfer_account` where it arrived, `amount` what left, `transfer_amount` and `transfer_currency`
      what arrived, `transfer_date` the day it did. One leg that lost the other (`ENG-014`) is an `expense` or an
      `income` row without a category. An account's opening balance is one row of type `opening` on its opening date, when nothing but
@@ -1972,3 +1973,41 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      balance not known → first.
   12. The meal card of vector 9 for 32,00, without another account for the rest → after the current account; with one → first.
 - **Source:** DCN-040
+
+### ENG-041 — What a person owes
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `Transaction`, `TransactionSplit`, `LoanChange`
+- **Inputs:** for one person and one currency, the loans and returns, each with its day, when it was written and its amount, above zero when it was given by
+  the user; the starts and what was settled, each with its day and its amount; `today`.
+- **Outputs:** what is owed today, what is expected after today, the lines in order, each with what was owed after it, and the pairs.
+- **Rules:**
+  1. The amount is the one that was typed: in another currency than that of the account, the original one. So nothing owed waits for a rate, or moves with one.
+  2. Owed today is the sum of all that is dated today or before. Above zero the person owes the user, below zero the user owes the person. What is dated later
+     is expected, and said apart.
+  3. Order: by day, then by when it was written, then by identifier: the lines of one file were written at one moment. Each line says what was
+     owed after it, or what will be when its day is to come. A line after which nothing is owed says so.
+  4. Given while the user owes nothing is "lent"; received while the person owes nothing is "borrowed". Received while the person owes is "came back"; given
+     while the user owes is "given back". One that goes past zero is called by what it did first.
+  5. A line that pays back is the pair of an earlier one of the other direction when it has its exact amount, and no other one of that amount, since nothing was
+     owed last or since what is owed changed sides, is without a pair. Both say it, with the day of the other. Two that fit are not certain: no pair. A pair changes no sum.
+  6. What was settled pays back nothing: it is in no pair.
+  7. A loan may have been a gift when it was lent, today or before, since nothing was owed last, is without a pair, and is no more than what was owed
+     after each line from its own to the last: less was still out at a time when it is more, so a part of it came back. Several may be one together when the same is
+     true of all of them at once. None may be, and nothing can be settled, while a line with a day to come is written.
+- **Test vectors:**
+  1. Given 200,00 on 3 January; received 200,00 on 12 March → owed 0,00, settled on 12 March, one pair.
+  2. Given 100,00 and 50,00; received 100,00 → owed 50,00; the 100,00 are a pair.
+  3. Given 50,00 twice; received 50,00 → owed 50,00, no pair.
+  4. Received 300,00 → -300,00, "borrowed"; given 100,00 → -200,00, "given back".
+  5. Given 200,00; today 10 January, received 200,00 dated 1 February → owed 200,00, expected -200,00; on 1 February → owed 0,00.
+  6. A start of 80,00, given 20,00, settled -100,00 → owed 0,00. The loan of 20,00 is deleted → -20,00.
+  7. Given 100,000 TND from an account in euro, its rate not known → owed 100,000 TND.
+  8. Given 50,00; received 80,00 → -30,00, "came back"; given 30,00 → 0,00, "given back".
+  9. Nothing → nothing is owed, no line.
+  10. Given 100,00 in January and 50,00 in March; received 50,00 in April → owed 100,00; only the loan of January may have been a gift.
+  11. A start of 80,00, given 50,00, received 60,00 → owed 70,00; the loan of 50,00 may have been a gift. Of vector 5, on 10 January: none.
+  12. Given 50,00 in January; received 30,00 in February; given 40,00 in March → owed 60,00; only the loan of March may have been a gift.
+  13. Given 50,00 in January; received 80,00 in February; given 100,00 in March → owed 70,00, and none may have been a gift: part of what was given in March
+      paid a debt. Received 50,00 in April → owed 20,00, no pair.
+- **Source:** DCN-041

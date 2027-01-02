@@ -64,9 +64,9 @@ final _charged = RegExp(
 
 /// The names of cards, that come before what was done with one.
 const _product =
-    '(?:(?:VISA|MASTERCARD|BLEUE|ELECTRON|CLASSIC|CLASSIQUE|STANDARD|PREMIER|'
-    'GOLD|PLATINUM|INFINITE|WORLD|ELITE|BUSINESS|DEBIT|CREDIT|DIFFERE|IMMEDIAT|'
-    'INTERNATIONALE?) )*';
+    '(?:(?:A|VISA|MASTERCARD|BLEUE|ELECTRON|CLASSIC|CLASSIQUE|STANDARD|PREMIER|'
+    'GOLD|PLATINUM|INFINITE|WORLD|ELITE|BUSINESS|DEBIT|CREDIT|DIFFERE|'
+    'IMMEDIAT|MUTUEL|INTERNATIONALE?) )*';
 
 /// What the bank takes for the card, or for a withdrawal: nobody paid with it.
 bool _isCharged(String label) => _charged.hasMatch(cleanLabel(label));

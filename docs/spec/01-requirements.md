@@ -364,7 +364,7 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. The name is on a part of a purchase; a purchase that is not divided has one for the whole. Income, transfers and fees
-     have none. Every part of a divided entry has an amount.
+     have none; a loan has its own (`LED-020`). Every part of a divided entry has an amount.
   2. A name changes no balance, budget, result or estimate, and says nothing of who owes what.
   3. Names are unique without regard to case or accents. The ones used at this shop are offered first, the latest first,
      then the others. None is ever filled in: a tap says it. The copy of an entry shows the names of the first.
@@ -435,6 +435,41 @@ later are at feature level: a title, a phase and a short description.
   6. Only the accounts that belong to the same person as the one of the form are listed.
   7. What the account does not pay in full goes to the other one as `LED-014` says.
 - **Source:** DCN-040
+
+### LED-020 — Money lent and borrowed
+- **Phase:** MVP-1
+- **Depends:** LED-016
+- **Data:** `Transaction`, `TransactionSplit.person_id`, `TransactionSplit.category_id` (the built-in transfer one), `LoanChange`
+- **Android:** In the form of an entry, "Loan" beside expense, income and transfer: "I give" or "I receive", the person, the amount.
+  A page lists the persons, each with what is owed and by whom; the page of a person is the trail.
+- **iOS:** Same
+- **Acceptance:**
+  1. Every test vector of `ENG-041` passes.
+  2. A loan moves the balance of its account on its day and nothing else: it is in no expense, income, budget, limit per day, usual week,
+     result or estimate of a month or year, and is neither a bill, a repayment (`LED-011`), a transfer to propose nor a card payment.
+     What left or came back with a day to come is in the forecast, and is no income.
+  3. A loan names one person. It has no category and no shop to give, is never divided, and is neither expected back, occasional nor paid by card in
+     the sense of `LED-011`, `LED-013` and `LED-018`. Its amount is the one typed: a loan in another currency is owed in that one.
+  4. The form says what the person owes, or is owed, before and after.
+  5. An expense or an income, typed or from a file, can become a loan and be one no more, in its form, with the undo of any other change: all that
+     it had comes back. It is refused, with why, when a repayment is linked to it, it settles a bill, another account covers it, it is a fee or has
+     one, it paid a zakat, or it comes from a count of cash or from money that passed. Nor is a loan proposed
+     as what took money that passed.
+  6. "Settled" brings what is owed to zero on that day. It is neither spent nor earned, and the page says so. It is not offered while a loan or a
+     return with a day to come is written: the page names it.
+  7. "It was a gift" is for what the person owes, and for whole loans: those that `ENG-041` rule 7 finds are ticked by the user, for no more than what is
+     owed. Each becomes an expense of the category of gifts, for that person, on the day it was made, and the question names the months that
+     change. It can be undone, and the page goes on saying what was given to the person as a gift. What came back in part stays a loan: the rest of
+     it is settled, and the page says so where no gift can be chosen.
+  8. What a person owed before the app is typed on their page: an amount, who owes it, and a day, without an account. The last line that is no
+     entry, settled or owed before, can be taken back; the one before it only once that is done.
+  9. What is owed is said by currency, apart from what the user has and from what can be spent. Those who owe nothing are folded.
+  10. A loan that is deleted while what it is owed for stays, or the reverse: the message of the undo says what is owed now.
+  11. Against `LED-016` acceptance 7, a name that is in a loan, a deleted one too, or in what was settled, cannot be removed, and the app says why.
+     Two names made one have one trail.
+  12. An entry of the list and of the calendar says the name, and "lent", "came back", "borrowed" or "given back". A search by the name finds
+     it. The totals of a search leave it out, and say so. An export says what it is (`ENG-028` rule 2).
+- **Source:** DCN-041
 
 ### LED-012 — Attachments
 - **Phase:** v1

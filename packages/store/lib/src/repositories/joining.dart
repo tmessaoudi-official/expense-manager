@@ -55,6 +55,23 @@ const List<String> held = [
 /// Whether the row `t` has something of [held].
 final String holdsMore = '(${held.join(' OR ')})';
 
+const _paidZakat =
+    't.id IN (SELECT paid_transaction_id FROM zakat_record '
+    'WHERE paid_transaction_id IS NOT NULL AND deleted_at IS NULL)';
+
+/// What an entry is, or is linked to, that no loan can be (`LED-020`).
+enum LoanBar { repayment, bill, covered, fee, zakat, counted, passed }
+
+const Map<LoanBar, String> _bars = {
+  LoanBar.repayment: '($_repays OR $_repaid)',
+  LoanBar.bill: _ofSeries,
+  LoanBar.covered: '(t.rest_of_id IS NOT NULL OR $_covered)',
+  LoanBar.fee: '(t.fee_of_id IS NOT NULL OR $_fee)',
+  LoanBar.zakat: _paidZakat,
+  LoanBar.counted: _counted,
+  LoanBar.passed: _takesOff,
+};
+
 const _peer = 'transfer_peer_id';
 
 /// The words of each of two entries, when joining them made both have those of
@@ -78,6 +95,34 @@ String? peerJoinedBy(ImportMergeRow merge) =>
 /// and what its bank said of it. A transfer has no parts: they are hidden, and
 /// remembered.
 extension JoinedRows on StoreDatabase {
+  /// What keeps the row [id] from being a loan.
+  Future<Set<LoanBar>> whyNoLoan(String id) async {
+    final bars = [
+      for (final MapEntry(:key, :value) in _bars.entries)
+        '$value AS ${key.name}',
+    ];
+    final row = await customSelect(
+      'SELECT ${bars.join(', ')} FROM "transaction" t WHERE t.id = ?',
+      variables: [Variable(id)],
+    ).getSingleOrNull();
+    return {
+      for (final bar in LoanBar.values)
+        if (row?.read<bool>(bar.name) ?? false) bar,
+    };
+  }
+
+  /// The built-in category of what only changes pocket, and of a loan.
+  Future<String> transferCategory() async {
+    final row =
+        await (select(categoryTable)..where(
+              (row) =>
+                  row.systemKey.equalsValue(SystemCategory.transfer) &
+                  row.deletedAt.isNull(),
+            ))
+            .getSingle();
+    return row.id;
+  }
+
   Future<void> insertMerge(
     String id, {
     required Map<String, Object?> former,

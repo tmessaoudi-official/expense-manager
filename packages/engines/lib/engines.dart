@@ -52,6 +52,7 @@ export 'src/ledger/foreign.dart';
 export 'src/ledger/kinds.dart';
 export 'src/ledger/last_days.dart';
 export 'src/ledger/ledger_check.dart';
+export 'src/ledger/loans.dart';
 export 'src/ledger/month_days.dart';
 export 'src/ledger/month_result.dart';
 export 'src/ledger/names.dart';

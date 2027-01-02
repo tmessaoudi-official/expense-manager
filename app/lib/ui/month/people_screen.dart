@@ -238,13 +238,16 @@ class _PersonFormState extends ConsumerState<PersonForm> with SavingForm {
                       onChanged: (_) => touch(() {}),
                     ),
                     const SizedBox(height: 16),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(
-                        onPressed: isSaving ? null : _remove,
-                        child: Text(texts.removePerson),
+                    if (widget.person.isInLoans)
+                      Text(texts.personInLoans(widget.person.name))
+                    else
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: isSaving ? null : _remove,
+                          child: Text(texts.removePerson),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

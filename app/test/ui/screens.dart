@@ -245,6 +245,12 @@ const _people = <Object>[
   Icons.bar_chart,
   (named: ['Pour qui', 'For whom']),
 ];
+const _loans = <Object>[
+  _profile,
+  Icons.account_balance_outlined,
+  (named: ['Prêts et emprunts', 'Lent and borrowed']),
+];
+const Object _loan = (named: ['Prêt', 'Loan']);
 const IconData _plan = Icons.event_note_outlined;
 const IconData _advice = Icons.lightbulb_outline;
 const ({List<String> named}) _answer = (named: ['Répondre', 'Answer']);
@@ -631,6 +637,37 @@ final List<ScreenUnderTest> _ledgerScreens = [
     ('a name to remove', [..._people, Icons.edit_outlined, (last: TextButton)]),
   ])
     _filled(name, path, ledger: fillPeople),
+  for (final (name, path) in <(String, List<Object>)>[
+    ('loans', _loans),
+    ('loans, those who are even', [..._loans, Icons.expand_more]),
+    ('the loans of a person', [..._loans, 'Sami']),
+    ('the loans of a person, one to come', [..._loans, 'Inès']),
+    ('the loans of a person, before the app', [..._loans, 'Karim']),
+    ('loans to settle', [..._loans, 'Léa', Icons.done_all]),
+    ('loans that were gifts', [..._loans, 'Sami', Icons.card_giftcard]),
+    ('what was owed before', [..._loans, 'Sami', Icons.history]),
+    (
+      'a loan',
+      [
+        Icons.add,
+        (key: '4'),
+        (key: '0'),
+        _loan,
+        (named: ['À Sami', 'To Sami']),
+      ],
+    ),
+    ('a loan for nobody yet', [Icons.add, _loan]),
+    ('a loan that is saved', [_transactions, 'Léa']),
+    ('a name that is in a loan', [..._people, Icons.edit_outlined]),
+    ('loans in the list', [_transactions]),
+  ])
+    _filled(name, path, ledger: fillLoans),
+  _filled('a purchase that cannot be a loan', [
+    _transactions,
+    'Chez Nadia',
+    _loan,
+  ], ledger: fillPaidBack),
+  _filled('no loan', _loans),
   _filled('a first name', [Icons.add, Icons.person_outline]),
   _filled('what was paid for each, no name', _people),
   _filled('money to get back', [_transactions, 'Chez Nadia'], ledger: fillLent),

@@ -230,7 +230,7 @@ Index: `(household_id, archived_at, sort_order)`.
 | `icon` | TEXT | no | The name of a picture of the app, e.g. `home` |
 | `colour` | TEXT | no | The name of a colour of the app |
 | `sort_order` | INTEGER | no | |
-| `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised` or `transfer`. Set on the four built-in rows, which cannot be deleted. The app finds them by it, whatever name the user gives them |
+| `system_key` | TEXT | yes | `fx_and_fees`, `untracked_cash`, `uncategorised` or `transfer`. Set on the four built-in rows, which cannot be deleted. The app finds them by it, whatever name the user gives them. The one of `transfer` is in no list to pick from: a part has it when the money was lent or borrowed (`LED-020`), and a transfer between two accounts has no part |
 | `archived_at` | INTEGER | yes | |
 | `seed_key` | TEXT | yes | The key a seeded category came with. Never cleared, so the starter list finds the category under any name. A category renamed before version 5 of the tables has none |
 | `merged_into_id` | TEXT | yes | References `Category.id`. Set with `deleted_at` when it was merged: what still names it follows to the other one |
@@ -327,7 +327,7 @@ has exactly one. Budgets and reports read splits, never transactions.*
 | `sort_order` | INTEGER | no | |
 | `proposed_category_id` | TEXT | yes | References `Category.id`. What the app applied by itself, kept when the user corrects it, to know how often it was right (`RUL-004`) |
 | `evidence` | TEXT | yes | JSON list of the words that pointed to the category, for "why this category?". Not worked out again: the words may point elsewhere since |
-| `person_id` | TEXT | yes | References `Person.id`. For whom this part was paid (`LED-016`). Only on a part of money that left, and never on a fee |
+| `person_id` | TEXT | yes | References `Person.id`. For whom this part was paid (`LED-016`). Only on a part of money that left, never on a fee; and on the one part of a loan, whichever way it went (`LED-020`) |
 
 Indexes: `(transaction_id)`, `(category_id)`, `(person_id)`.
 
@@ -340,6 +340,20 @@ The index on `person_id` holds only the rows that have one.
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | `name` | TEXT | no | Unique per household, without regard to case or accents, like the one of a `Tag` |
+
+### Entity: LoanChange
+
+*Phase: MVP-1 · Synced: yes · What changed what a person owes, and is no entry of an account (`LED-020`).*
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `person_id` | TEXT | no | References `Person.id` |
+| `currency` | TEXT(3) | no | References `Currency.code` |
+| `day` | TEXT | no | |
+| `amount_minor` | INTEGER | no | What it adds to what the person owes, never zero: below zero lowers it |
+| `reason` | TEXT | no | `start` or `settled`. Owed before the app, or brought to zero |
+
+Index: `(household_id, person_id, currency)`.
 
 ### Entity: Tag
 
