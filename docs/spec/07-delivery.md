@@ -233,13 +233,13 @@ Done when: the same file imported twice changes nothing, and a payment typed by 
 - **Phase:** MVP-1
 - **Milestone:** A
 - **Hours:** 20 / 34 / 58
-- **Requirements:** CAP-012, CAP-013, ENG-027
+- **Requirements:** CAP-012, CAP-013, ENG-027, ENG-043
 
-Builds: the three-step import from another money manager, its ready-made preset for Money Manager, undo of a whole
-import.
+Builds, first part: the import of a backup of Money Manager, with what each of its parts becomes, the check before the yes, and undo of the whole. Second part, later: the tables of
+other apps (`ENG-027`), with a preset for the export of Money Manager.
 
-Done when: the user's own export comes in, both balances match the old app, and undo gives the result of `ENG-027`
-rule 13.
+Done when: the user's own backup comes in, every balance is that of the former app, and undo gives back a ledger that is what it was, shown on random histories. Then both apps are
+used for two weeks (`DCN-043`).
 
 ### WPK-016 — Categorisation, category words, starter list
 - **Phase:** MVP-1

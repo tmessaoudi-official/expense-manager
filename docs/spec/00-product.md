@@ -429,3 +429,12 @@ it) or **Open** (needs a ruling; the spec says what it assumes meanwhile).
   proposed for it and can be left out; a planned bill never falls in it by itself. It says one total, what was paid in each currency,
   what is left and how much that is for each day. When the user pays in another currency for some days, the app
   notices it and offers the event.
+
+### DCN-043 — Moving in with the backup of Money Manager
+- **Status:** Ruled
+- **Ruling:** 2026-12-31. The history comes from the backup of the former app, not from its export, once the tools it needs exist. Until that day the former app is the truth and what
+  is in this one is a test: the entries go out, after a backup and a yes, and what was added to one that is there too (receipt, for whom) goes to its row. Accounts, limits, budgets,
+  repeating entries and names stay. The old categories are regrouped to about forty: the app proposes, the user confirms on one page, and the old name stays readable on each
+  entry. A correction of a balance is no purchase: it has its own line. Everything that was lent starts as settled. Then both apps are used for two weeks, with an end of month
+  inside: this one is used alone once the balances were equal for 14 days.
+

@@ -25,6 +25,7 @@ class MonthEntriesScreen extends ConsumerWidget {
           (figure.isWithoutOccasional ? result.withoutOccasional : result.all)
               .moneyOut,
         MonthSide.occasional => result.occasional,
+        MonthSide.unexplained => result.unexplained,
         MonthSide.paidFor => result.outFor(figure.personId),
         MonthSide.wentTo || MonthSide.cameFrom => [
           for (final moved
@@ -72,6 +73,7 @@ class MonthEntriesScreen extends ConsumerWidget {
                     fit: BoxFit.scaleDown,
                     child: MoneyText(
                       money,
+                      withSign: figure.side == MonthSide.unexplained,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ),
@@ -88,6 +90,8 @@ class MonthEntriesScreen extends ConsumerWidget {
                   if (figure.side == MonthSide.moneyIn && !result.beyond.isZero)
                     Text(texts.monthBeyond),
                   if (figure.side == MonthSide.paidFor) Text(texts.paidForPart),
+                  if (figure.side == MonthSide.unexplained)
+                    Text(texts.correctionWhy),
                 ],
               ],
             ),

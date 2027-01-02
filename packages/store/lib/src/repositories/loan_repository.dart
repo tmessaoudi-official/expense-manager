@@ -81,6 +81,9 @@ final class LoanRepository {
         };
       });
 
+  /// What [watch] tells, once.
+  Future<List<LoansOf>> all(Day today) => _read(today);
+
   /// Each person in each currency, by name: those who owe or are owed
   /// something, those who do not any more, and those who only had gifts.
   Stream<List<LoansOf>> watch(Day today) => _db.watching({

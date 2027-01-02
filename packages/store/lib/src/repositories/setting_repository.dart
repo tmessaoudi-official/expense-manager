@@ -29,6 +29,14 @@ enum SettingKey {
   /// milliseconds since 1970.
   learnsSince('categories.learn_since', travels: true),
 
+  /// The day from which what came from another app teaches the categories: how
+  /// the user lived before it is not how they live now (`ENG-043` rule 13).
+  importedSince('categories.imported_since', travels: true),
+
+  /// What the user said of the file of another app, until it is brought in. By
+  /// the identifiers of that file, so that it can be picked again.
+  movingAnswers('moving.answers', travels: false),
+
   /// What was pointed out and put away, and the kinds that are not wanted
   /// (`GRD-010`).
   insightsPutAway('insights.put_away', travels: true),

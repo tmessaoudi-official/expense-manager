@@ -92,7 +92,7 @@ final class TransferRepository {
           'AND t.transfer_peer_id IS NULL AND t.fee_of_id IS NULL '
           "AND t.fx_status = 'none' AND t.is_reimbursable = 0 "
           'AND t.is_occasional = 0 AND t.amount_minor <> 0 '
-          'AND NOT $holdsMore AND NOT ${isLoan('t')}) '
+          'AND NOT $holdsMore AND NOT ${isAside('t')}) '
           'SELECT o.id AS o_id, o.account_id AS o_account, o.date AS o_date, '
           'o.amount_minor AS o_amount, o.currency AS currency, '
           'i.id AS i_id, i.account_id AS i_account, i.date AS i_date, '

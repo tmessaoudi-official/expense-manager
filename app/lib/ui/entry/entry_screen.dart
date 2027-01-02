@@ -1086,6 +1086,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         account.limits != null &&
         isSeriesUnread(ref);
     final review = _review;
+    final formerSaid = switch (current.saved) {
+      Payment(source: .migration, :final formerCategory, :final rawText)
+          when formerCategory != null || rawText != null =>
+        [?formerCategory, ?rawText].join(' · '),
+      _ => null,
+    };
     // What each card paid is printed: no limit has to share it.
     final ways = review?.waysOf(current, known);
     final isJudged =
@@ -1371,13 +1377,23 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           if (current.parts.isEmpty) ...[
             _categoryChips(context, current, categories),
             // Of a new entry, the user knows what they just picked.
-            if (current.why case final why
-                when !_isNew || why.source != CategorySource.user)
+            if (current.isCorrection)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(texts.correctionWhy),
+              )
+            // What the other app said is told further down.
+            else if (current.why case final why
+                when (!_isNew || why.source != CategorySource.user) &&
+                    (formerSaid == null || why.source != .imported))
               WhyLine(why),
           ] else
             _partsTile(context, current, typedIn),
-          const SizedBox(height: 8),
-          _payeeField(context, current),
+          // Nobody was paid by what only corrected a balance.
+          if (!current.isCorrection) ...[
+            const SizedBox(height: 8),
+            _payeeField(context, current),
+          ],
           if (current.isForSomeone && current.parts.isEmpty)
             _forWhom(context, current, typedIn),
           if (review != null) ...[
@@ -1406,9 +1422,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               onPressed: isSaving ? null : () => _part(id),
             ),
           ),
+        if (formerSaid != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              texts.formerSaid(formerSaid),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         if (current.saved case final Payment paid
             when review == null && paid.feeOfId == null)
-          EntryReceipt(paid, canAdd: current.kind != EntryKind.loan),
+          EntryReceipt(
+            paid,
+            canAdd: current.kind != EntryKind.loan && !current.isCorrection,
+          ),
         _more(
           context,
           current,
@@ -2713,7 +2742,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             // Each card pays in its own currency: it takes no fee.
             if (!isShared &&
                 (form.kind == EntryKind.transfer ||
-                    form.kind != EntryKind.loan && form.isForeignOn(account)))
+                    form.kind != EntryKind.loan &&
+                        !form.isCorrection &&
+                        form.isForeignOn(account)))
               ActionChip(
                 avatar: const Icon(Icons.toll_outlined, size: 18),
                 label: ChipText(
@@ -2735,7 +2766,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   if (typed != null) _change(_form!.copyWith(fee: typed));
                 },
               ),
-            if (form.kind != EntryKind.transfer && form.kind != EntryKind.loan)
+            if (form.kind != EntryKind.transfer &&
+                form.kind != EntryKind.loan &&
+                !form.isCorrection)
               ActionChip(
                 avatar: const Icon(Icons.place_outlined, size: 18),
                 label: ChipText(texts.spentIn(context.placeName(place))),
@@ -2801,7 +2834,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
               },
             ),
             // A purchase has it beside its name.
-            if (form.kind == EntryKind.income && form.parts.isEmpty)
+            if (form.kind == EntryKind.income &&
+                form.parts.isEmpty &&
+                !form.isCorrection)
               _divideChip(form, currency),
           ],
         ),

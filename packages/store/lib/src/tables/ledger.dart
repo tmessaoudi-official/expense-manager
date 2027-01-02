@@ -146,6 +146,7 @@ class CategoryTable extends SyncedTable {
       .check(
         systemKey.isIn(const [
           'fx_and_fees', 'untracked_cash', 'uncategorised', 'transfer', //
+          'unexplained',
         ]),
       )
       .map(const EnumConverter(SystemCategory.values))
@@ -315,6 +316,10 @@ class TransactionTable extends SyncedTable {
   /// The event this expense is in (`LED-021`). It stays when the event is
   /// deleted, and counts only while the event is there.
   TextColumn get eventId => text().nullable().references(EventTable, #id)();
+
+  /// The name of its category in the app it came from, "Group › Name"
+  /// (`CAP-012`). Never changed: it is how an old entry is found again.
+  TextColumn get formerCategory => text().nullable()();
 
   /// On money that came in: the purchase it repays (`LED-011`).
   TextColumn get repaysTransactionId =>

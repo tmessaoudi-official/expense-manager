@@ -2678,7 +2678,7 @@ abstract class AppLocalizations {
   /// Why an entry has its category.
   ///
   /// In fr, this message translates to:
-  /// **'Catégorie reprise du fichier importé'**
+  /// **'Catégorie du fichier importé'**
   String get whyImported;
 
   /// Asked once the user chose the same category twice for a payee.
@@ -11613,6 +11613,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'dans « {name} »'**
   String saveInEvent(String name);
+
+  /// Under an entry that came from another app, where it only brought the balance of an account back to the real one
+  ///
+  /// In fr, this message translates to:
+  /// **'Corrige seulement le solde du compte : ni dépensé, ni gagné. Choisissez une catégorie si vous savez ce que c’était.'**
+  String get correctionWhy;
+
+  /// Under an entry that came from another app: the category and the text it had there
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans l’autre application : {what}'**
+  String formerSaid(String what);
+
+  /// A line of the month: what the corrections of balances that came from another app add up to, neither spent nor earned
+  ///
+  /// In fr, this message translates to:
+  /// **'Non expliqué'**
+  String get monthUnexplained;
+
+  /// Under the sum of what a search found: how many only corrected the balance of an account, in another app
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 correction de solde n’est pas comptée dans la somme} other{{count} corrections de solde ne sont pas comptées dans la somme}}'**
+  String foundCorrections(int count);
 }
 
 class _AppLocalizationsDelegate

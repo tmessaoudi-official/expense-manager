@@ -1384,6 +1384,8 @@ them uses a model, a network request or a paid service.
 
 ### ENG-027 — Migration import
 - **Phase:** MVP-1
+- **Built:** no. It is for the CSV and Excel files of other apps. The backup of Money Manager is read as it is, by `ENG-043`: an export has no identifiers, no second side of a transfer and no
+  repeating entries.
 - **Basis:** account currency
 - **Data:** `ImportProfile.kind`, `ImportProfile.type_values`, `ImportPreset`, `ImportAlias`, `ImportBatch.kind`, `ImportBatch.left_out_count`, `Transaction.is_history`, `Transaction.source`
 - **Inputs:** a CSV or `.xlsx` file read as in `ENG-015` rules 2 and 8; an `ImportPreset` or an `ImportProfile` of
@@ -1556,6 +1558,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      The result also says how many amounts it counts that are estimated.
   8. Nothing dated after today counts, repayments included. An entry from before the opening day of its account counts:
      it happened, though no balance holds it.
+  9. A correction of a balance (`ENG-043` rule 2) is in neither. What they come to in the month, those that lower it taken off those that raise it, is a line of its own: "not explained".
 - **Test vectors:**
   1. In 2 000,00; out 1 700,00 → +300,00, `saved`.
   2. In 2 000,00; out 1 960,00 → +40,00, exactly 2 %, `about even`; out 1 959,99 → `saved`; out 2 040,01 → `more out
@@ -1563,7 +1566,8 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   3. Salary 2 000,00, 500,00 moved to savings, 100,00 of food → in 2 000,00, out 100,00.
   4. 300,00 EUR changed into dinars, with a fee of 3,00 → EUR: out 3,00, "went to TND" 300,00.
   5. A purchase of 50,00 in March, 50,00 back in April → 0 in both months. 60,00 back → April has 10,00 in.
-- **Source:** DCN-030
+  6. 100,00 of food, and corrections of −7,50 and +2,00 → out 100,00, not explained −5,50.
+- **Source:** DCN-030, DCN-043
 
 ### ENG-030 — End of the month, end of the year
 - **Phase:** MVP-1
@@ -2055,3 +2059,55 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
   10. 66,706 TND typed on an account in euro that waits for the rate → 66,706 in an event in dinar; left out of one in euro.
   11. 20,15 EUR that an account in euro is thought to have paid for 66,706 TND, before the bank says it → "about 20,15" in an event in euro.
 - **Source:** DCN-042
+
+### ENG-043 — Moving in from a former app's own backup
+- **Phase:** MVP-1
+- **Basis:** account currency
+- **Data:** `ImportBatch`, `ImportTouched`, `Transaction.former_category`, `Transaction.external_ref`, `Category.system_key`, `Account.opening_balance_minor`
+- **Inputs:** what the backup of another app holds: accounts, categories in two levels, rows, repeating entries; the day of the import; the accounts and categories that are here;
+  what the user confirmed.
+- **Outputs:** what each row is; a proposal for each old category, person, gift, event, double and repeating entry; then a plan: the entries to write, what each account holds, and what is owed.
+- **Rules:**
+  1. Each account is taken in the currency the backup gives it, and becomes one of the same currency that is here, or a new one. Its opening balance is zero on the day of its first row: the
+     rows are all there is.
+  2. A row is money spent, money that came in, a transfer whose two sides are named by the file, or a correction of a balance. A correction is neither spent nor earned: it moves the balance and
+     has a line of its own, "not explained".
+  3. A transfer of which the two sides differ in one currency is written for the smaller amount, and the difference is a correction. Two currencies keep both amounts.
+  4. What was typed in another currency than the one of its account is the price, and what the account paid is known.
+  5. Left out, and listed with the reason: a row of zero, one dated after the day of the import, a transfer from an account to itself or without its other side, a row whose kind, day, amount or
+     account cannot be read, and an amount that no entry can hold. Both sides of a transfer are left out together.
+  6. An old category is proposed a category in this order: one that is here under the same name; its whole name in the list of common names; a word of its name; the words of `ENG-026`; the
+     general name of a group; the proposal of its group; a new category with its own name, when it has 10 rows or 2 % of what was spent in its currency; otherwise no category. What came in and what went
+     out are two questions. The user can send one text of an old category elsewhere. Under somebody, or where no category was found, a text of 3 words at most is
+     proposed one by the same names, unless it says that something is still to be looked at. An old category that is a word of the names of two accounts is somebody: what went out is for them.
+  7. A category named after loans, and each one under it, is lent and borrowed money (`LED-020`), with the person that the category names. Rows that name nobody stay loans, with somebody to be named.
+     Two names that are equal without case, accents and what stands in brackets are one person. Two of 6 letters or more that differ by one letter are proposed as one, never joined without a yes.
+  8. A loan that says a birth, a wedding or a gift is proposed as a gift, ticked. One that says nothing is proposed without a tick, when 5 people or more gave within 60 days, and nothing had been
+     lent to that person in the year before.
+  9. Everybody starts settled, except those the user marks as still owing or owed, in the currency that was lent.
+  10. An old category that names a wedding, an engagement, a birth, a trip, a pilgrimage or a move is proposed as an event. Trips are cut where 45 days or more lie between two rows; one of fewer
+     than 3 rows is not ticked.
+  11. Two rows of one day, account, amount, category and text may be one typed twice; so may money given to somebody that also arrived on an account with their name, 3 days away at most: the user sees them. One that is taken out is written as a correction, for the other app counted it in its balance.
+  12. A repeating entry is proposed from its next date that is not before the import, at the pace the backup gives: every week, 4 weeks, month, 6 months or year. One that is filed under a loan, or whose
+     pace, day, amount or account is not known, is listed for the user to set.
+  13. Habits are learned from the first day of the months in which most expenses are in the currency of today (`ENG-026`), when there are 3 months of it and 3 before it. The user can change that day.
+  14. Every entry that is here is taken out: the other app is the truth. One is the same as a row of the file when account and amount are equal and the day is the same, or one day away. As many here
+     as there are paired in order; otherwise it is "several possible". What the user added to it goes to its row: receipt, payee, person, parts, tags, note, event, and the date of the series it paid.
+  15. Everything is written at once. An account that would not hold what the file says stops the import, and nothing is written. It is refused as well when the ledger changed since the
+     user saw what would happen, and when such an import is there already.
+  16. Undo puts every row back as it was, but for what the user changed since in rows that the import did not make. A statement that completed a row of the import is undone first; so is the
+     import, before a statement that was there before it.
+- **Test vectors:**
+  1. 2 000,00 in, 45,20 out, 200,00 moved to another account, and a correction of 7,50 down → 1 747,30 on the first account, 200,00 on the other; spent 45,20; not explained −7,50.
+  2. 100,00 leave and 98,50 arrive, both in euro → a transfer of 98,50 and a correction of −1,50 on the account that sent.
+  3. 10,00 EUR paid, typed as 33,500 TND → the price is 33,500 TND, known.
+  4. A row of 0, one of tomorrow, a transfer with one side → three left out, each with its reason; no balance moves.
+  5. `Loan › Karim`: 100,00 given, 60,00 came back → two loans with Karim, settled. Marked as still owing → 40,00.
+  6. `Nora`, a word of the accounts `Nora 1` and `Nora 2`: 40,00 out → for Nora. 5,00 in → for nobody.
+  7. 20,00 that came in under `Loan › Karim` with the text `Naissance` → proposed as a gift, ticked.
+  8. Two rows of 12,00 on one day, same account, category and text → the second is shown as a double. Taken out → the balance stays, 12,00 less is spent.
+  9. A bill every month whose next date was 3 November, imported on 10 January → its first date is 3 February.
+  10. An entry of 12,00 on 5 May here, and a row of 12,00 on 6 May in the file → the same. Two rows of 12,00 on 5 May → several possible.
+  11. The real balance of an account is typed as 9,00 and the file gives 10,00 → a correction of −1,00 on the day of the import.
+  12. Undo → every row of the ledger is what it was before.
+- **Source:** DCN-043. The layout is that of a real backup of 31 December 2026, read on that day.

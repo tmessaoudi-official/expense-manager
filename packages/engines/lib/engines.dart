@@ -76,6 +76,14 @@ export 'src/money/currency_format.dart'
         supportedLocales;
 export 'src/money/money.dart';
 export 'src/money/typed_amount.dart';
+export 'src/moving/former_ledger.dart';
+export 'src/moving/former_names.dart';
+export 'src/moving/former_reading.dart';
+export 'src/moving/moving_categories.dart';
+export 'src/moving/moving_choices.dart';
+export 'src/moving/moving_matches.dart';
+export 'src/moving/moving_plan.dart';
+export 'src/moving/moving_proposals.dart';
 export 'src/receipts/receipt.dart';
 export 'src/receipts/receipt_match.dart';
 export 'src/reminders/reminder_plan.dart';

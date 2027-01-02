@@ -673,6 +673,7 @@ later are at feature level: a title, a phase and a short description.
 - **Phase:** MVP-1
 - **Depends:** CAP-002, CAP-003, LED-005, LED-006, RUL-001
 - **Data:** `ImportProfile.kind`, `ImportPreset`, `ImportAlias`, `ImportBatch.kind`, `Transaction.is_history`
+- **Order:** the backup of Money Manager comes first (`CAP-013` acceptance 5 to 12). The tables of other apps come in a later part of `WPK-015`.
 - **Android:** Pick or share a CSV or Excel file in which each row names its own account, category and currency.
   Three steps follow: the columns, prefilled by a preset or a saved profile; the file's accounts and categories
   against the app's; the preview.
@@ -700,12 +701,12 @@ later are at feature level: a title, a phase and a short description.
       progress.
 - **Source:** DCN-023
 
-### CAP-013 — Ready-made preset for Money Manager (Realbyte)
+### CAP-013 — Money Manager (Realbyte): its backup, and a preset for its export
 - **Phase:** MVP-1
 - **Depends:** CAP-012
-- **Data:** `ImportPreset.header_signatures`, `ImportPreset.is_verified`
-- **Android:** An Excel export from Money Manager (Realbyte) is recognised by its header row, and its columns are
-  mapped without the user's help [VERIFY: VER-011].
+- **Data:** `ImportPreset.header_signatures`, `ImportPreset.is_verified`, `ImportBatch`, `ImportTouched`, `Transaction.former_category`
+- **Android:** The user picks the backup file (`.mmbak`) of Money Manager. The app reads it, says what it found, proposes what each part becomes, and writes nothing before a yes. An
+  Excel export from it is recognised by its header row, and its columns are mapped without the user's help [VERIFY: VER-011].
 - **iOS:** Same
 - **Acceptance:**
   1. A file whose header row holds Period, Accounts, Category, Subcategory, Note, Income/Expense, Description
@@ -715,8 +716,18 @@ later are at feature level: a title, a phase and a short description.
   3. While the preset is unverified the mapping screen says the layout has not been confirmed and shows the
      first 10 rows as the app understands them.
   4. The preset is data. Correcting it needs no change to the code.
-  5. The app's backup file from that source is not read in the first build.
-- **Source:** DCN-023. Layout: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
+  5. Every test vector of `ENG-043` passes.
+  6. The backup is read on the phone, closed in itself: nothing of it can write or run anything, a file that is no such backup, that is damaged or too large is refused in words, and its copy is
+     deleted once it was read.
+  7. Each account, old category, person, gift, event, double and repeating entry is shown with what it would become, those that are least certain first. What the user chose is
+     kept if the app is closed, and is found again when the file is picked again.
+  8. Before the yes the user sees what each account will hold beside what the former app says, every entry of this app that goes out, and which of them the file does not have. What
+     would be lost with one (a rating, what it paid back, who covered it) is named. A backup that is newer than the last change is asked for first.
+  9. Nothing is written in part: one balance that does not agree, and the ledger is as it was.
+  10. An entry that was taken out can be brought back alone.
+  11. The import is undone as a whole, and every row is what it was, but for what the user changed since in rows of their own.
+  12. 20,000 rows come in within 60 seconds on the reference phone of `NFR-001`, with visible progress.
+- **Source:** DCN-023, DCN-043. Layout of the backup: [Source: a real one, read on 2026-12-31]. Layout of the export: [Unverified: one third-party page, https://scripts-coral-six.vercel.app/tools/money-manager;
   the publisher's help site refused automated reading on 2026-11-29]
 
 ### CAP-014 — Receive a shared file or image on iPhone

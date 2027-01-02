@@ -365,7 +365,7 @@ final class GuessRepository {
                 _entries.deletedAt.isNull() &
                 _splits.proposedCategoryId.isNotNull() &
                 // One that became a loan is no answer about a category.
-                CustomExpression('NOT ${isLoan('"transaction"')}') &
+                CustomExpression('NOT ${isAside('"transaction"')}') &
                 _isWaiting.not(),
           )
           ..orderBy([

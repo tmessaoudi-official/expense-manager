@@ -100,3 +100,28 @@ class ImportMergeTable extends SyncedTable {
   TextColumn get former => text()();
   TextColumn get written => text()();
 }
+
+/// What an import from another app created or changed in a row of any table,
+/// so that its undo can put it back (`ENG-043` rule 16).
+@DataClassName('ImportTouchedRow')
+@TableIndex(
+  name: 'import_touched_batch',
+  columns: {#batchId, #touchedTable, #rowId},
+)
+class ImportTouchedTable extends SyncedTable {
+  @override
+  String get tableName => 'import_touched';
+
+  TextColumn get batchId => text().references(ImportBatchTable, #id)();
+
+  /// The name of the table, and the row in it. No link: a row may be of any.
+  TextColumn get touchedTable => text()();
+  TextColumn get rowId => text()();
+
+  /// What the row was in the file of the other app, by its identifier there.
+  TextColumn get formerRef => text().nullable()();
+
+  /// The columns that were changed, as they were, in JSON. Null for a row that
+  /// the import created.
+  TextColumn get former => text().nullable()();
+}

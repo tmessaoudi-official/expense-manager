@@ -268,10 +268,12 @@ class _Result extends ConsumerWidget {
       MonthSide side, {
       Currency? other,
       String? subtitle,
+      bool withSign = false,
     }) => LedgerTile(
       title: title,
       subtitle: subtitle,
       money: money,
+      withSign: withSign,
       onTap: () => unawaited(
         openPage(
           context,
@@ -351,6 +353,13 @@ class _Result extends ConsumerWidget {
             texts.monthOccasional,
             result.occasional,
             MonthSide.occasional,
+          ),
+        if (result.hasUnexplained)
+          figure(
+            texts.monthUnexplained,
+            result.unexplained,
+            MonthSide.unexplained,
+            withSign: true,
           ),
         for (final (moved, side) in [
           for (final one in result.wentTo) (one, MonthSide.wentTo),

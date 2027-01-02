@@ -430,7 +430,7 @@
   "whyLearned": "From your transactions at the same place",
   "whyWords": "From “{words}” in your transactions",
   "whyStarter": "From “{words}” in the app’s list",
-  "whyImported": "Category taken from the imported file",
+  "whyImported": "Category of the imported file",
   "alwaysAsk": "Always “{category}” for {name}?",
   "alwaysAskBody": "The next transactions will have this category, and so will the past ones without any.",
   "alwaysYes": "Always",
@@ -1912,5 +1912,9 @@
   "insightStay": "You have been paying in {currency} since {day}: {count} expenses. Keep them together as an event?",
   "insightStayOver": "You paid in {currency} from {first} to {last}: {count} expenses. Keep them together as an event?",
   "insightStayAction": "Make the event",
-  "saveInEvent": "in “{name}”"
+  "saveInEvent": "in “{name}”",
+  "correctionWhy": "Only corrects the balance of the account: neither spent nor earned. Choose a category if you know what it was.",
+  "formerSaid": "In the other app: {what}",
+  "monthUnexplained": "Not explained",
+  "foundCorrections": "{count, plural, =1{1 balance correction is not counted in the sum} other{{count} balance corrections are not counted in the sum}}"
 }

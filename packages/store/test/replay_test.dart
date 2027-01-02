@@ -9,6 +9,7 @@ import 'package:store/store.dart';
 import 'package:test/test.dart';
 
 import 'ledger.dart';
+import 'whole.dart';
 
 /// A history made at random is played on the store and on a naive ledger, a
 /// plain list of movements that shares nothing with the code of the app. Every
@@ -21,7 +22,7 @@ const _operations = 300;
 /// it, what is said of repayments, what becomes of a limit, what the user
 /// makes of two entries that may be one transfer, what becomes of a name, what
 /// is lent, and what becomes of an event.
-const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8;
+const int _kinds = 17 + 29 + 8 + 10 + 7 + 1 + 5 + 4 + 7 + 8 + 2;
 
 /// The first meets the undo of the first of two imports on one entry, the
 /// second a table corrected after it was carried to another day, and the third
@@ -381,6 +382,7 @@ Future<Map<String, int>> replay(int seed) async {
   final n = Random(13000 + seed);
   final o = Random(14000 + seed);
   final g = Random(15000 + seed);
+  final h = Random(16000 + seed);
   final met = {
     'new': 0,
     'merge': 0,
@@ -454,6 +456,9 @@ Future<Map<String, int>> replay(int seed) async {
     'in no event': 0,
     'bought for an event': 0,
     'cost of an event': 0,
+    // what a history of another app found here, and gave back
+    'moved in': 0,
+    'here and there': 0,
   };
   var db = StoreDatabase(memory());
   addTearDown(() => db.close());
@@ -4346,6 +4351,107 @@ Future<Map<String, int>> replay(int seed) async {
   }
 
   final counts = <String, int>{};
+
+  /// A history of another app comes in, and out again: it was never there.
+  Future<void> moveIn() async {
+    final before = await wholeOf(db);
+    const former = ['one', 'two', 'three', 'new'];
+    String written(Money of) =>
+        Decimal.fromBigInt(BigInt.from(of.minor.abs()))
+            .shift(-of.currency.storageExponent)
+            .toString();
+    final rows = <FormerRow>[];
+    void row(FormerKind kind, Day day, Money amount, String on, [String? to]) =>
+        rows.add(
+          FormerRow(
+            id: 'f${rows.length}',
+            kind: kind,
+            day: '$day',
+            accountId: on,
+            amount: written(amount),
+            categoryId: to == null ? 'things' : null,
+            pairId: to,
+          ),
+        );
+    String? of(String account) => accounts.indexOf(account) < 3
+        ? former[accounts.indexOf(account)]
+        : null;
+    for (final one in await store.entries.readWhole()) {
+      if (h.nextInt(3) == 0) continue;
+      switch (one) {
+        case Payment(:final accountId, :final amount, :final day)
+            when of(accountId) != null && !amount.isZero:
+          row(
+            amount.isNegative ? .expense : .income,
+            day,
+            amount,
+            of(accountId)!,
+          );
+        case Transfer(:final fromId, :final toId, :final sent, :final received)
+            when of(fromId) != null && of(toId) != null && !sent.isZero:
+          row(.movedOut, one.day, sent, of(fromId)!, 'm${one.id}');
+          row(.movedIn, one.day, received, of(toId)!, 'm${one.id}');
+        case _:
+          break;
+      }
+    }
+    for (var i = 20; i > 0; i--) {
+      row(
+        FormerKind.values[h.nextInt(2)],
+        d(1 + h.nextInt(22)),
+        money(1 + h.nextInt(90000), 'EUR'),
+        h.nextBool() ? 'new' : 'one',
+      );
+    }
+    final ledger = FormerLedger(
+      accounts: [
+        for (final (i, id) in former.indexed)
+          FormerAccount(
+            id: id,
+            name: id,
+            currencyCode: i == 2 ? 'TND' : 'EUR',
+            kind: .current,
+          ),
+      ],
+      categories: const [FormerCategory(id: 'things', name: 'Bricoles')],
+      rows: rows,
+    );
+    final reading = readFormer(ledger, today: today);
+    final choices = MovingChoices(
+      accounts: {for (var i = 0; i < 3; i++) former[i]: accounts[i]},
+      habitsSince: d(1 + h.nextInt(9)),
+    );
+    final file = (
+      name: 'former',
+      sha256: 'former',
+      former: ledger,
+      reading: reading,
+      choices: choices,
+      plan: Mover(
+        former: ledger,
+        reading: reading,
+        proposals: const [],
+        gifts: (given: const ToNothing(), received: const ToNothing()),
+      ).plan(choices, today: today),
+    );
+    final here = await store.moving.preview(file);
+    met['moved in'] = met['moved in']! + 1;
+    for (final one in here.entries) {
+      if (one.found == .once) {
+        met['here and there'] = met['here and there']! + 1;
+      }
+    }
+    final batch = await store.moving.save(
+      file,
+      changeAt(minute++),
+      stamp: here.stamp,
+      words: MovingWords(language: 'fr', somebody: 'x', countryOf: (_) => 'FR'),
+    );
+    expect(await store.health.check(), isEmpty, reason: 'in, seed $seed');
+    await store.moving.undo(batch, changeAt(minute++));
+    await expectAs(db, before, reason: 'seed $seed\n${log.join('\n')}');
+  }
+
   for (var i = 0; i < _operations; i++) {
     final live = [
       for (final m in all)
@@ -4460,6 +4566,7 @@ Future<Map<String, int>> replay(int seed) async {
       await yardsticks();
       await moveOut();
     }
+    if (i % 60 == 59) await moveIn();
   }
   await yardsticks();
   await check([for (var n = 1; n <= 22; n++) n]);

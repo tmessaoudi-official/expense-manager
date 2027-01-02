@@ -203,7 +203,7 @@ final class ExpiryRepository {
           // Bought with another account too, or abroad: it is a purchase. One
           // that was lent is no less.
           if (entry is Payment &&
-              !entry.isLoan &&
+              !entry.isAside &&
               entry.cover == null &&
               entry.foreign == null) {
             return entry;

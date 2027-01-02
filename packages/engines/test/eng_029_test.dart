@@ -162,6 +162,23 @@ void main() {
     expect(_ids(dinars, MonthSide.wentTo, other: _eur), isEmpty);
   });
 
+  test('eng_029_v_6', () {
+    final result = monthResults(
+      [_entry(-10000, kind: CategoryKind.expense)],
+      const [],
+      from: Day(2027, 3, 1),
+      until: Day(2027, 3, 31),
+      corrections: [
+        (id: 'a', day: Day(2027, 3, 4), money: _e(-750)),
+        (id: 'b', day: Day(2027, 3, 31), money: _e(200)),
+        (id: 'c', day: Day(2027, 4, 1), money: _e(900)),
+      ],
+    )[(const Month(2027, 3), 'EUR')]!;
+    expect(_figures(result), (0, 10000, -10000));
+    expect(result.unexplained, _e(-550));
+    expect(result.hasUnexplained, isTrue);
+  });
+
   test('eng_029_v_5', () {
     MonthEntry lent(List<int> back) => _entry(
       -5000,

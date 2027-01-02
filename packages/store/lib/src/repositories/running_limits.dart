@@ -74,8 +74,9 @@ final class RunningLimits {
     Set<String> taken = const {},
     Iterable<Payment> freed = const [],
   }) {
-    // What is lent is not spent, whatever its category.
-    if (payment.isLoan || payment.day > _today) return const [];
+    // What is lent is not spent, whatever its category. Nor is a balance that
+    // was corrected.
+    if (payment.isAside || payment.day > _today) return const [];
     final entry = _entryOf(payment, repaid);
     final gone = {entry.id, ...taken, for (final one in freed) one.id!};
     final now = [entry, for (final one in freed) _entryOf(one, null)];

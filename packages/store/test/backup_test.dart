@@ -120,7 +120,7 @@ void main() {
     (13, false), (14, false), (15, false), (16, false),
     (17, false), (18, false), (19, false), (20, false),
     (21, false), (22, false), (23, false), (24, false),
-    (25, false),
+    (25, false), (26, false),
   ]) {
     test(
       'what version $version wrote ${spaced ? 'with spaces ' : ''}comes back '
@@ -238,7 +238,7 @@ void main() {
           ),
       },
     ));
-    expect((await all(other))['category'], hasLength(3));
+    expect((await all(other))['category'], hasLength(4));
   });
 
   test('all of the lock, and nothing else, belongs to the phone', () {
@@ -272,6 +272,7 @@ void main() {
       SettingKey.lastAccount,
       SettingKey.lastCurrency,
       SettingKey.learnsSince,
+      SettingKey.importedSince,
       SettingKey.insightsPutAway,
       SettingKey.insightsOff,
       SettingKey.receiptPhotos,

@@ -43,7 +43,19 @@ final class StartingCategory {
   final SystemCategory? system;
 }
 
+/// What a ledger has once an import from another app held the correction of a
+/// balance (`ENG-043` rule 2), and not before: in the group of what is neither
+/// spent nor earned.
+const unexplainedCategory = StartingCategory(
+  key: 'transfer.unexplained',
+  french: 'Non expliqué',
+  english: 'Not explained',
+  nature: .essential,
+  system: .unexplained,
+);
+
 final Map<String, StartingCategory> _byKey = {
+  unexplainedCategory.key: unexplainedCategory,
   for (final group in startingCategories) ...{
     group.key: group,
     for (final category in group.categories) category.key: category,

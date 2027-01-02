@@ -38,6 +38,7 @@ void main() {
         for (final match in places.allMatches(text)) '$path: ${match[0]}',
     ];
     const dialogs = 'app/lib/platform/backup_files.dart';
+    const former = 'app/lib/moving/former_files.dart';
     const pictures = 'app/lib/platform/receipt_pictures.dart';
     const android =
         'app/android/app/src/main/kotlin/io/github/tmessaoudiofficial/'
@@ -68,6 +69,10 @@ void main() {
         '$pictures: package:file_picker/file_picker',
         // An empty file, that says one may still come: a temporary one too.
         '$pictures: getTemporaryDirectory',
+        // The backup of another app: a copy that is deleted once it is read,
+        // and what its dialog copied.
+        '$former: getTemporaryDirectory',
+        '$former: package:file_picker/file_picker',
         // What the dialogs of the phone left.
         '$dialogs: getTemporaryDirectory',
         '$dialogs: package:android_file_picker/android_file_picker',

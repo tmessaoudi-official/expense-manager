@@ -143,6 +143,10 @@ final class MonthMove {
   final Currency other;
 }
 
+/// What only corrected the balance of an account (`ENG-043` rule 2), below zero
+/// when it lowered it.
+typedef MonthCorrection = ({String id, Day day, Money money});
+
 /// What the difference of a month says in a word.
 enum MonthVerdict { saved, aboutEven, moreOut, nothingCameIn }
 
@@ -195,6 +199,7 @@ enum MonthSide {
   paidFor,
   wentTo,
   cameFrom,
+  unexplained,
   unknown,
 }
 
@@ -264,6 +269,7 @@ final class MonthResult {
     required this.beyond,
     required this.wentTo,
     required this.cameFrom,
+    required this.unexplained,
     required this._paidFor,
     required this._estimated,
     required this._ids,
@@ -291,6 +297,10 @@ final class MonthResult {
   final List<MonthMoved> wentTo;
   final List<MonthMoved> cameFrom;
 
+  /// What corrected a balance and nobody can explain: what raised it less what
+  /// lowered it. It is in no other figure.
+  final Money unexplained;
+
   /// The money out by whom it was paid for (`ENG-038`).
   final Map<String?, Money> _paidFor;
 
@@ -298,6 +308,9 @@ final class MonthResult {
 
   final Map<MonthSide, Set<String>> _ids;
   final Map<String?, Set<String>> _idsFor;
+
+  /// Whether a balance was corrected, even for nothing in all.
+  bool get hasUnexplained => _idsOf(MonthSide.unexplained, null).isNotEmpty;
 
   /// The figures as they would be without the occasional expenses.
   MonthFigures get withoutOccasional => MonthFigures(
@@ -384,6 +397,7 @@ Map<(Month, String), MonthResult> monthResults(
   Iterable<MonthMove> moves, {
   required Day from,
   required Day until,
+  Iterable<MonthCorrection> corrections = const [],
 }) => {
   for (final MapEntry(key: (month, code), value: sum) in _sums(
     entries,
@@ -391,6 +405,7 @@ Map<(Month, String), MonthResult> monthResults(
     from: from,
     until: until,
     keyOf: Month.of,
+    corrections: corrections,
   ).entries)
     (month, code): sum.of(month),
 };
@@ -425,6 +440,7 @@ Map<(K, String), _Sums> _sums<K>(
   required Day until,
   required K Function(Day day) keyOf,
   Map<String, Money> told = const {},
+  Iterable<MonthCorrection> corrections = const [],
 }) {
   final sums = <(K, String), _Sums>{};
   _Sums? on(Day day, Currency currency) => day < from || day > until
@@ -458,6 +474,9 @@ Map<(K, String), _Sums> _sums<K>(
   for (final move in moves) {
     on(move.day, move.money.currency)?.addMove(move);
   }
+  for (final one in corrections) {
+    on(one.day, one.money.currency)?.addCorrection(one);
+  }
   return sums;
 }
 
@@ -471,6 +490,7 @@ final class _Sums {
   late Money _occasionalBack = _none;
   late Money _paidBack = _none;
   late Money _beyond = _none;
+  late Money _unexplained = _none;
   final _ids = <MonthSide, Set<String>>{};
   final _paidFor = <String?, Money>{};
   final _idsFor = <String?, Set<String>>{};
@@ -539,6 +559,11 @@ final class _Sums {
     );
   }
 
+  void addCorrection(MonthCorrection one) {
+    _unexplained += one.money;
+    _behind(MonthSide.unexplained, one.id);
+  }
+
   List<MonthMoved> _of(MonthSide side) => [
     for (final MapEntry(key: (on, _), :value) in _moved.entries)
       if (on == side) value,
@@ -561,6 +586,7 @@ final class _Sums {
     beyond: _beyond,
     wentTo: _of(MonthSide.wentTo),
     cameFrom: _of(MonthSide.cameFrom),
+    unexplained: _unexplained,
     paidFor: _paidFor,
     estimated: _estimated,
     ids: _ids,

@@ -170,8 +170,8 @@ final class ForesightRepository {
           't.amount_minor + $coveredOf AS amount, '
           "t.currency, t.fx_status = 'unconverted' AS is_waiting, "
           'coalesce(t.original_amount_minor, t.amount_minor) < 0 AS is_out, '
-          // Lent, borrowed or given back: none of it is an income either.
-          't.repays_transaction_id IS NOT NULL OR ${isLoan('t')} AS is_back, '
+          // Lent, given back, or a correction: none of it is an income.
+          't.repays_transaction_id IS NOT NULL OR ${isAside('t')} AS is_back, '
           'iif(t.rest_of_id IS NULL, p.account_id, NULL) AS other, '
           'p.date AS other_date '
           'FROM "transaction" t '
