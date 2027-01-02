@@ -821,11 +821,17 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     return (
       done: (context) =>
           isLoan(now) ? context.texts.loanMade : context.texts.loanUnmade,
-      undo: () => store.entries.save(
-        [before],
-        change(),
-        evenReconciled: evenReconciled,
-      ),
+      undo: () => before is Payment && before.isLoan
+          ? store.loans.restore(
+              before,
+              change(),
+              evenReconciled: evenReconciled,
+            )
+          : store.entries.save(
+              [before],
+              change(),
+              evenReconciled: evenReconciled,
+            ),
     );
   }
 

@@ -11227,7 +11227,7 @@ abstract class AppLocalizations {
   /// When the loans that are ticked cannot all be gifts.
   ///
   /// In fr, this message translates to:
-  /// **'Ils ne peuvent pas être tous des cadeaux : c’est plus que ce qui restait dû. Décochez-en un.'**
+  /// **'Ils ne peuvent pas être tous des cadeaux : une partie a déjà été rendue ou réglée. Décochez-en au moins un.'**
   String get loanGiftMany;
 }
 

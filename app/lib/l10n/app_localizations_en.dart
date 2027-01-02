@@ -7388,5 +7388,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loanGiftMany =>
-      'They cannot all be gifts: it is more than what was still owed. Untick one.';
+      'They cannot all be gifts: a part was already given back or settled. Untick at least one.';
 }

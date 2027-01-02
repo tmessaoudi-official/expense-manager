@@ -243,6 +243,39 @@ void main() {
       expect(await store.loans.watch(today).first, isEmpty);
     });
 
+    test('and a loan again, without what was linked to it meanwhile', () async {
+      final lent = await save(loanOf(-5000, -3));
+      final came = await save(loanOf(2000, -2));
+      final (given, received) = (await read(lent), await read(came));
+      // The one is a purchase with a fee, which the other pays back in part,
+      // and another account covers some of it.
+      await save(
+        spentOf(
+          -5000,
+          -3,
+          id: lent,
+          isExpectedBack: true,
+          fees: [Fee(accountId: bank, amount: _euros(100))],
+          cover: (accountId: cash, amount: _euros(1000)),
+        ),
+      );
+      await save(spentOf(2000, -2, id: came));
+      await store.repayments.link(lent, came, change());
+      for (final one in [received, given]) {
+        await expectLater(save(one), throwsA(isA<NoLoan>()));
+        await store.loans.restore(one, change());
+      }
+      expect(await store.entries.readAll(), hasLength(2));
+      for (final (before, id) in [(given, lent), (received, came)]) {
+        final again = await read(id);
+        expect((again.isLoan, again.fees.length), (true, 0));
+        expect((again.amount, again.cover), (before.amount, null));
+        expect(again.splits.single.person, before.splits.single.person);
+        expect(await store.loans.whyNot(id, today), isEmpty);
+      }
+      expect(await owed(), 3000);
+    });
+
     Future<void> refused(String id, LoanBar why, {int minor = -5000}) async {
       expect(await store.loans.whyNot(id, today), {why});
       await expectLater(

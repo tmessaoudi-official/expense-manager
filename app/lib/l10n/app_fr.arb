@@ -10954,7 +10954,7 @@
   "@loanNoGift": {
     "description": "On the page of a person, when no loan can be a gift."
   },
-  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: c’est plus que ce qui restait dû. Décochez-en un.",
+  "loanGiftMany": "Ils ne peuvent pas être tous des cadeaux\u00a0: une partie a déjà été rendue ou réglée. Décochez-en au moins un.",
   "@loanGiftMany": {
     "description": "When the loans that are ticked cannot all be gifts."
   }

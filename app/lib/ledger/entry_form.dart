@@ -211,6 +211,7 @@ final class EntryForm {
     this.cover,
     this.expiresOn,
     this.isLastDayChosen = false,
+    this._otherLastDay,
     this.saved,
   }) : isGiven = isGiven ?? kind != EntryKind.income;
 
@@ -457,6 +458,10 @@ final class EntryForm {
 
   /// The user gave [expiresOn], or said that there is none.
   final bool isLastDayChosen;
+
+  /// The last day that was said while the money went the other way. It waits
+  /// for the one who only looked at another kind.
+  final ({Day? day, bool isChosen})? _otherLastDay;
 
   /// The entry being changed, null for a new one.
   final Entry? saved;
@@ -982,8 +987,6 @@ final class EntryForm {
     required Account account,
   }) {
     if (kind == this.kind) return this;
-    final wasLoan = this.kind == EntryKind.loan;
-    final isLoan = kind == EntryKind.loan;
     // The two sides of an exchange are not those of a purchase.
     final form =
         (kind == EntryKind.transfer) == (this.kind == EntryKind.transfer)
@@ -994,9 +997,11 @@ final class EntryForm {
           ).copyWith(fee: const TypedAmount(), other: const TypedAmount());
     final own = form._withoutGuesses().copyWith(
       kind: kind,
-      // A loan goes the way the money went. Looking at it, or at what it was,
-      // does not turn it round.
-      isGiven: isLoan || wasLoan || isWaySaid ? null : kind != EntryKind.income,
+      // Until somebody says it, a loan goes the way of the last kind that was
+      // shown before it. Looking at another one turns none round.
+      isGiven: kind == EntryKind.loan || isWaySaid
+          ? null
+          : kind != EntryKind.income,
       cover: () => cover,
     );
     return kind == EntryKind.expense
@@ -1178,12 +1183,22 @@ final class EntryForm {
         : null,
     expiresOn: expiresOn != null
         ? expiresOn()
+        : _turns(kind, isGiven)
+        ? (accountId == null ? _otherLastDay?.day : null)
         // It named an amount of the account that was left.
-        : _turns(kind, isGiven) || accountId != null && isOut
+        : accountId != null && isOut
         ? null
         : this.expiresOn,
     isLastDayChosen:
-        expiresOn != null || isLastDayChosen && !_turns(kind, isGiven),
+        expiresOn != null ||
+        (_turns(kind, isGiven)
+            ? accountId == null && (_otherLastDay?.isChosen ?? false)
+            : isLastDayChosen),
+    otherLastDay: accountId != null
+        ? null
+        : _turns(kind, isGiven)
+        ? (day: this.expiresOn, isChosen: isLastDayChosen)
+        : _otherLastDay,
     saved: saved,
   );
 

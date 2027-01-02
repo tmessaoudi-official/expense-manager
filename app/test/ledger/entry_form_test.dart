@@ -383,6 +383,27 @@ void main() {
       expect(off.copyWith(kind: EntryKind.income).expiresOn, isNull);
     });
 
+    test('a look at the other way forgets no last day', () {
+      for (final kind in [EntryKind.expense, EntryKind.income]) {
+        final other = kind == EntryKind.income
+            ? EntryKind.expense
+            : EntryKind.income;
+        final form = EntryForm(
+          kind: kind,
+          amount: typed(1200),
+          accountId: 'amazon',
+        ).copyWith(expiresOn: () => june);
+        final looked = form.copyWith(kind: other);
+        expect(looked.expiresOn, isNull);
+        expect(looked.isLastDayChosen, isFalse);
+        final back = looked.copyWith(kind: kind);
+        expect((back.expiresOn, back.isLastDayChosen), (june, true));
+        // It was about the account that was left.
+        final moved = looked.copyWith(accountId: 'courant');
+        expect(moved.copyWith(kind: kind).expiresOn, isNull);
+      }
+    });
+
     test('a card bought for less than it holds gives the difference', () {
       expect(card.gainOn(all['courant']!, all['amazon']), Money(0, eur));
       expect(gain(card), isNull);
@@ -1559,6 +1580,12 @@ void main() {
         turned(turned(turned(unsaid, .transfer), .expense), .loan).isGiven,
         isTrue,
       );
+      expect(
+        turned(turned(turned(unsaid, .expense), .income), .loan).isGiven,
+        isFalse,
+      );
+      final given = turned(turned(income, .expense), .loan);
+      expect(turned(turned(given, .income), .loan).isGiven, isFalse);
       final spent = turned(income, EntryKind.expense);
       expect(turned(spent, EntryKind.loan).isGiven, isTrue);
       // A draft that was kept before there were loans says nothing of it.
