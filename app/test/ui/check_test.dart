@@ -139,7 +139,7 @@ void main() {
     await open(tester, ledger: fillToCheck);
     await tapAndSettle(tester, find.text('Banque'));
     expect(
-      says('3 montants de ce compte sont à vérifier d’abord.'),
+      says('3 montants de ce compte attendent d’abord votre réponse.'),
       findsOneWidget,
     );
     expect(find.text('C’est pareil'), findsNothing);
@@ -157,10 +157,11 @@ void main() {
     );
     await tapAndSettle(tester, find.text('Compte courant'));
     expect(find.text('C’est pareil'), findsNothing);
+    expect(says('Affichez les montants pour répondre'), findsOneWidget);
     expect(find.text('Autre montant'), findsOneWidget);
   });
 
-  testWidgets('a statement dated later is corrected on its account', (
+  testWidgets('a statement dated later gives way to one of today', (
     tester,
   ) async {
     await open(
@@ -190,10 +191,45 @@ void main() {
       },
     );
     await tapAndSettle(tester, find.text('Compte courant'));
-    expect(says('Le dernier relevé est daté du 10 janv.'), findsOneWidget);
-    expect(find.text('C’est pareil'), findsNothing);
-    expect(find.text('Autre montant'), findsNothing);
-    expect(find.text('Ouvrir le compte'), findsOneWidget);
+    await tapAndSettle(tester, find.text('C’est pareil'));
+    expect(says('Compte courant est vérifié'), findsOneWidget);
+    expect(says('Vérifié le 5 janv.'), findsOneWidget);
+  });
+
+  testWidgets('a wallet whose count does not hold any more says so', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      ledger: (store) async {
+        await fillLedger(store);
+        final purse = (await store.accounts.watch().first).firstWhere(
+          (account) => account.type == .cash,
+        );
+        final eur = Currency.of('EUR');
+        Payment bread(int minor, {String? id}) => Payment(
+          id: id,
+          accountId: purse.id!,
+          day: testDay,
+          amount: Money(minor, eur),
+          splits: [Split(amount: Money(minor, eur))],
+        );
+        final id = (await store.entries.save([
+          bread(-300),
+        ], testChange())).single;
+        final held = (await store.accounts.balancesOn(testDay))
+            .firstWhere((one) => one.account.id == purse.id);
+        await store.checks.same(
+          purse.id!,
+          shown: held.balance,
+          change: testChange(later: const Duration(minutes: 1)),
+        );
+        await store.entries.save([
+          bread(-900, id: id),
+        ], testChange(later: const Duration(minutes: 2)));
+      },
+    );
+    expect(says('Ne correspond plus au comptage du 22 déc.'), findsOneWidget);
   });
 
   testWidgets('a wallet below zero is not the same', (tester) async {

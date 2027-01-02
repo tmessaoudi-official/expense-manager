@@ -10,10 +10,18 @@ import 'package:store/src/repositories/statement_gap.dart';
 
 /// An account, and whether it is to be checked this month.
 final class AccountToCheck {
-  const new({required this.held, required this.state, required this.checkedOn});
+  const new({
+    required this.held,
+    required this.state,
+    required this.checkedOn,
+    required this.agrees,
+  });
 
   final AccountBalance held;
   final CheckState state;
+
+  /// False once what its last statement, or its last count, found was changed.
+  final bool agrees;
 
   /// The day of its last statement or count, or of the opening balance that the
   /// user gave.
@@ -64,6 +72,7 @@ final class CheckRepository {
   /// What [watch] gives, once.
   Future<List<AccountToCheck>> on(Day today) => _db.transaction(() async {
     final moved = await _moved(today);
+    final changed = await _changed();
     final written = {
       for (final row in await _db.select(_db.accountTable).get())
         row.id: _dayOf(row.createdAt),
@@ -71,13 +80,15 @@ final class CheckRepository {
     return [
       for (final held in await AccountRepository(_db).balancesOn(today))
         if (!held.account.isArchived)
-          if (_lastOf(held) case final last)
+          if ((_lastOf(held), held.agrees && !changed.contains(held.account.id))
+              case (final last, final agrees))
             AccountToCheck(
               held: held,
               checkedOn: last,
+              agrees: agrees,
               state: checkState(
                 checkedOn: last,
-                agrees: held.agrees,
+                agrees: agrees,
                 isEmpty: held.balance.isZero,
                 moved: moved[held.account.id] ?? 0,
                 writtenOn: written[held.account.id]!,
@@ -118,6 +129,50 @@ final class CheckRepository {
         .get();
     return {for (final row in rows) row.read('id'): row.read('moved')};
   }
+
+  /// The cash accounts whose last count does not hold any more: an entry that
+  /// was there then, or the opening balance, was changed.
+  ///
+  /// An entry that was found since may have taken its part of what a count
+  /// added ([CountRepository.explain]): what was there is off by that much, and
+  /// the count still holds.
+  Future<Set<String>> _changed() async {
+    final rows = await _db.customSelect(_counted).get();
+    final changed = <String>{};
+    for (final row in rows) {
+      final currency = Currency.of(row.read('currency'));
+      Money of(String column) => Money(row.read(column), currency);
+      final off = of('opening') + of('held') - of('counted');
+      if (off > -of('paid') || -off > of('got')) changed.add(row.read('id'));
+    }
+    return changed;
+  }
+
+  static const _counted = '''
+WITH last AS (
+  SELECT * FROM (
+    SELECT c.account_id, c.counted_on, c.counted_minor AS counted, c.created_at,
+      a.opening_balance_minor AS opening, a.currency, a.is_opening_known,
+      a.opening_date,
+      row_number() OVER (PARTITION BY c.account_id
+        ORDER BY c.counted_on DESC, c.created_at DESC, c.id DESC) AS place
+    FROM cash_count c JOIN account a ON a.id = c.account_id
+    WHERE c.deleted_at IS NULL AND a.deleted_at IS NULL AND a.type = 'cash')
+  WHERE place = 1 AND NOT (is_opening_known AND opening_date > counted_on)
+)
+SELECT l.account_id AS id, l.currency, l.opening, l.counted,
+  coalesce(sum(m.amount) FILTER (WHERE NOT m.is_later), 0) AS held,
+  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.amount < 0), 0) AS paid,
+  coalesce(sum(m.amount) FILTER (WHERE m.is_later AND m.amount > 0), 0) AS got
+FROM last l LEFT JOIN (
+  SELECT t.account_id, t.amount_minor AS amount,
+    t.created_at > c.created_at AS is_later
+  FROM last c JOIN "transaction" t ON t.account_id = c.account_id
+  WHERE t.deleted_at IS NULL AND t.date <= c.counted_on
+    AND t.fx_status <> 'unconverted'
+    AND NOT (c.is_opening_known AND t.date < c.opening_date)
+) m ON m.account_id = l.account_id
+GROUP BY l.account_id''';
 
   /// The bank, or the wallet, says what the user was [shown]: a statement of
   /// today, or a count of it. Throws [BalanceMoved] when the account holds
@@ -230,11 +285,12 @@ final class CheckRepository {
     await _release(done, change);
   });
 
-  /// The entries are as they were, but for those that changed since.
+  /// The entries are as they were. One whose amount was changed since is not
+  /// confirmed any more, and stays as it is; a word of it changes nothing of
+  /// what the statement said.
   Future<void> _release(Checked done, Change change) async {
     final table = _db.transactionTable;
     Expression<bool> isLeft($TransactionTableTable row) =>
-        row.updatedAt.equalsValue(done._at) &
         row.status.equalsValue(EntryStatus.reconciled);
     final guessed = <String>[];
     for (final status in {for (final row in done._rows) row.status}) {

@@ -186,6 +186,107 @@ void main() {
       expect((await _states(today))['Banque'], CheckState.toCheck);
     });
 
+    // A count that does not hold any more.
+    test('eng_044_v_10', () async {
+      Future<CheckState?> cash() async => (await _states(next))['Caisse'];
+      final older = await _pay(-500, 2, account: _cash);
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(4500),
+        change: changeAt(_minute++, on: Day(2027, 1, 4)),
+      );
+      expect(await cash(), CheckState.checked);
+      // A word more changes nothing of what was counted.
+      await _store.entries.save([
+        Payment(
+          id: older,
+          accountId: _cash,
+          day: _day(2),
+          amount: _euros(-500),
+          note: 'Pain',
+          splits: [Split(amount: _euros(-500))],
+        ),
+      ], _change());
+      expect(await cash(), CheckState.checked);
+      await _save(_paid(-900, 2, account: _cash, id: older));
+      expect(await cash(), CheckState.toCheck);
+      expect((await _states(Day(2027, 2, 5)))['Caisse'], CheckState.toCheck);
+      await _save(_paid(-500, 2, account: _cash, id: older));
+      expect(await cash(), CheckState.checked);
+      await _store.entries.delete(older, _change());
+      expect(await cash(), CheckState.toCheck);
+    });
+
+    test('a count that held a forgotten expense still holds', () async {
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(5000),
+        change: changeAt(_minute++, on: Day(2027, 1, 4)),
+      );
+      final forgotten = _paid(-200, 20, account: _cash);
+      final held = (await _store.counts.explainedBy(forgotten)).single;
+      await _save(forgotten);
+      await _store.counts.explain(held, _change());
+      expect(await _states(next), containsPair('Caisse', CheckState.checked));
+      // What is bought after the count was made is no part of it.
+      await _pay(-100, 31, account: _cash);
+      expect(await _states(next), containsPair('Caisse', CheckState.checked));
+      // A count after that one knows what was found out of the first.
+      await _store.counts.save(
+        _cash,
+        counted: _euros(4100),
+        expected: _euros(4200),
+        change: changeAt(_minute++, on: Day(2027, 1, 4)),
+      );
+      expect(await _states(next), containsPair('Caisse', CheckState.checked));
+      final other = _paid(-50, 19, account: _cash);
+      final first = (await _store.counts.explainedBy(other)).single;
+      await _save(other);
+      await _store.counts.explain(first, _change());
+      expect(await _states(next), containsPair('Caisse', CheckState.checked));
+    });
+
+    test('a count whose difference was deleted does not hold', () async {
+      final id = await _store.counts.save(
+        _cash,
+        counted: _euros(4300),
+        expected: _euros(5000),
+        change: changeAt(_minute++, on: Day(2027, 1, 4)),
+      );
+      final row = await (_db.select(
+        _db.cashCountTable,
+      )..where((row) => row.id.equals(id))).getSingle();
+      await _store.entries.delete(row.adjustmentTransactionId!, _change());
+      expect(await _states(next), containsPair('Caisse', CheckState.toCheck));
+    });
+
+    test('a statement dated after today gives way to one of today', () async {
+      await _store.accounts.reconcile(
+        _bank,
+        day: Day(2027, 3, 1),
+        stated: _euros(100000),
+        change: changeAt(_minute++, on: Day(2027, 3, 1)),
+      );
+      final id = await _pay(-500, 20);
+      await expectLater(
+        _store.accounts.reconcile(
+          _bank,
+          day: _day(21),
+          stated: _euros(99500),
+          change: changeAt(_minute++, on: Day(2027, 3, 1)),
+        ),
+        throwsArgumentError,
+      );
+      final done = await _same(99500);
+      expect((await _held()).statement?.day, today);
+      expect(await _status(id), EntryStatus.reconciled);
+      await _store.checks.undo(done, _change());
+      expect((await _held()).statement?.day, Day(2027, 3, 1));
+      expect(await _status(id), EntryStatus.pending);
+    });
+
     test('one that is closed is not there', () async {
       await _store.accounts.archive(_cash, _change());
       expect((await _states(next)).keys, ['Banque']);
@@ -257,6 +358,30 @@ void main() {
       final now = (await _store.entries.read(changed))! as Payment;
       expect((now.amount, now.status), (_euros(-350), EntryStatus.pending));
       expect((await _held()).statement, isNull);
+    });
+
+    test('undone, frees one whose words alone were changed since', () async {
+      final id = await _pay(-500, 20);
+      final done = await _same(99500);
+      await _store.entries.save(
+        [
+          Payment(
+            id: id,
+            accountId: _bank,
+            day: _day(20),
+            amount: _euros(-500),
+            note: 'Pain',
+            splits: [Split(amount: _euros(-500))],
+          ),
+        ],
+        _change(),
+        evenReconciled: true,
+      );
+      expect(await _status(id), EntryStatus.reconciled);
+      await _store.checks.undo(done, _change());
+      expect(await _status(id), EntryStatus.pending);
+      expect((await _store.entries.read(id))!.note, 'Pain');
+      expect((await _held()).agrees, isTrue);
     });
 
     test('is not undone under another statement', () async {

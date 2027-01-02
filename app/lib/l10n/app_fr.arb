@@ -12308,17 +12308,6 @@
       }
     }
   },
-  "checkAmountsFirst": "{count, plural, one{Un montant de ce compte est à vérifier d’abord.} other{{count} montants de ce compte sont à vérifier d’abord.}}",
-  "@checkAmountsFirst": {
-    "description": "Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern",
-        "example": "2"
-      }
-    }
-  },
   "checkOpenAccount": "Ouvrir le compte",
   "@checkOpenAccount": {
     "description": "Opens the page of the account"
@@ -12326,16 +12315,6 @@
   "checkBelowZero": "Un porte-monnaie ne peut pas être sous zéro\u00a0: une opération manque ou est en trop.",
   "@checkBelowZero": {
     "description": "Why it cannot be said that the wallet has the same amount"
-  },
-  "checkLaterStatement": "Le dernier relevé est daté du {day}, plus tard qu’aujourd’hui.",
-  "@checkLaterStatement": {
-    "description": "Why it cannot be said that the bank has the same amount: the date of the phone was ahead",
-    "placeholders": {
-      "day": {
-        "type": "String",
-        "example": "3 janv."
-      }
-    }
   },
   "unexplainedNote": "Noter l’écart comme «\u00a0non expliqué\u00a0»",
   "@unexplainedNote": {
@@ -12558,5 +12537,51 @@
   "checksNothing": "Rien n’est à vérifier ce mois-ci.",
   "@checksNothing": {
     "description": "At the top of the same page when nothing was and nothing is to check"
+  },
+  "checksAsked": "{count, plural, one{{count} montant attend votre réponse} other{{count} montants attendent votre réponse}}",
+  "@checksAsked": {
+    "description": "Beside an account in the list of the accounts to check: a salary or a bill waits for its real amount",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkAmountsFirst": "{count, plural, one{Un montant de ce compte attend d’abord votre réponse.} other{{count} montants de ce compte attendent d’abord votre réponse.}}",
+  "@checkAmountsFirst": {
+    "description": "Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2"
+      }
+    }
+  },
+  "checkLaterStart": "Ce compte ne commence que le {day}. Ce jour se change sur sa page.",
+  "@checkLaterStart": {
+    "description": "Why an account cannot be checked: its first day was typed while the clock of the phone was ahead",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 janv."
+      }
+    }
+  },
+  "checkShowFirst": "Affichez les montants pour répondre que c’est pareil.",
+  "@checkShowFirst": {
+    "description": "Why it cannot be said that the bank has the same amount: the amounts are hidden"
+  },
+  "accountCountedNoMore": "ne correspond plus au comptage du {day}",
+  "@accountCountedNoMore": {
+    "description": "In a list of details about a cash account: an entry that was there when the cash was counted was changed since",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "10 janv."
+      }
+    }
   }
 }

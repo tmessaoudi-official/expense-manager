@@ -679,7 +679,12 @@ final class AccountRepository {
   }) => _db.transaction(() async {
     final row = await _row(id);
     final account = _of(row);
-    final last = row.lastReconciledOn ?? account.since;
+    // One of a day to come was written while the clock was ahead: no bank says
+    // it, and another one takes its place.
+    final last = switch (row.lastReconciledOn) {
+      final later? when later > change.today => account.since,
+      final stated => stated ?? account.since,
+    };
     if (day > change.today || (last != null && day < last)) {
       throw ArgumentError.value(day, 'day', 'after $last and not to come');
     }

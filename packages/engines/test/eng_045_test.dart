@@ -115,8 +115,11 @@ void main() {
     final of = _of([999, 999, 1499, 999]);
     expect(_said(of), ['2025-01-05 999']);
     expect(
-      [for (final one in of.once) '${one.day} ${one.price.minor}'],
-      ['2025-03-05 1499'],
+      [
+        for (final one in of.once)
+          '${one.day} ${one.price.minor} ${one.isFound}',
+      ],
+      ['2025-03-05 1499 false'],
     );
     expect(of.isWorthTelling, isTrue);
   });
@@ -343,6 +346,43 @@ void main() {
     expect(of.steps.first.price.currency, _usd);
     expect(of.steps.first.change, isNull);
     expect(of.years, isNull);
+  });
+
+  test('a single one that was found is said to be', () {
+    final of = _of(
+      [1000],
+      first: const Month(2025, 4),
+      earlier: [
+        for (final (month, minor) in [(1, 1000), (2, 1200), (3, 1000)])
+          _pay(Day(2025, month, 5), minor),
+      ],
+    );
+    expect(
+      [for (final one in of.once) (one.day, one.isFound)],
+      [(Day(2025, 2, 5), true)],
+    );
+  });
+
+  test('two years are not compared while one payment is not known', () {
+    BillPrices of({required Set<int> unknown, required int count}) {
+      var at = 0;
+      return _of(
+        List.filled(count, 1000),
+        as: (day, minor) => [
+          _pay(
+            day,
+            minor,
+            isEstimated: unknown.contains(at++),
+            charged: unknown.contains(at - 1) ? Money(1100, _usd) : null,
+          ),
+        ],
+      );
+    }
+
+    expect(of(unknown: {}, count: 24).years?.count, 12);
+    expect(of(unknown: {3, 20}, count: 24).years, isNull);
+    // The last one too: it ends the twelve months.
+    expect(of(unknown: {11, 23}, count: 24).years, isNull);
   });
 
   test('what is estimated in the currency of the price is no price', () {

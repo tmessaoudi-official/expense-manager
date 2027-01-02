@@ -514,10 +514,11 @@ later are at feature level: a title, a phase and a short description.
   1. Every test vector of `ENG-044` passes. Nothing is adjusted without the user's action.
   2. "It is the same" does what a statement of today with that balance does, or a count of today for cash. It says first how many entries it confirms. When something came in
      since the user saw the amount, nothing is written and the page says so.
-  3. It is not offered while an amount of the account is to be checked (`OBL-009`), when a cash account is below zero, nor when the last statement is dated after today: the
-     page says which.
+  3. It is not offered while an amount of the account is to be checked (`OBL-009`), when a cash account is below zero, when its first day is after today, while the amounts are
+     hidden, nor while the entries or the amounts to check cannot be read: the page says which. A last statement dated after today was written while the clock was ahead: one of
+     today takes its place.
   4. It can be undone for a few seconds: every entry is as it was, an estimate too, which then follows its rate again; the account has the statement it had; the count is no more.
-     What was changed in the meantime stays as it is.
+     An amount that was changed in the meantime stays as it is; a word of an entry too, but it is not confirmed any more.
   5. On the page of a statement, a difference that stays can be written as one entry of the day of the statement in "not explained": neither spent nor earned (`ENG-043` rule 2).
      A question says the amount first. The statement is then confirmed, in one write, and the undo takes both back.
   6. That is not offered while an amount up to that day is to be checked, waits for a rate or is an estimate that the user did not put right, nor when the opening balance is not

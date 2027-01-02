@@ -12640,12 +12640,6 @@ abstract class AppLocalizations {
   /// **'{account} est vérifié'**
   String checkDone(String account);
 
-  /// Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, one{Un montant de ce compte est à vérifier d’abord.} other{{count} montants de ce compte sont à vérifier d’abord.}}'**
-  String checkAmountsFirst(int count);
-
   /// Opens the page of the account
   ///
   /// In fr, this message translates to:
@@ -12657,12 +12651,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Un porte-monnaie ne peut pas être sous zéro : une opération manque ou est en trop.'**
   String get checkBelowZero;
-
-  /// Why it cannot be said that the bank has the same amount: the date of the phone was ahead
-  ///
-  /// In fr, this message translates to:
-  /// **'Le dernier relevé est daté du {day}, plus tard qu’aujourd’hui.'**
-  String checkLaterStatement(String day);
 
   /// A button on the page of a statement, when a difference stays
   ///
@@ -12825,6 +12813,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rien n’est à vérifier ce mois-ci.'**
   String get checksNothing;
+
+  /// Beside an account in the list of the accounts to check: a salary or a bill waits for its real amount
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} montant attend votre réponse} other{{count} montants attendent votre réponse}}'**
+  String checksAsked(int count);
+
+  /// Why it cannot be said that the bank has the same amount: a salary or a bill waits for its real amount
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Un montant de ce compte attend d’abord votre réponse.} other{{count} montants de ce compte attendent d’abord votre réponse.}}'**
+  String checkAmountsFirst(int count);
+
+  /// Why an account cannot be checked: its first day was typed while the clock of the phone was ahead
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce compte ne commence que le {day}. Ce jour se change sur sa page.'**
+  String checkLaterStart(String day);
+
+  /// Why it cannot be said that the bank has the same amount: the amounts are hidden
+  ///
+  /// In fr, this message translates to:
+  /// **'Affichez les montants pour répondre que c’est pareil.'**
+  String get checkShowFirst;
+
+  /// In a list of details about a cash account: an entry that was there when the cash was counted was changed since
+  ///
+  /// In fr, this message translates to:
+  /// **'ne correspond plus au comptage du {day}'**
+  String accountCountedNoMore(String day);
 }
 
 class _AppLocalizationsDelegate
