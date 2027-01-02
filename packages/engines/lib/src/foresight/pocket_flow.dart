@@ -89,7 +89,8 @@ typedef Dated = ({
 /// price at the reference rate, or null. The dates of a series are all of them,
 /// the oldest first. The income of those that are [estimated] is counted,
 /// and that of those that are [late] is no more waited for. The balances are
-/// those of [today].
+/// those of [today]. When it [isEachMove] that is asked for, a move leaves its
+/// account even for another one of its currency, and arrives nowhere.
 Map<String, List<PocketFlow>> pocketFlows(
   Iterable<({String id, List<DueDate> dates, bool isSure})> all, {
   required String? Function(String accountId) codeOf,
@@ -98,6 +99,7 @@ Map<String, List<PocketFlow>> pocketFlows(
   Iterable<Dated> ahead = const [],
   Set<(String, Day)> estimated = const {},
   Set<(String, Day)> late = const {},
+  bool isEachMove = false,
 }) {
   final flows = <String, List<PocketFlow>>{};
   for (final (:id, :dates, :isSure) in all) {
@@ -106,8 +108,8 @@ Map<String, List<PocketFlow>> pocketFlows(
       final terms = date.terms;
       final code = codeOf(terms.accountId);
       final other = switch (terms.toAccountId) {
-        final to? => codeOf(to),
-        null => null,
+        final to? when !isEachMove => codeOf(to),
+        _ => null,
       };
       if (terms.toAccountId != null && code == other) continue;
       void add(String code, FlowKind kind, {Money? last}) {

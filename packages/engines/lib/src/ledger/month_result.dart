@@ -365,11 +365,44 @@ Map<(Month, String), MonthResult> monthResults(
   Iterable<MonthMove> moves, {
   required Day from,
   required Day until,
+}) => {
+  for (final MapEntry(key: (month, code), value: sum) in _sums(
+    entries,
+    moves,
+    from: from,
+    until: until,
+    keyOf: Month.of,
+  ).entries)
+    (month, code): sum.of(month),
+};
+
+/// The same for each day: what came in and what went out (`ENG-037` rule 1).
+Map<(Day, String), MonthFigures> dayFigures(
+  Iterable<MonthEntry> entries, {
+  required Day from,
+  required Day until,
+}) => {
+  for (final MapEntry(:key, value: sum) in _sums(
+    entries,
+    const [],
+    from: from,
+    until: until,
+    keyOf: (day) => day,
+  ).entries)
+    key: sum.all,
+};
+
+Map<(K, String), _Sums> _sums<K>(
+  Iterable<MonthEntry> entries,
+  Iterable<MonthMove> moves, {
+  required Day from,
+  required Day until,
+  required K Function(Day day) keyOf,
 }) {
-  final sums = <(Month, String), _Sums>{};
+  final sums = <(K, String), _Sums>{};
   _Sums? on(Day day, Currency currency) => day < from || day > until
       ? null
-      : sums[(Month.of(day), currency.code)] ??= _Sums(currency);
+      : sums[(keyOf(day), currency.code)] ??= _Sums(currency);
 
   for (final entry in entries) {
     on(entry.day, entry.currency)?.add(entry);
@@ -389,10 +422,7 @@ Map<(Month, String), MonthResult> monthResults(
   for (final move in moves) {
     on(move.day, move.money.currency)?.addMove(move);
   }
-  return {
-    for (final MapEntry(key: (month, code), value: sum) in sums.entries)
-      (month, code): sum.of(month),
-  };
+  return sums;
 }
 
 final class _Sums {
@@ -478,14 +508,16 @@ final class _Sums {
       if (on == side) value,
   ]..sort((a, b) => a.other.code.compareTo(b.other.code));
 
+  MonthFigures get all => MonthFigures(
+    _in,
+    _out,
+    isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
+  );
+
   MonthResult of(Month month) => MonthResult._(
     month: month,
     currency: _currency,
-    all: MonthFigures(
-      _in,
-      _out,
-      isWhole: _ids[MonthSide.unknown]?.isEmpty ?? true,
-    ),
+    all: all,
     occasional: _occasional,
     occasionalPaidBack: _occasionalBack,
     paidBack: _paidBack,
