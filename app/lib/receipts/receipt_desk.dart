@@ -24,6 +24,7 @@ final class ReceiptAtHand {
     this.accounts = const {},
     this.opened,
     this.pays,
+    this.areWaysUnsure = false,
     this.isPhotoKept = false,
   });
 
@@ -50,6 +51,10 @@ final class ReceiptAtHand {
   /// The entry of the ledger that paid a part of it.
   final Payment? pays;
 
+  /// Two ways paid as much, and nothing says which of them [pays] is: their
+  /// names say nothing for the next time.
+  final bool areWaysUnsure;
+
   /// The user kept the photo with another entry, that it was taken off.
   final bool isPhotoKept;
 
@@ -58,7 +63,13 @@ final class ReceiptAtHand {
   /// acceptance 6 and 11).
   ReceiptAtHand paidBy(Payment entry, Money part) {
     final ways = draft!.paidWith;
-    final paid = ways.indexWhere((way) => way.amount == part);
+    final same = [
+      for (final (order, way) in ways.indexed)
+        if (way.amount == part) order,
+    ];
+    final own = same.where((order) => accounts[order] == entry.accountId);
+    final free = same.where((order) => accounts[order] == null);
+    final paid = own.firstOrNull ?? free.firstOrNull ?? same.first;
     return ReceiptAtHand(
       id: id,
       form: EntryForm.of(entry).copyWith(amount: form.amount),
@@ -74,6 +85,7 @@ final class ReceiptAtHand {
       },
       opened: opened,
       pays: entry,
+      areWaysUnsure: same.length > 1 && own.isEmpty && free.length != 1,
       isPhotoKept: isPhotoKept,
     );
   }
@@ -88,15 +100,20 @@ final class ReceiptDesk {
   Store get _store => _ref.read(storeProvider);
 
   /// Keeps the [paper] of the photo [opened], then reads it. In the place of
-  /// the draft [instead], when the photo is taken or cut again.
+  /// the drafts [instead], when the photo is taken or cut again. Tells its own
+  /// draft [onBegun]: what follows may fail.
   Future<ReceiptAtHand> read(
     CutPaper paper, {
     required OpenedPhoto opened,
-    String? instead,
+    required void Function(String id) onBegun,
+    Set<String> instead = const {},
   }) async {
     final photos = await _ref.read(receiptPhotosProvider.future);
     final id = await photos.begin(paper.kept);
-    if (instead != null) await discard(instead);
+    onBegun(id);
+    for (final one in instead) {
+      await discard(one);
+    }
     return await _read(id, paper.forReader, paper.kept, opened: opened);
   }
 
@@ -112,7 +129,9 @@ final class ReceiptDesk {
     };
     if (kept.source == ReceiptSource.none && photo != null) {
       final grey = await _ref.read(receiptImagesProvider).again(photo);
-      if (grey != null) return await _read(id, grey, photo);
+      if (grey != null) {
+        return await _read(id, grey, photo, isPhotoKept: kept.isPhotoKept);
+      }
     }
     return await _made(
       id,
@@ -176,6 +195,7 @@ final class ReceiptDesk {
     GreyPaper paper,
     Uint8List photo, {
     OpenedPhoto? opened,
+    bool isPhotoKept = false,
   }) async {
     final (:grey, :width, :height) = paper;
     final lines = await _ref
@@ -192,7 +212,13 @@ final class ReceiptDesk {
         change: _ref.read(changeProvider)(),
       );
     }
-    return await _made(id, draft, photo, opened: opened);
+    return await _made(
+      id,
+      draft,
+      photo,
+      opened: opened,
+      isPhotoKept: isPhotoKept,
+    );
   }
 
   /// The account of the last entry, whose country says how amounts are written.

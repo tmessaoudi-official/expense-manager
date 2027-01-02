@@ -7,6 +7,7 @@ import 'package:expense_manager/receipts/paper.dart';
 import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/receipts/receipt_image.dart';
 import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/ui/amounts_scope.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -67,6 +68,9 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   late bool _isAsking = widget.opened != null;
   _Trouble? _trouble;
 
+  /// The draft of this photo, once it is kept.
+  String? _begun;
+
   /// What was read. A second try after it does not read again.
   ReceiptAtHand? _hand;
 
@@ -118,7 +122,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         hand = await desk.read(
           paper,
           opened: (pixels: opened.pixels, paper: _paper!),
-          instead: widget.instead,
+          onBegun: (id) => _begun = id,
+          instead: {?widget.instead, ?_begun},
         );
       }
       if (!mounted || _isClosed) return;
@@ -167,15 +172,11 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     final hand = _hand!;
     final part = it.part;
     if (part == null) return await _attach(hand, it.entry);
-    // Both cards may be there: the whole purchase on one would count twice.
+    // Both cards may be there, of one account even: the whole purchase on one
+    // would count twice.
     final rest = hand.draft!.total!.abs() - part;
     final other = _already
-        .where(
-          (one) =>
-              one.part == rest &&
-              one.entry.id != it.entry.id &&
-              one.entry.accountId != it.entry.accountId,
-        )
+        .where((one) => one.part == rest && one.entry.id != it.entry.id)
         .firstOrNull
         ?.entry;
     if (other != null) {
@@ -236,6 +237,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
               ? texts.receiptOutline
               : texts.receiptTitle,
         ),
+        actions: [if (_already.isNotEmpty) const AmountsEye()],
       ),
       body: SafeArea(
         child: switch (_trouble) {
@@ -256,7 +258,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                   onPressed: () => addReceipt(
                     context,
                     isInstead: true,
-                    instead: widget.instead,
+                    instead: _begun ?? widget.instead,
                     of: widget.of,
                   ),
                   child: Text(texts.receiptRetake),
@@ -276,7 +278,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             onRetake: () => addReceipt(
               context,
               isInstead: true,
-              instead: widget.instead,
+              instead: _begun ?? widget.instead,
               of: widget.of,
             ),
             onDone: () {

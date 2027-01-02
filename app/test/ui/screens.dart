@@ -105,12 +105,15 @@ Future<void> Function(WidgetTester) _path(List<Object> steps) =>
             matching: find.byIcon(icon),
           ),
           (top: final Type type) => find.byType(type),
-          (topOf: final List<String> names) => find.ancestor(
-            of: find.byWidgetPredicate(
-              (widget) => widget is Text && _holds(widget, names),
-            ),
-            matching: find.byType(MergeSemantics),
-          ),
+          (topOf: final List<String> names) =>
+            find
+                .ancestor(
+                  of: find.byWidgetPredicate(
+                    (widget) => widget is Text && _holds(widget, names),
+                  ),
+                  matching: find.byType(ListTile),
+                )
+                .first,
           (lastText: final String text) => find.text(text).last,
           (series: final String name) => find.widgetWithText(SeriesTile, name),
           (nth: final int nth, of: final Type type) =>
@@ -1435,8 +1438,13 @@ final List<ScreenUnderTest> screens = [
   _filled('settings, amounts to hide', [
     _profile,
     (named: ['Masquer les montants', 'Hide the amounts']),
-    // A row that the edge cuts in two shows too little to judge its contrast.
-    (topOf: ['Masquer les montants', 'Hide the amounts']),
+    // What the edge cuts in two shows too little to judge its contrast.
+    (
+      topOf: [
+        'Oublier ce que l’application a appris',
+        'Forget what the app learned',
+      ],
+    ),
   ]),
   _filled('settings, erase everything', [
     _profile,

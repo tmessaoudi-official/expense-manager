@@ -6673,4 +6673,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get receiptAttachedBoth =>
       'Ticket joint. Les deux paiements restent tels quels.';
+
+  @override
+  String get receiptPhotoLost =>
+      'La photo d’un ticket n’est pas revenue de l’appareil photo. Si vous en aviez pris une, reprenez-la.';
 }

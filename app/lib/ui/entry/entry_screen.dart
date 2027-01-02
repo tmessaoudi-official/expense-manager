@@ -886,7 +886,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final rates = isExchange || isForeign
         ? ref.watch(ratesProvider(day)).known
         : const <FxRate>[];
-    final gap = current.gap(accounts, rates: rates ?? const [], today: today);
     final typedIn = current.currencyOn(account);
     final total = _total(current, account, rates, day);
     final repayment = repaymentIn(ref, current, total: total, day: day);
@@ -947,6 +946,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
     final divided = review == null
         ? current
         : review.written(current, typedIn, shares);
+    // Lines that were moved divide it: that asks for more.
+    final gap =
+        current.gap(accounts, rates: rates ?? const [], today: today) ??
+        divided?.gap(known, rates: rates ?? const [], today: today);
     final waits = review == null
         ? null
         : _waitsFor(
@@ -1030,6 +1033,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             ways: ways,
             accounts: accounts.values,
             isFixed: review!.hand.pays != null,
+            areKept: review.areNamed(ways),
             onChanged: (order, id) => _say(
               review.copyWith(accounts: {...review.accounts, order: id}),
             ),
@@ -1666,7 +1670,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 selected: form.accountId,
               );
               if (picked == null) return;
-              _change(_form!.withAccount(accounts[picked]!));
+              _change(
+                _form!.withAccount(
+                  accounts[picked]!,
+                  printed: _review?.hand.draft?.total == null || from == null
+                      ? null
+                      : _form!.currencyOn(from),
+                ),
+              );
             },
           ),
         if (isTransfer)

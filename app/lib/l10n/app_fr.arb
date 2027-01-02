@@ -9805,5 +9805,9 @@
   "receiptAttachedBoth": "Ticket joint. Les deux paiements restent tels quels.",
   "@receiptAttachedBoth": {
     "description": "After receiptBothYes"
+  },
+  "receiptPhotoLost": "La photo d’un ticket n’est pas revenue de l’appareil photo. Si vous en aviez pris une, reprenez-la.",
+  "@receiptPhotoLost": {
+    "description": "Said once, when the app starts again after the phone closed it while the user was at the camera, and no photo came back. The user may have left the camera without one."
   }
 }

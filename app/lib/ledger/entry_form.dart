@@ -880,14 +880,16 @@ final class EntryForm {
   );
 
   /// The money is on [account]: only the decimals it has are kept, and what the
-  /// bank took is not known any more.
-  EntryForm withAccount(Account account) => account.id == accountId
+  /// bank took is not known any more. The amount stays in the currency that is
+  /// [printed], when there is one.
+  EntryForm withAccount(Account account, {Currency? printed}) =>
+      account.id == accountId
       ? this
       : copyWith(
           accountId: account.id,
           fee: fee.fitted(account.currency),
           other: kind == EntryKind.transfer ? other : const TypedAmount(),
-        ).withCurrency(currency ?? account.currency, account);
+        ).withCurrency(currency ?? printed ?? account.currency, account);
 
   /// The other account of a transfer. What arrived in another currency than the
   /// one of [before] has to be typed again.

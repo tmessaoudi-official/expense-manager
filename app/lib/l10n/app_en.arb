@@ -1664,5 +1664,6 @@
   "receiptBothAsk": "{payee}, {amount}, {day}: is it the other part of this receipt?",
   "receiptBothYes": "Yes, both",
   "receiptBothNo": "No",
-  "receiptAttachedBoth": "Receipt attached. Both payments stay as they are."
+  "receiptAttachedBoth": "Receipt attached. Both payments stay as they are.",
+  "receiptPhotoLost": "The photo of a receipt did not come back from the camera. If you had taken one, take it again."
 }
