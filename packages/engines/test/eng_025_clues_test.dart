@@ -351,6 +351,11 @@ CB 7,80
         ['CRF BEURRE', 'CRF JAMBON', 'CRF YAOURT', 'CRF EMMENTAL'],
         ['1L JUS POMME', '500G FARINE', 'X6 OEUFS', '1,5L EAU PLATE'],
         ['6X33CL BIERE', '4X125G YAOURT', '2X1L LAIT', '30% CREME'],
+        ['6X33 BIERE', '12X25 BIERE', '3,5% LAIT', '1,5% LAIT'],
+        ['T-SHIRT BLANC', 'T-SHIRT NOIR', 'T-SHIRT BLEU', 'T-SHIRT VERT'],
+        ["L'OREAL CREME", "L'OREAL SOIN", "L'OREAL GEL", "L'OREAL EAU"],
+        ['H&M JEAN', 'H&M ROBE', 'H&M PULL', 'H&M VESTE'],
+        ['1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE', '1/2 BAGUETTE'],
       ]) {
         final names = [
           'PAIN DE MIE', 'LAIT ENTIER', 'VIN ROUGE', 'SEL FIN', //
