@@ -7915,6 +7915,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get movingSettled => 'Réglé';
 
   @override
+  String get movingPartSettled => 'Une partie est déjà réglée';
+
+  @override
+  String get movingPartSettledMore =>
+      'Une partie est réglée. Touchez ici pour la compter aussi.';
+
+  @override
   String get movingRename => 'Changer le nom';
 
   @override
@@ -7941,6 +7948,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get movingGiftsHelpClean =>
       'Ce qui est coché était un cadeau, et non un prêt : il ne compte pas dans ce qui est dû.';
+
+  @override
+  String get movingGiftsLeft =>
+      'Un cadeau sur un compte que vous ne reprenez pas n’est écrit nulle part : il ne compte pas dans ce qui est dû, c’est tout.';
 
   @override
   String get movingEvents => 'Événements';

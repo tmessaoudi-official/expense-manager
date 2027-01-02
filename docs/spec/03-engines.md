@@ -2162,7 +2162,7 @@ Added on 2026-12-27 (`DCN-030`, `DCN-031`).
      accounts and the people of the one before, whatever their name is now, and with whomever a person was made one. A person is known by what says in the file that it is them: a category of loans, a row, a category or a text that was for somebody; never by the name alone, for
      two may have changed names. Who is here keeps the name that they have here, in the corrections too: another name is given in the app. Somebody new of the file can become one of them; two who are here are made one in the app. Where the user
      now says that a row, a category or a text is of somebody else, it is, and it stays so when that import is undone. Of two that were made one in the app, what was settled of one stays settled, until the user says of both what is owed. The user can
-     say that they are several again: who is here stays the one of that name.
+     say that they are several again: who is here stays the one of that name, or else the first, and a loan that names nobody goes back to whom the user gave it. The page says when a part of what somebody owes is settled, and counts it at a touch.
   17. After the import, an entry that was taken out can be brought back one by one, but for those that a row of the file stands for.
   18. There are two ways in. A clean start writes no row: each account begins with what it holds today, the balance of the file with the later entries that are here (rule 22), or the one the user typed. One that is made opens
      today. One that is here keeps its entries and its first day, and its opening balance moves by what is missing; when that was not known, its first day is the one of its earliest entry. An account whose

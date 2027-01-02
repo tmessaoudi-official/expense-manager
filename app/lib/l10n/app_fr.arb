@@ -11572,6 +11572,14 @@
   "@movingSettled": {
     "description": "A loan that is over."
   },
+  "movingPartSettled": "Une partie est déjà réglée",
+  "@movingPartSettled": {
+    "description": "Two people were made one, and only one of them still owed something."
+  },
+  "movingPartSettledMore": "Une partie est réglée. Touchez ici pour la compter aussi.",
+  "@movingPartSettledMore": {
+    "description": "Under the answer 'still owed', when only a part is counted. A touch counts all of it."
+  },
   "movingRename": "Changer le nom",
   "@movingRename": {
     "description": "An action on a person."
@@ -11603,6 +11611,10 @@
   "movingGiftsHelpClean": "Ce qui est coché était un cadeau, et non un prêt\u00a0: il ne compte pas dans ce qui est dû.",
   "@movingGiftsHelpClean": {
     "description": "About the gifts in a clean start"
+  },
+  "movingGiftsLeft": "Un cadeau sur un compte que vous ne reprenez pas n’est écrit nulle part\u00a0: il ne compte pas dans ce qui est dû, c’est tout.",
+  "@movingGiftsLeft": {
+    "description": "About the gifts of an account that is not brought in"
   },
   "movingEvents": "Événements",
   "@movingEvents": {

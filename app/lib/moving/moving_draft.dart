@@ -191,26 +191,38 @@ final class MovingDraft {
     Map<FormerTextKey, MovingTarget>? texts,
     _Joined? joined,
     Set<String>? except,
-  }) => MovingDraft._(
-    file: file,
-    today: today,
-    readAt: _readAt,
-    ground: ground,
-    reading: reading,
-    proposals: proposals,
-    mover: _mover,
-    proposedTexts: _proposedTexts,
+  }) {
     // Who is here already is called what they are called here, whatever the
     // page says: a debt would be there twice.
-    choices: _mover.withPeopleHere(
+    final named = _mover.withPeopleHere(
       ground.people,
       choices,
       except: _others(except ?? refused ?? _refused),
-    ),
-    refused: refused ?? _refused,
-    texts: texts ?? _texts,
-    joined: joined ?? _joined,
-  );
+    );
+    final (:rows, :settled) = joined ?? _joined;
+    return MovingDraft._(
+      file: file,
+      today: today,
+      readAt: _readAt,
+      ground: ground,
+      reading: reading,
+      proposals: proposals,
+      mover: _mover,
+      proposedTexts: _proposedTexts,
+      choices: named,
+      refused: refused ?? _refused,
+      texts: texts ?? _texts,
+      joined: (
+        // The user said who such a loan was with, and the file does not.
+        rows: {
+          for (final MapEntry(:key, :value) in choices.rowPeople.entries)
+            if (named.rowPeople[key] != value) key: value,
+          ...rows,
+        },
+        settled: settled,
+      ),
+    );
+  }
 
   /// What was said of an older backup holds for this one, and what it has that
   /// is new is proposed. What is not here any more is asked again.
@@ -727,6 +739,11 @@ final class MovingDraft {
         (one, other),
   ];
 
+  /// Whether one of the [gifts] was on an account that is not brought in.
+  late final bool isGiftLeft = gifts.any(
+    (one) => !_isIn(one.payment.row.accountId),
+  );
+
   static String _alike(String one, String other) => 'alike:$one:$other';
 
   /// The name that the person the file calls [name] has now.
@@ -1109,6 +1126,11 @@ final class MovingDraft {
   bool _isKnown(String who) =>
       ground.people.containsKey(who) && !_refused.contains(_other(who));
 
+  /// Whether a part of what was with [person], who still owes or is owed, is
+  /// settled: that of somebody they were made one with.
+  bool isPartSettled(MovedPerson person) =>
+      person.isOwed && _whoOf(person).any(choices.settledParts.contains);
+
   Set<String> _whoOf(MovedPerson person) => {
     for (final one in loans)
       if (_mover.whoOf(one, choices) case (:final id, :final name?)
@@ -1219,10 +1241,13 @@ final class MovingDraft {
           id: formerKey(
             rows[one.row.id] ??
                 _people.people
-                    .firstWhere(
+                    .where(
                       (each) => each.categoryIds.contains(one.row.categoryId),
                     )
-                    .name,
+                    .firstOrNull
+                    ?.name ??
+                // Only one text of it is a loan: it is nobody in the file.
+                person.name,
           ),
     };
     final known = {

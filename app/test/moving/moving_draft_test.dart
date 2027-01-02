@@ -775,6 +775,25 @@ void main() {
     });
   });
 
+  test(
+    'three that are one can be three again, one of them by a text',
+    () async {
+      MovedPerson who(MovingDraft draft, String name) =>
+          draft.people.singleWhere((one) => one.name == name);
+      const use = (categoryId: 'marianne', isIncome: true);
+      final said = (await draftOf(store)).withDoor(.history);
+      final two = said.withName(who(said, 'Omar'), 'Mariane');
+      final three = two
+          .withName(who(two, 'Marianne'), 'Mariane')
+          .withTarget(use, const ToNothing())
+          .withText((use: use, text: ''), const ToLoans());
+      final one = who(three, 'Mariane');
+      expect(three.namesOf(one), hasLength(2));
+      final apart = three.withSeparated(one);
+      expect({for (final one in apart.people) one.name}, {'Mariane', 'Omar'});
+    },
+  );
+
   group('a clean start', () {
     Money euro(int minor) => Money(minor, Currency.of('EUR'));
 
@@ -1074,6 +1093,49 @@ void main() {
       expect(of(apart, 'Mariane B.').categoryIds, {'mariane'});
     });
 
+    test('are two again with a loan that names nobody too', () async {
+      await undo();
+      final first = (await draftOf(store)).withDoor(.history);
+      final row = first.unnamed.single.row.id;
+      await write(first.withRowPerson(row, 'Mariane'));
+      await store.people.merge(
+        from: await idOf('Omar'),
+        into: await idOf('Mariane'),
+        change: testChange(),
+      );
+      await rename('Mariane', 'Mariane B.');
+      final next = await draftOf(store);
+      expect(next.choices.rowPeople, {row: 'Mariane B.'});
+      final apart = await again(
+        next.withSeparated(of(next, 'Mariane B.')),
+        sha256: 'def',
+      );
+      expect(names(apart), {'Mariane B.', 'Omar', 'Marianne'});
+      expect(of(apart, 'Mariane B.').categoryIds, {'mariane'});
+      expect(apart.choices.rowPeople, {row: 'Mariane B.'});
+      expect(apart.owedInFile('Mariane B.')['EUR']!.minor, 9500);
+      expect(apart.owedInFile('Omar')['EUR']!.minor, 2500);
+    });
+
+    test('are two again, the loan that names nobody with its own', () async {
+      await undo();
+      final first = (await draftOf(store)).withDoor(.history);
+      final row = first.unnamed.single.row.id;
+      await write(first.withRowPerson(row, 'Omar'));
+      await store.people.merge(
+        from: await idOf('Omar'),
+        into: await idOf('Mariane'),
+        change: testChange(),
+      );
+      final next = await draftOf(store);
+      expect(next.choices.rowPeople, {row: 'Mariane'});
+      final apart = next.withSeparated(of(next, 'Mariane'));
+      expect(names(apart), {'Mariane', 'Omar', 'Marianne'});
+      expect(apart.choices.rowPeople, {row: 'Omar'});
+      expect(apart.owedInFile('Mariane')['EUR']!.minor, 8000);
+      expect(apart.owedInFile('Omar')['EUR']!.minor, 4000);
+    });
+
     test('a loan that was over is open with another', () async {
       final first = (await draftOf(store)).withDoor(.history);
       final row = first.unnamed.single.row.id;
@@ -1117,6 +1179,36 @@ void main() {
       expect({
         for (final one in await store.people.watch().first) one.name,
       }, containsAll(['Mariane', 'Marianne']));
+    });
+
+    test('and has the name of another here since is that other one', () async {
+      await undo();
+      await write(
+        (await draftOf(store))
+            .withDoor(.clean)
+            .withOwed('Omar', isOwed: false)
+            .withOwed('Mariane', isOwed: true),
+      );
+      // What rests on her keeps her here.
+      await store.loans.start(
+        'Mariane',
+        Money(100, Currency.of('EUR')),
+        testDay,
+        testChange(),
+      );
+      await rename('Mariane', 'Omar');
+      await undo();
+      final next = await draftOf(store);
+      final apart = next.withSeparated(of(next, 'Omar'));
+      expect(names(apart), {'Mariane', 'Omar', 'Marianne'});
+      expect(of(apart, 'Mariane').isOwed, isTrue);
+      expect(apart.owedInFile('Mariane')['EUR']!.minor, 8000);
+      expect(of(apart, 'Omar').isOwed, isFalse);
+      // Two of one name are one: nobody is there twice.
+      await write(apart);
+      final here = await store.people.watch().first;
+      expect(here.where((one) => one.name == 'Omar'), hasLength(1));
+      expect(here.where((one) => one.name == 'Mariane'), hasLength(1));
     });
 
     test('and was settled is so still, once made one with another', () async {

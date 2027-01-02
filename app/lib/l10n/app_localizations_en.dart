@@ -7829,6 +7829,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get movingSettled => 'Settled';
 
   @override
+  String get movingPartSettled => 'A part is settled already';
+
+  @override
+  String get movingPartSettledMore =>
+      'A part is settled. Touch here to count it too.';
+
+  @override
   String get movingRename => 'Change the name';
 
   @override
@@ -7855,6 +7862,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get movingGiftsHelpClean =>
       'What is ticked was a gift and no loan: it is not counted in what is owed.';
+
+  @override
+  String get movingGiftsLeft =>
+      'A gift on an account that you do not bring in is written nowhere: it is not counted in what is owed, and that is all.';
 
   @override
   String get movingEvents => 'Events';

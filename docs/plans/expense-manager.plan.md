@@ -584,6 +584,7 @@
 - [2027-01-01 23:53] ASSUMED (review): Import, when two people were made one in the app and only one of them still owed: the other's sum stays settled, until the user says of both what is owed — because ENG-043 rule 9 settles everybody the user did not mark. Alternatives: count both (a debt that was over comes back); ask again.
 - [2027-01-01 23:53] ASSUMED (review): Import, 'these are several people' is always offered where the file has several names: who is here stays the one of that name, the others are made new — because a wrong 'same person' could not be taken back after an undo. Alternatives: only for who is not here yet (as before).
 - [2027-01-01 23:53] ASSUMED (review): Import, clean start: a loan category removed in 'my history' is asked about there all the same, and the gifts of closed accounts are listed — because a clean start has no page that would show what is left out (ENG-043 rule 20). Alternatives: keep the removal and add a list.
+- [2027-01-02 00:11] ASSUMED (review): Import, where only a part of what somebody owes is settled (two made one in the app), the page says 'Une partie est déjà réglée' and a touch on 'Encore dû' counts all of it — because the sum shown would otherwise not agree with what was lent. Alternatives: show the settled sum too.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

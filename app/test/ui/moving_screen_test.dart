@@ -382,6 +382,23 @@ void main() {
       expect(find.text('Omar'), findsNothing);
     });
 
+    testWidgets('a gift of an account that stays out is written nowhere', (
+      tester,
+    ) async {
+      const sentence = 'n’est écrit nulle part';
+      await readRest(tester);
+      await tap(tester, 'Cadeaux');
+      expect(says(sentence), findsNothing);
+      await back(tester);
+      await back(tester);
+      await tap(tester, 'Comptes');
+      await say(tester, 'Compte courant', 'Retirer');
+      await back(tester);
+      await tap(tester, 'Continuer');
+      await tap(tester, 'Cadeaux');
+      expect(says(sentence), findsOneWidget);
+    });
+
     testWidgets('gifts, events, doubles and what comes again are ticked', (
       tester,
     ) async {
@@ -780,6 +797,49 @@ void main() {
       await tap(tester, 'Omar Ali');
       await tapAndSettle(tester, says('Ce sont plusieurs personnes'));
       expect(find.text('Marianne'), findsOneWidget);
+    });
+
+    testWidgets('of two made one, what is settled of one is said', (
+      tester,
+    ) async {
+      final store = await read(tester, ledger: fillOneAccount);
+      await tap(tester, 'Personnes');
+      await say(tester, 'Mariane', 'Encore dû');
+      expect(line('Mariane', 'Une partie'), findsNothing);
+      await back(tester);
+      await tap(tester, 'Continuer');
+      await lastLook(tester);
+      await doImport(tester);
+      await tester.runAsync(() async {
+        final people = await store.people.watch().first;
+        String idOf(String name) =>
+            people.singleWhere((one) => one.name == name).id;
+        // What rests on them keeps them here.
+        await store.loans.start(
+          'Mariane',
+          Money(100, Currency.of('EUR')),
+          testDay,
+          testChange(),
+        );
+        await store.people.merge(
+          from: idOf('Omar'),
+          into: idOf('Mariane'),
+          change: testChange(),
+        );
+        await store.moving.undo(
+          (await store.moving.watch().first)!.id,
+          testChange(),
+        );
+      });
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Choisir le fichier');
+      await tap(tester, 'Personnes');
+      expect(line('Mariane', 'Une partie est déjà réglée'), findsOneWidget);
+      expect(line('Mariane', 'vous doit 80,00 €'), findsOneWidget);
+      await say(tester, 'Mariane', 'Touchez ici pour la compter aussi');
+      expect(line('Mariane', 'Une partie'), findsNothing);
+      expect(line('Mariane', 'vous doit 80,00 €'), findsNothing);
     });
 
     testWidgets('asks what is owed in all with somebody of both', (

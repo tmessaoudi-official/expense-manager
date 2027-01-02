@@ -181,6 +181,7 @@ class MovingPeoplePage extends ConsumerWidget {
           ..._owed(context, draft, one.name)
         else
           texts.movingSettled,
+        if (draft.isPartSettled(one)) texts.movingPartSettled,
       ],
       onTap: () => _ask(context, ref, draft, say, one),
     );
@@ -214,7 +215,7 @@ class MovingPeoplePage extends ConsumerWidget {
         (
           value: const _Owed(),
           name: texts.movingStillOwed,
-          more: null,
+          more: draft.isPartSettled(one) ? texts.movingPartSettledMore : null,
           isChosen: one.isOwed,
         ),
         if (draft.isClean && one.isOwed)

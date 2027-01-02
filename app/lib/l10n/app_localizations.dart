@@ -11878,6 +11878,18 @@ abstract class AppLocalizations {
   /// **'Réglé'**
   String get movingSettled;
 
+  /// Two people were made one, and only one of them still owed something.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie est déjà réglée'**
+  String get movingPartSettled;
+
+  /// Under the answer 'still owed', when only a part is counted. A touch counts all of it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une partie est réglée. Touchez ici pour la compter aussi.'**
+  String get movingPartSettledMore;
+
   /// An action on a person.
   ///
   /// In fr, this message translates to:
@@ -11925,6 +11937,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce qui est coché était un cadeau, et non un prêt : il ne compte pas dans ce qui est dû.'**
   String get movingGiftsHelpClean;
+
+  /// About the gifts of an account that is not brought in
+  ///
+  /// In fr, this message translates to:
+  /// **'Un cadeau sur un compte que vous ne reprenez pas n’est écrit nulle part : il ne compte pas dans ce qui est dû, c’est tout.'**
+  String get movingGiftsLeft;
 
   /// The events of the file.
   ///
