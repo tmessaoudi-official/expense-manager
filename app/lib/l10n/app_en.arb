@@ -1741,7 +1741,7 @@
   "hijriArabic10": "شوال",
   "hijriArabic11": "ذو القعدة",
   "hijriArabic12": "ذو الحجة",
-  "calendarNothingUntil": "Nothing planned until {day}",
+  "calendarNothingUntil": "Nothing planned up to and including {day}",
   "calendarNotKnown": "Not known yet",
   "calendarSaidUnknown": "not known yet",
   "hijriOnlyZakat": "Then only the zakat page shows the Hijri date."

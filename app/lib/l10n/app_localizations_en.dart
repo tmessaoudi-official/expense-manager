@@ -6883,7 +6883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String calendarNothingUntil(String day) {
-    return 'Nothing planned until $day';
+    return 'Nothing planned up to and including $day';
   }
 
   @override
