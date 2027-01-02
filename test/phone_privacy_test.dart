@@ -42,6 +42,32 @@ void main() {
     );
   });
 
+  test('Android: what other apps share comes in by one door', () {
+    final manifest = code('app/android/app/src/main/AndroidManifest.xml');
+    // Another one on the same ledger would open inside the app that shares.
+    expect(manifest, contains('android:launchMode="singleTask"'));
+    expect(manifest, isNot(contains('android.intent.action.VIEW')));
+    expect(manifest, isNot(contains('SEND_MULTIPLE')));
+    expect('android:mimeType'.allMatches(manifest), hasLength(3));
+    final shared = code(
+      'app/android/app/src/main/kotlin/io/github/tmessaoudiofficial/'
+      'expense_manager/SharedFile.kt',
+    );
+    // A path, or a file of this app, is not taken from another one.
+    expect(
+      shared,
+      contains(
+        'if (file.scheme != ContentResolver.SCHEME_CONTENT) return false',
+      ),
+    );
+    expect(shared, contains("substringAfterLast('@')"));
+    expect(shared, contains('?.packageName != context.packageName'));
+    // Read in memory, up to a limit: never written down, never by its name.
+    expect(shared, contains('if (read.size() + length > largest) return null'));
+    expect(shared, isNot(contains('java.io.File')));
+    expect(shared, isNot(contains('DISPLAY_NAME')));
+  });
+
   test('iPhone: covered from the moment it leaves the front', () {
     final scene = code('app/ios/Runner/SceneDelegate.swift');
     expect(scene, contains('sceneWillResignActive'));

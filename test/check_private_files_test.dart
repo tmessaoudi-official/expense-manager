@@ -50,6 +50,15 @@ void main() {
     }
   });
 
+  test('accepts the licences that ship with the app, and no other text', () {
+    expect(
+      checkFile('app/licences/native_libraries.txt', _text('MIT')),
+      isNull,
+    );
+    expect(checkFile('app/licences/mine.txt', _text('MIT')), isNotNull);
+    expect(checkFile('app/licences/native_libraries.txt', _zip), isNotNull);
+  });
+
   test('accepts the backups the tests open, and no other', () {
     expect(checkFile('app/test/backup/version_5.backup', _text('{')), isNull);
     expect(checkFile('app/test/backup/by_python.backup', _text('{')), isNull);

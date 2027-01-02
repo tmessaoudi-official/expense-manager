@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:expense_manager/platform/shared_file.dart';
 import 'package:expense_manager/receipts/receipt_pdf.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -37,30 +39,67 @@ final receiptPicturesProvider = Provider<ReceiptPictures>(
   (ref) => const PhonePictures(),
 );
 
-/// A photo that no page has read yet. It is only in memory: what the phone
-/// wrote is deleted once it is here.
+/// A photo that no page has read yet, or a file that another app shared. It is
+/// only in memory: what the phone wrote is deleted once it is here.
 final photoWaitingProvider = NotifierProvider<PhotoWaiting, Uint8List?>(
   PhotoWaiting.new,
 );
 
-/// Whether a photo that was asked for never came back, until it is told.
-final photoLostProvider = NotifierProvider<PhotoLost, bool>(PhotoLost.new);
+enum PhotoLoss {
+  /// It was asked for, and never came back.
+  camera,
 
-final class PhotoLost extends Notifier<bool> {
+  /// Another app shared it, and it could not be read.
+  shared,
+
+  /// Another app shared it.
+  tooLarge,
+}
+
+/// What did not come, until it is told.
+final photoLostProvider = NotifierProvider<PhotoLost, PhotoLoss?>(
+  PhotoLost.new,
+);
+
+final class PhotoLost extends Notifier<PhotoLoss?> {
   @override
-  bool build() => false;
+  PhotoLoss? build() => null;
 
-  void say() => state = true;
+  // The way back has a name of its own too.
+  // ignore: use_setters_to_change_properties
+  void say(PhotoLoss loss) => state = loss;
 
-  void forget() => state = false;
+  void forget() => state = null;
 }
 
 base class PhotoWaiting extends Notifier<Uint8List?> {
   @override
-  Uint8List? build() => null;
+  Uint8List? build() {
+    ref.read(sharedFileProvider).onCome(() => unawaited(_receive()));
+    unawaited(_receive());
+    return null;
+  }
 
   /// What was looked for before the last [forget] is of no use.
   int _round = 0;
+
+  /// The one of the camera goes first. Of those that are shared, only the last
+  /// one waits.
+  Uint8List? _shared;
+
+  Future<void> _receive() async {
+    final round = _round;
+    try {
+      final file = await ref.read(sharedFileProvider).receive();
+      if (!ref.mounted || round != _round || file == null) return;
+      if (state == null || identical(state, _shared)) state = file;
+      _shared = file;
+    } on FileTooLarge {
+      _say(.tooLarge, round);
+    } on Exception {
+      _say(.shared, round);
+    }
+  }
 
   Future<bool>? _finding;
 
@@ -77,11 +116,11 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
       final photo = await ref.read(receiptPicturesProvider).lost();
       if (ref.mounted && round == _round && photo != null) state = photo;
     } on PhotoNotRead {
-      _sayLost(round);
+      _say(.camera, round);
       return false;
       // It could not be read: the user takes another one.
     } on Exception {
-      _sayLost(round);
+      _say(.camera, round);
     }
     try {
       return !await ref.read(receiptPicturesProvider).isAsking();
@@ -91,22 +130,24 @@ base class PhotoWaiting extends Notifier<Uint8List?> {
     }
   }
 
-  void _sayLost(int round) {
+  void _say(PhotoLoss loss, int round) {
     if (ref.mounted && round == _round) {
-      ref.read(photoLostProvider.notifier).say();
+      ref.read(photoLostProvider.notifier).say(loss);
     }
   }
 
   /// All that the phone holds of the user goes, this too.
   void forget() {
     _round++;
+    _shared = null;
     state = null;
     ref.read(photoLostProvider.notifier).forget();
   }
 
   Uint8List? take() {
     final photo = state;
-    state = null;
+    if (identical(photo, _shared)) _shared = null;
+    state = _shared;
     return photo;
   }
 }
@@ -144,6 +185,17 @@ final class PhotoGone implements Exception {
   String toString() => 'PhotoGone';
 }
 
+/// A PDF is kept as it is; a picture is made smaller.
+const int _largestPdf = 10 * 1024 * 1024;
+const int largestFile = 40 * 1024 * 1024;
+
+/// Throws [FileTooLarge].
+void refuseLarge(Uint8List file) {
+  if (file.length > (isPdf(file) ? _largestPdf : largestFile)) {
+    throw const FileTooLarge();
+  }
+}
+
 final class PhonePictures implements ReceiptPictures {
   const new({this.pause = const Duration(milliseconds: 250)});
 
@@ -174,10 +226,6 @@ final class PhonePictures implements ReceiptPictures {
     }
   }
 
-  /// A PDF is kept as it is; a picture is made smaller.
-  static const int _largestPdf = 10 * 1024 * 1024;
-  static const int _largest = 40 * 1024 * 1024;
-
   /// Those of the pictures that the phone can open, and the PDF.
   static const _kinds = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
 
@@ -189,16 +237,14 @@ final class PhonePictures implements ReceiptPictures {
         allowedExtensions: _kinds,
       );
       if (file == null) return null;
-      if ((file.lengthSync() ?? 0) > _largest) throw const FileTooLarge();
+      if ((file.lengthSync() ?? 0) > largestFile) throw const FileTooLarge();
       final read = BytesBuilder(copy: false);
       await for (final piece in file.readAsByteStream()) {
         read.add(piece);
-        if (read.length > _largest) throw const FileTooLarge();
+        if (read.length > largestFile) throw const FileTooLarge();
       }
       final bytes = read.takeBytes();
-      if (bytes.length > _largestPdf && isPdf(bytes)) {
-        throw const FileTooLarge();
-      }
+      refuseLarge(bytes);
       return bytes;
     } on PlatformException {
       throw const PhotoNotRead();

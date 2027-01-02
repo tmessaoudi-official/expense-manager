@@ -9,8 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the photo of a receipt that the phone kept while it closed the app to
-/// make room for the camera (`CAP-007` acceptance 9), once the lock is open.
-/// When none came back, says so.
+/// make room for the camera (`CAP-007` acceptance 9), and the file that another
+/// app shares (acceptance 12), once the lock is open. When it did not come,
+/// says so.
 class PhotoDesk extends ConsumerStatefulWidget {
   const new({required this.child, super.key});
 
@@ -26,8 +27,9 @@ final _toReadProvider = Provider<Uint8List?>(
       ref.watch(gateProvider) == .open ? ref.watch(photoWaitingProvider) : null,
 );
 
-final _isLostProvider = Provider<bool>(
-  (ref) => ref.watch(gateProvider) == .open && ref.watch(photoLostProvider),
+final _lostProvider = Provider<PhotoLoss?>(
+  (ref) =>
+      ref.watch(gateProvider) == .open ? ref.watch(photoLostProvider) : null,
 );
 
 class _PhotoDeskState extends ConsumerState<PhotoDesk> {
@@ -45,14 +47,22 @@ class _PhotoDeskState extends ConsumerState<PhotoDesk> {
       });
       WidgetsBinding.instance.ensureVisualUpdate();
     }, fireImmediately: true);
-    ref.listenManual(_isLostProvider, (_, isLost) {
-      if (!isLost) return;
+    ref.listenManual(_lostProvider, (_, loss) {
+      if (loss == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !ref.read(_isLostProvider)) return;
+        final loss = mounted ? ref.read(_lostProvider) : null;
+        if (loss == null) return;
         ref.read(photoLostProvider.notifier).forget();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(context.texts.receiptPhotoLost)));
+        final texts = context.texts;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(switch (loss) {
+              .camera => texts.receiptPhotoLost,
+              .shared => texts.receiptFileNotOpened,
+              .tooLarge => texts.receiptFileTooLarge,
+            }),
+          ),
+        );
       });
       WidgetsBinding.instance.ensureVisualUpdate();
     }, fireImmediately: true);
