@@ -364,11 +364,12 @@ later are at feature level: a title, a phase and a short description.
 - **iOS:** Same
 - **Acceptance:**
   1. The name is on a part of a purchase; a purchase that is not divided has one for the whole. Income, transfers and fees
-     have none.
+     have none. Every part of a divided entry has an amount.
   2. A name changes no balance, budget, result or estimate, and says nothing of who owes what.
   3. Names are unique without regard to case or accents. The ones used at this shop are offered first, the latest first,
-     then the others. None is ever filled in: a tap says it.
-  4. Two parts may have the same category for two names, and one name may have several parts.
+     then the others. None is ever filled in: a tap says it. The copy of an entry shows the names of the first.
+  4. Two parts may have the same category for two names, and one name may have several parts. All of such
+     an entry is still of its category, for a bill (`ENG-035` rule 7) as elsewhere.
   5. A name is a filter of the list of entries. The totals then count only the parts with that name, less what was paid
      back for them; with a category as well, only the parts that have both.
   6. The totals of a month by name (`ENG-038`) say "noted for", and how much has no name.

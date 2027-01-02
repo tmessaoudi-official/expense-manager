@@ -6666,4 +6666,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String personMergeBody(String from, String into) {
     return 'Everything noted for $from will be for $into. This cannot be undone.';
   }
+
+  @override
+  String get paidForPart =>
+      'A divided purchase counts here only for its part, without what was paid back.';
+
+  @override
+  String get gapEmptyPart => 'A part has no amount';
+
+  @override
+  String get receiptNoShop => 'The shop was not found. Type it.';
 }

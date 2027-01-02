@@ -1681,5 +1681,8 @@
   "removePersonTitle": "Remove {name}?",
   "removePersonBody": "{count, plural, =0{No transaction has this name.} =1{1 transaction will no longer have this name. It stays in your spending.} other{{count} transactions will no longer have this name. They stay in your spending.}}",
   "removeAction": "Remove",
-  "personMergeBody": "Everything noted for {from} will be for {into}. This cannot be undone."
+  "personMergeBody": "Everything noted for {from} will be for {into}. This cannot be undone.",
+  "paidForPart": "A divided purchase counts here only for its part, without what was paid back.",
+  "gapEmptyPart": "A part has no amount",
+  "receiptNoShop": "The shop was not found. Type it."
 }

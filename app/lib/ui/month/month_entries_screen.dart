@@ -87,6 +87,7 @@ class MonthEntriesScreen extends ConsumerWidget {
                   ],
                   if (figure.side == MonthSide.moneyIn && !result.beyond.isZero)
                     Text(texts.monthBeyond),
+                  if (figure.side == MonthSide.paidFor) Text(texts.paidForPart),
                 ],
               ],
             ),

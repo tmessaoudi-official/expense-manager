@@ -165,7 +165,7 @@ typedef FormCover = ({String accountId, TypedAmount amount});
 typedef Why = ({CategorySource source, Set<String> words});
 
 /// What the form still needs before it can save, the most useful first.
-enum FormGap { amount, account, destination, other, less, parts }
+enum FormGap { amount, account, destination, other, less, parts, emptyPart }
 
 /// All that is typed in the form of an entry. It never changes: each key gives
 /// a new one, which is kept as a draft at once.
@@ -649,6 +649,9 @@ final class EntryForm {
           : null;
     }
     if (parts.isNotEmpty && !leftToAssign(typedIn).isZero) return FormGap.parts;
+    if (parts.any((part) => part.amount.money(typedIn).isZero)) {
+      return FormGap.emptyPart;
+    }
     if (!isForeignOn(account)) return null;
     final settled = settledOn(account, rates: rates, day: day ?? today!);
     // What nobody knows cannot be divided, and less than a cent is not a
@@ -724,7 +727,7 @@ final class EntryForm {
             FormPart(
               amount: amount,
               categoryId: categoryId,
-              person: person,
+              person: isForSomeone ? person : null,
               isGuess: isGuess,
               proposal: proposal,
               memo: before?.splits.length == 1
@@ -732,7 +735,9 @@ final class EntryForm {
                   : null,
             ),
           ]
-        : parts;
+        : isForSomeone
+        ? parts
+        : [for (final part in parts) part.withPerson(null)];
     var splits = [
       for (final (index, part) in typedParts.indexed)
         _splitOf(
@@ -900,15 +905,19 @@ final class EntryForm {
               repaid: const {},
             );
     final own = form._withoutGuesses().copyWith(kind: kind);
-    if (kind != EntryKind.expense) return own._withoutPeople();
-    return own._withCategories((id) => !incomeCategories.contains(id));
+    return kind == EntryKind.expense
+        ? own._withCategories((id) => !incomeCategories.contains(id))
+        : own;
   }
 
-  /// Only what is paid is for someone.
-  EntryForm _withoutPeople() => copyWith(
-    person: () => null,
-    parts: [for (final part in parts) part.withPerson(null)],
-  );
+  /// Only a purchase is for someone (`LED-016` acceptance 1). The names of
+  /// another kind wait here, for the one who only looked at it.
+  bool get isForSomeone =>
+      kind == EntryKind.expense &&
+      switch (saved) {
+        Payment(:final feeOfId) => feeOfId == null,
+        _ => true,
+      };
 
   /// What was filled in was for money that goes one way (`ENG-005` rule 7).
   EntryForm _withoutGuesses() => copyWith(

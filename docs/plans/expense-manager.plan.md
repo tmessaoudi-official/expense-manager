@@ -493,6 +493,9 @@
 - [2026-12-31 18:09] AGREED: For whom an expense was paid: one optional name per expense, that only says who it was for (what a person owes stays with Lent and borrowed, with the same names). Stored on each part. Expenses only. Built right after the receipts APK, before the calendar. Alternatives: a switch 'they pay me back' now; tags; several names in equal shares; income too.
 - [2026-12-31 18:10] AGREED: One 'Répartir' for categories and people: each part has its amount, its category and an optional name, so two parts may have the same category; from the first version. Without a division, one name for the whole expense. Alternatives: two separate divisions; one name first, dividing later.
 - [2026-12-31 20:04] AGREED: Receipts (WPK-017, first part): the app of dd3b885 is sent (tables version 22, now frozen), and one more review follows, a sixth one, at the user's word: they test it while it is reviewed.
+- [2026-12-31 20:26] AGREED: PDF receipts and the layouts of four more shops (Auchan, Leclerc, Intermarché, Leroy Merlin) come right after "For whom", before the calendar.
+- [2026-12-31 20:26] AGREED: A discount follows the article it is printed for, when that is certain; otherwise it stays in the main category and the page says so. This changes CAP-011 acceptance 2.
+- [2026-12-31 20:26] AGREED: Of a PDF receipt the app keeps the real PDF, sealed on the phone, with a size limit; the setting to keep receipt photos covers it; photos and PDFs join the backup together. A PDF with a password, Word files and e-mails are not taken: a screenshot is.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.

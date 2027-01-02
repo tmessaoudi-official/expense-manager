@@ -6746,4 +6746,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String personMergeBody(String from, String into) {
     return 'Tout ce qui est noté pour $from le sera pour $into. C’est définitif.';
   }
+
+  @override
+  String get paidForPart =>
+      'Un achat réparti ne compte ici que pour sa part, sans ce qui a été remboursé.';
+
+  @override
+  String get gapEmptyPart => 'Une part n’a pas de montant';
+
+  @override
+  String get receiptNoShop => 'Le magasin n’a pas été trouvé. Écrivez-le.';
 }

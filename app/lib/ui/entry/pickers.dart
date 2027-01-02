@@ -305,17 +305,24 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
 /// What was answered to « for whom »: nobody is an answer too.
 typedef ForWhom = ({String? name});
 
-/// A name that exists, the ones used at [payee] first, or a new one. Null when
-/// nothing was said.
+/// A name that exists, the ones used at [payee] first, or a new one, which may
+/// have been [typed] for another part already. Null when nothing was said.
 Future<ForWhom?> pickPerson(
   BuildContext context,
   WidgetRef ref, {
   required String payee,
   required String? chosen,
+  List<String> typed = const [],
 }) => showSheet(
   context,
   _PersonSheet(
-    known: [for (final one in peopleAt(ref, payee)) one.name],
+    known: {
+      for (final name in [
+        for (final one in peopleAt(ref, payee)) one.name,
+        ...typed,
+      ].reversed)
+        foldName(name): name,
+    }.values.toList().reversed.toList(),
     chosen: chosen,
   ),
 );
@@ -348,7 +355,13 @@ class _PersonSheetState extends State<_PersonSheet> {
   void _pick(String? name) {
     final clean = name?.trim();
     if (clean != null && clean.isEmpty) return;
-    Navigator.of(context).pop<ForWhom>((name: clean));
+    // A name that is known keeps its letters.
+    final known = clean == null
+        ? null
+        : widget.known
+              .where((one) => foldName(one) == foldName(clean))
+              .firstOrNull;
+    Navigator.of(context).pop<ForWhom>((name: known ?? clean));
   }
 
   @override

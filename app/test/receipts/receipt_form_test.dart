@@ -45,12 +45,8 @@ const _lines = [
   'TOTAL 18,00', 'TITRES RESTAURANT 8,00', 'CB 10,00',
 ];
 
-EntryForm _form(ReceiptDraft? draft, {Account? account}) => formOfReceipt(
-  draft,
-  account: account ?? _bank,
-  payees: const [],
-  today: testDay,
-);
+EntryForm _form(ReceiptDraft? draft, {Account? account}) =>
+    formOfReceipt(draft, account: account ?? _bank, payees: const []);
 
 ReceiptAtHand _hand(
   ReceiptDraft draft, {

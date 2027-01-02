@@ -997,6 +997,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                     current.amount.money(typedIn) &&
                 !current.amount.isEmpty,
             isUnderAmount: _showsKeys,
+            hasShop: current.payee.trim().isNotEmpty,
           );
     final fields = ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1116,7 +1117,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _partsTile(context, current, typedIn),
           const SizedBox(height: 8),
           _payeeField(context, current),
-          if (current.kind == EntryKind.expense && current.parts.isEmpty)
+          if (current.isForSomeone && current.parts.isEmpty)
             _forWhom(context, current, typedIn),
           if (review != null) ...[
             const SizedBox(height: 8),
@@ -1185,6 +1186,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
           texts.gapCredited,
         FormGap.other => texts.gapCharged,
         FormGap.less => texts.gapLess,
+        FormGap.emptyPart => texts.gapEmptyPart,
         FormGap.parts when left.isNegative => texts.tooMuch(
           context.money(-left, isTyped: !current.isLeftKept),
         ),
@@ -1675,9 +1677,14 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         _form!.currencyOn(before).code != currency.code) {
       _isReading = true;
       final isRead = await tryToSave(context, () async {
-        hand = await ref
-            .read(receiptDeskProvider)
-            .readIn(receipt, currency, country: account.country);
+        try {
+          hand = await ref
+              .read(receiptDeskProvider)
+              .readIn(receipt, currency, country: account.country);
+          // Who left has nothing to be told: the draft is as it was.
+        } catch (_) {
+          if (mounted) rethrow;
+        }
       });
       _isReading = false;
       // What it holds in the other currency is not known: nothing changes.
@@ -1794,7 +1801,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
             _review = _review?.copyWith(isDaySaid: true);
             _change(
               _form!.copyWith(
-                day: () => _isNew && chosen == today ? null : chosen,
+                // The day of a receipt is a fact: midnight does not move it.
+                day: () => _isNew && _review == null && chosen == today
+                    ? null
+                    : chosen,
               ),
             );
             _askRates();
@@ -1906,7 +1916,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.call_split),
         title: Text(context.texts.partsCount(form.parts.length)),
-        subtitle: switch ({for (final part in form.parts) ?part.person}) {
+        subtitle: switch ({
+          if (form.isForSomeone)
+            for (final part in form.parts) ?part.person,
+        }) {
           final names when names.isNotEmpty => Text(
             context.texts.forName(names.join(', ')),
           ),
@@ -2123,9 +2136,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                   );
                 },
               ),
-            if (form.kind == EntryKind.expense &&
-                (form.saved is! Payment ||
-                    (form.saved! as Payment).feeOfId == null)) ...[
+            if (form.isForSomeone) ...[
               FilterChip(
                 avatar: const Icon(Icons.handshake_outlined, size: 18),
                 showCheckmark: false,
@@ -2164,8 +2175,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> with SavingForm {
                 }
               },
             ),
-            // An expense has it beside its name.
-            if (form.kind == EntryKind.income && form.parts.isEmpty)
+            // A purchase has it beside its name.
+            if (form.kind != EntryKind.transfer &&
+                !form.isForSomeone &&
+                form.parts.isEmpty)
               _divideChip(form, currency),
           ],
         ),

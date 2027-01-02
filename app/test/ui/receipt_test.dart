@@ -48,8 +48,10 @@ void main() {
     Size phone = _tall,
     double textScale = 1,
     RecordingNetwork? network,
+    DateTime Function()? clock,
   }) => showApp(
     tester,
+    clock: clock,
     network: network,
     ledger: store == null ? ledger : null,
     store: store,
@@ -235,6 +237,77 @@ void main() {
       await tapAndSettle(tester, find.text('OK'));
       expect(note, findsNothing);
       expect(find.text('Aujourd’hui'), findsOneWidget);
+    });
+
+    testWidgets('keeps its day when it is saved the next morning', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 12, 22, 23, 50);
+      receipts.lines = [...someReceipt]..[1] = '22/12/2026';
+      final store = await show(tester, clock: () => now);
+      await photograph(tester, form);
+      now = DateTime(2026, 12, 23, 8);
+      await tester.pump(const Duration(hours: 8, minutes: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Aujourd’hui'), findsNothing);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.day, Day(2026, 12, 22));
+    });
+
+    testWidgets('without its shop says so, until it is typed', (tester) async {
+      receipts.lines = [...someReceipt]..removeAt(0);
+      await show(tester);
+      await photograph(tester, form);
+      final note = says('Le magasin n’a pas été trouvé');
+      expect(note, findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Chez Lea');
+      await tester.pumpAndSettle();
+      expect(note, findsNothing);
+    });
+
+    testWidgets('opened again after another account keeps what it shows', (
+      tester,
+    ) async {
+      receipts.lines = const [
+        'CHEZ LEA', '21/12/2026', 'PAIN 2,500', 'VIN ROUGE 3,000', //
+        'TOTAL 5,500', 'CB 5,500',
+      ];
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, find.byType(CloseButton));
+      final tunis = (await accounts(
+        tester,
+        store,
+      )).firstWhere((one) => one.name == 'Compte à Tunis');
+      await tester.runAsync(
+        () => store.settings.write(.lastAccount, tunis.id!, now: testNow),
+      );
+      await add(tester);
+      await tapAndSettle(tester, find.byTooltip('Ajouter un ticket'));
+      await tester.tap(find.textContaining('Photographié'));
+      await tester.pump();
+      await waitFor(tester, form);
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount.currency, Currency.of('TND'));
+      final kept = await readLedger(
+        tester,
+        store.receipts.watchOf(paid.id!).first,
+      );
+      final lines = await tester.runAsync(
+        () => store.receipts.linesOf(kept!.id),
+      );
+      expect([for (final line in lines!) line.label], ['PAIN', 'VIN ROUGE']);
     });
 
     testWidgets('that is closed while it is read closes nothing else', (

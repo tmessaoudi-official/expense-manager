@@ -105,6 +105,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
       ref,
       payee: widget.form.payee,
       chosen: _parts[index].person,
+      typed: [for (final part in _parts) ?part.person],
     );
     if (picked == null || !mounted) return;
     _set(index, _parts[index].withPerson(picked.name));
@@ -177,7 +178,7 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                                       when widget.form.saved != null ||
                                           why.source != CategorySource.user)
                                     WhyLine(why),
-                                  if (widget.form.kind == EntryKind.expense)
+                                  if (widget.form.isForSomeone)
                                     TextButton(
                                       style: _flat,
                                       onPressed: () => _pickPerson(index),

@@ -1325,6 +1325,11 @@ final List<ScreenUnderTest> _receiptScreens = [
       (named: ['Courses', 'Groceries']),
     ],
   ),
+  _photographed(
+    'read, without its shop',
+    find.byType(ReceiptTop),
+    lines: [...someReceipt.skip(1)],
+  ),
   _photographed('not read', find.byType(ReceiptTop), lines: null),
   _photographed(
     'there already',
