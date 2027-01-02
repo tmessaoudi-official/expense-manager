@@ -26,7 +26,7 @@ typedef ReceiptOf = ({Payment entry, void Function(String sentence) told});
 /// form with what was read (`SCR-005`). The user is asked where the paper is
 /// only when it does not stand out, or when they come back to say it.
 class ReceiptScreen extends ConsumerStatefulWidget {
-  const new(Uint8List this.photo, {this.instead, this.of, super.key})
+  const new(Uint8List this.photo, {this.instead = const {}, this.of, super.key})
     : id = null,
       opened = null;
 
@@ -34,10 +34,10 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   const new again(String this.id, {this.of, super.key})
     : photo = null,
       opened = null,
-      instead = null;
+      instead = const {};
 
   /// To show where the paper of the photo [opened] is, in the place of the
-  /// draft [instead].
+  /// drafts [instead].
   const new cut(
     OpenedPhoto this.opened, {
     required this.instead,
@@ -49,7 +49,7 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   final Uint8List? photo;
   final String? id;
   final OpenedPhoto? opened;
-  final String? instead;
+  final Set<String> instead;
 
   /// The entry it is the receipt of, when the user said so.
   final ReceiptOf? of;
@@ -58,7 +58,7 @@ class ReceiptScreen extends ConsumerStatefulWidget {
   ConsumerState<ReceiptScreen> createState() => _ReceiptScreenState();
 }
 
-enum _Trouble { notOpened, locked, failed }
+enum _Trouble { notOpened, tooLarge, locked, failed }
 
 class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   late OpenedPhoto? _opened = widget.opened;
@@ -68,8 +68,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
   late bool _isAsking = widget.opened != null;
   _Trouble? _trouble;
 
-  /// The draft of this photo, once it is kept.
-  String? _begun;
+  /// The draft of this photo, once it is kept: one for each time it was tried.
+  final Set<String> _begun = {};
 
   /// What was read. A second try after it does not read again.
   ReceiptAtHand? _hand;
@@ -122,8 +122,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         hand = await desk.read(
           paper,
           opened: (pixels: opened.pixels, paper: _paper!),
-          onBegun: (id) => _begun = id,
-          instead: {?widget.instead, ?_begun},
+          onBegun: _begun.add,
+          instead: {...widget.instead, ..._begun},
         );
       }
       if (!mounted || _isClosed) return;
@@ -144,6 +144,8 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         }
       }
       await _review(hand);
+    } on PictureTooLarge {
+      if (mounted) setState(() => _trouble = _Trouble.tooLarge);
     } on PhotosLocked {
       if (mounted) setState(() => _trouble = _Trouble.locked);
       // The photo is still here: what went wrong is told, and can be tried
@@ -175,11 +177,10 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     // Both cards may be there, of one account even: the whole purchase on one
     // would count twice.
     final rest = hand.draft!.total!.abs() - part;
-    final other = _already
-        .where((one) => one.part == rest && one.entry.id != it.entry.id)
-        .firstOrNull
-        ?.entry;
-    if (other != null) {
+    final others = _already.where(
+      (one) => one.part == rest && one.entry.id != it.entry.id,
+    );
+    for (final PaidAlready(entry: other) in others.toList()) {
       final (texts, today) = (context.texts, ref.read(todayProvider));
       final isBoth = await ask(
         context,
@@ -192,7 +193,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
         yes: texts.receiptBothYes,
         no: texts.receiptBothNo,
       );
-      if (isBoth == null || _isClosed) return;
+      if (isBoth == null || !mounted || _isClosed) return;
       if (isBoth) return await _attach(hand, it.entry, isOneOfTwo: true);
     }
     await _review(hand.paidBy(it.entry, part));
@@ -244,11 +245,12 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
           final trouble? => Message(
             sentence: switch (trouble) {
               _Trouble.notOpened => texts.receiptNotOpened,
+              _Trouble.tooLarge => texts.receiptTooLarge,
               _Trouble.locked => texts.receiptLocked,
               _Trouble.failed => texts.receiptFailed,
             },
             actions: [
-              if (trouble != _Trouble.notOpened)
+              if (trouble != _Trouble.notOpened && trouble != _Trouble.tooLarge)
                 FilledButton(
                   onPressed: () => unawaited(_work()),
                   child: Text(texts.receiptAgain),
@@ -258,7 +260,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                   onPressed: () => addReceipt(
                     context,
                     isInstead: true,
-                    instead: _begun ?? widget.instead,
+                    instead: {...widget.instead, ..._begun},
                     of: widget.of,
                   ),
                   child: Text(texts.receiptRetake),
@@ -278,7 +280,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
             onRetake: () => addReceipt(
               context,
               isInstead: true,
-              instead: _begun ?? widget.instead,
+              instead: {...widget.instead, ..._begun},
               of: widget.of,
             ),
             onDone: () {

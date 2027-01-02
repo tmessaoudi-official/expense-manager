@@ -48,6 +48,7 @@ enum TotalProof {
 final class ReceiptDraft {
   const new _({
     required this.currency,
+    required this.isCurrencyPrinted,
     required this.payeeId,
     required this.shop,
     required this.day,
@@ -62,6 +63,10 @@ final class ReceiptDraft {
   });
 
   final Currency currency;
+
+  /// The paper has the sign of [currency]. It is the one of the account when
+  /// not.
+  final bool isCurrencyPrinted;
 
   /// The payee of the user that the receipt names.
   final String? payeeId;
@@ -152,8 +157,13 @@ ReceiptDraft readReceipt(
           case final text when text.isNotEmpty)
         text,
   ];
-  final currency = _currencyOf(clean, accountCurrency);
-  return _Reading(clean, currency, country).draft(payees: payees, today: today);
+  final printed = _printedIn(clean);
+  return _Reading(
+    clean,
+    printed ?? accountCurrency,
+    country,
+    isCurrencyPrinted: printed != null,
+  ).draft(payees: payees, today: today);
 }
 
 /// No receipt is that wide: a longer line is noise, and would take its time.
@@ -173,12 +183,12 @@ final _letters = RegExp(r'\p{L}', unicode: true);
 
 /// Rule 3. Two currencies on one receipt say nothing of the total: that of the
 /// account is kept.
-Currency _currencyOf(List<String> lines, Currency account) {
+Currency? _printedIn(List<String> lines) {
   final printed = {
     for (final MapEntry(key: code, value: sign) in currencySigns.entries)
       if (lines.any(sign.hasMatch)) code,
   };
-  return printed.length == 1 ? Currency.of(printed.single) : account;
+  return printed.length == 1 ? Currency.of(printed.single) : null;
 }
 
 /// An amount in a line, and where it stands.
@@ -251,8 +261,12 @@ final class _Line {
 typedef _Tax = ({int rateBp, Money tax, Money? gross});
 
 final class _Reading {
-  new(List<String> texts, this.currency, this.country)
-    : _number = _numberOf(currency.storageExponent) {
+  new(
+    List<String> texts,
+    this.currency,
+    this.country, {
+    required this.isCurrencyPrinted,
+  }) : _number = _numberOf(currency.storageExponent) {
     final isSigned =
         currency.code == 'EUR' && texts.any((it) => it.contains('€'));
     lines = [
@@ -267,6 +281,7 @@ final class _Reading {
     _fill();
   }
 
+  final bool isCurrencyPrinted;
   final Currency currency;
   final String country;
   final RegExp _number;
@@ -538,6 +553,7 @@ final class _Reading {
     final (:total, :proof, :end, :isAmbiguous, :payments) = _total();
     return ReceiptDraft._(
       currency: currency,
+      isCurrencyPrinted: isCurrencyPrinted,
       payeeId: _payee(payees),
       shop: _shop(),
       day: _day(today),

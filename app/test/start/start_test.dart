@@ -46,13 +46,27 @@ final class _Vault implements KeyVault {
 
 /// A photo that the camera took before the app was closed.
 final class _Pictures implements ReceiptPictures {
-  new(this._files, {this.isBroken = false, this.isLate = false, this.waits});
+  new(
+    this._files, {
+    this.isBroken = false,
+    this.isLate = false,
+    this.isOpen = false,
+    this.waits,
+  });
 
   final FakeFiles _files;
   final bool isBroken;
 
   /// The phone may still be writing it.
   final bool isLate;
+
+  /// The user is at the camera again.
+  final bool isOpen;
+
+  int times = 0;
+
+  @override
+  Future<bool> isAsking() async => isOpen;
 
   /// It comes once this ends.
   final Future<void>? waits;
@@ -63,6 +77,7 @@ final class _Pictures implements ReceiptPictures {
 
   @override
   Future<Uint8List?> lost() async {
+    times++;
     if (isBroken) throw const FileSystemException('gone');
     if (isLate) throw const PhotoNotRead();
     if (isGone) return null;
@@ -354,6 +369,28 @@ void main() {
       expect(files.tidied, 1);
       expect(app.read(photoWaitingProvider), isNull);
       expect(app.read(photoLostProvider), isTrue);
+    });
+
+    test('a camera that is open now keeps its folder', () async {
+      final app = phone(pictures: _Pictures(files, isOpen: true));
+      addTearDown(app.dispose);
+      expect(await viewOf(app), StartView.ready);
+      await pumpEventQueue();
+      expect(app.read(photoWaitingProvider), isNotNull);
+      expect(files.tidied, 0);
+    });
+
+    test('two that look for it look once', () async {
+      final camera = Completer<void>();
+      final pictures = _Pictures(files, waits: camera.future);
+      final app = phone(pictures: pictures);
+      addTearDown(app.dispose);
+      await viewOf(app);
+      final second = app.read(photoWaitingProvider.notifier).find();
+      camera.complete();
+      expect(await second, isTrue);
+      expect(pictures.times, 1);
+      expect(app.read(photoWaitingProvider), isNotNull);
     });
 
     test('one that may still come keeps its folder', () async {

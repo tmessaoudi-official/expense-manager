@@ -19,6 +19,7 @@ import 'package:store/store.dart';
 import '../ledger_fixture.dart';
 import '../lock/fake_lock.dart';
 import '../phone.dart';
+import '../rates/network.dart';
 import '../receipts/fake_receipts.dart';
 import 'screens.dart';
 import 'steps.dart';
@@ -46,8 +47,10 @@ void main() {
     Store? store,
     Size phone = _tall,
     double textScale = 1,
+    RecordingNetwork? network,
   }) => showApp(
     tester,
+    network: network,
     ledger: store == null ? ledger : null,
     store: store,
     phone: phone,
@@ -335,6 +338,15 @@ void main() {
       expect(receipts.files, isEmpty);
     });
 
+    testWidgets('that is too large is told what to do', (tester) async {
+      receipts.isTooLarge = true;
+      final store = await show(tester);
+      await photograph(tester, find.text('Reprendre la photo'));
+      expect(says('Cette image est trop grande'), findsOneWidget);
+      expect(find.text('Réessayer'), findsNothing);
+      expect(await drafts(tester, store), isEmpty);
+    });
+
     testWidgets('is kept once when the phone gives its key at last', (
       tester,
     ) async {
@@ -371,7 +383,7 @@ void main() {
       );
       await tester.runAsync(phone.read(photoWaitingProvider.notifier).find);
       await tester.pumpAndSettle();
-      expect(says('La photo d’un ticket n’est pas revenue'), findsOneWidget);
+      expect(says('La photo d’un ticket n’est pas arrivée'), findsOneWidget);
       expect(phone.read(photoLostProvider), isFalse);
     });
 
@@ -442,6 +454,55 @@ void main() {
         await readLedger(tester, store.receipts.linesOf(kept!.id)),
         hasLength(2),
       );
+    });
+
+    testWidgets('without a sign has the currency of the account', (
+      tester,
+    ) async {
+      final store = await show(tester);
+      await photograph(tester, form);
+      await tapAndSettle(tester, chip('Compte courant'));
+      await tapAndSettle(tester, find.text('Compte à Tunis').last);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.amount, Money(-18000, Currency.of('TND')));
+      expect(paid.foreign, isNull);
+    });
+
+    testWidgets('keeps its currency when only its lines were read', (
+      tester,
+    ) async {
+      receipts.lines = [
+        'CHEZ LEA', '21/12/2026', 'PAIN 2,500 DT', 'VIN ROUGE 3,000 DT', //
+      ];
+      final store = await show(tester);
+      await photograph(tester, form);
+      await type(tester, '5,5');
+      await tapAndSettle(tester, chip('Compte à Tunis'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      final paid = (await entries(
+        tester,
+        store,
+      )).whereType<Payment>().firstWhere((one) => one.payee == 'Chez Lea');
+      expect(paid.foreign?.original, Money(-5500, Currency.of('TND')));
+    });
+
+    testWidgets('that another account paid asks for its rate', (tester) async {
+      receipts.lines = _inDinars;
+      final network = RecordingNetwork();
+      await show(tester, network: network);
+      await photograph(tester, form);
+      network.asked.clear();
+      await tapAndSettle(tester, chip('Compte à Tunis'));
+      await tapAndSettle(tester, find.text('Compte courant').last);
+      await letLedgerWork(tester);
+      expect(network.asked, isNotEmpty);
     });
 
     testWidgets('needs no camera', (tester) async {
@@ -730,6 +791,7 @@ void main() {
     Future<Store> showBoth(
       WidgetTester tester, {
       bool isOneAccount = false,
+      bool isTwice = false,
     }) async {
       receipts.lines = someReceiptOfTwo;
       final store = await show(
@@ -738,19 +800,23 @@ void main() {
           await fillReceiptPaid(store, minor: 1000);
           final held = await store.accounts.watch().first;
           await store.entries.save([
-            Payment(
-              accountId: held
-                  .firstWhere(
-                    (one) =>
-                        one.name ==
-                        (isOneAccount ? 'Compte courant' : 'Carte resto'),
-                  )
-                  .id!,
-              day: Day(2026, 12, 21),
-              amount: Money(-800, Currency.of('EUR')),
-              rawText: 'SWILE LEA',
-              splits: [Split(amount: Money(-800, Currency.of('EUR')))],
-            ),
+            for (final (text, day) in [
+              if (isTwice) ('SWILE MIDI', 21),
+              ('SWILE LEA', isTwice ? 22 : 21),
+            ])
+              Payment(
+                accountId: held
+                    .firstWhere(
+                      (one) =>
+                          one.name ==
+                          (isOneAccount ? 'Compte courant' : 'Carte resto'),
+                    )
+                    .id!,
+                day: Day(2026, 12, day),
+                amount: Money(-800, Currency.of('EUR')),
+                rawText: text,
+                splits: [Split(amount: Money(-800, Currency.of('EUR')))],
+              ),
           ], testChange());
         },
       );
@@ -788,6 +854,20 @@ void main() {
       await showBoth(tester);
       await tapAndSettle(tester, find.text('Non'));
       expect(says('Il devient l’achat entier.'), findsOneWidget);
+    });
+
+    testWidgets('by the other card, among two of that amount, is found', (
+      tester,
+    ) async {
+      final store = await showBoth(tester, isTwice: true);
+      final before = await entries(tester, store);
+      await tapAndSettle(tester, find.text('Non'));
+      expect(says('est-ce l’autre partie de ce ticket ?'), findsOneWidget);
+      await tester.tap(find.text('Oui, les deux'));
+      await letLedgerWork(tester);
+      await tester.pumpAndSettle();
+      expect(await entries(tester, store), hasLength(before.length));
+      expect(await drafts(tester, store), isEmpty);
     });
 
     testWidgets('by two cards of one account is not counted twice', (
@@ -834,6 +914,40 @@ void main() {
       await letLedgerWork(tester);
       await tester.pumpAndSettle();
       expect(await entries(tester, store), hasLength(before.length + 1));
+    });
+
+    testWidgets('twice is asked about twice once the total was typed', (
+      tester,
+    ) async {
+      receipts.lines = ['CHEZ LEA', '21/12/2026'];
+      final store = await show(
+        tester,
+        ledger: (store) async {
+          await fillReceiptPaid(store);
+          final paid = (await store.entries.watchLatest(limit: 99).first)
+              .whereType<Payment>()
+              .firstWhere((one) => one.payee == 'Chez Lea');
+          await store.entries.save([
+            Payment(
+              accountId: paid.accountId,
+              day: Day(2026, 12, 22),
+              amount: paid.amount,
+              rawText: 'LEA PARIS',
+              splits: [Split(amount: paid.amount)],
+            ),
+          ], testChange());
+        },
+      );
+      final before = await entries(tester, store);
+      await photograph(tester, form);
+      await type(tester, '18');
+      await tapAndSettle(tester, chip('Courses'));
+      await saveIt(tester);
+      expect(says('Chez Lea'), findsWidgets);
+      await tapAndSettle(tester, find.text('C’est une autre dépense'));
+      expect(says('LEA PARIS'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Annuler'));
+      expect(await entries(tester, store), hasLength(before.length));
     });
 
     testWidgets('is given its receipt from its own page', (tester) async {

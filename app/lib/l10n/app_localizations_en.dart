@@ -6596,5 +6596,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptPhotoLost =>
-      'The photo of a receipt did not come back from the camera. If you had taken one, take it again.';
+      'The photo of a receipt did not arrive: the phone had closed the app. If you had taken or picked one, start again.';
+
+  @override
+  String get receiptTooLarge =>
+      'This picture is too large to be read. Take a photo of the receipt with the app.';
 }

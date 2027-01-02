@@ -17,10 +17,20 @@ typedef GreyPaper = ({Uint8List grey, int width, int height});
 /// the reader is given.
 typedef CutPaper = ({Uint8List kept, GreyPaper forReader});
 
+/// It would fill the memory of the phone once open, and the app would be closed
+/// without a word.
+final class PictureTooLarge implements Exception {
+  const new();
+
+  @override
+  String toString() => 'PictureTooLarge';
+}
+
 /// What is done to the photo of a receipt before it is read. All of it is away
 /// from the thread that draws.
 abstract interface class ReceiptImages {
-  /// Null when [photo] is no picture that the phone can open.
+  /// Null when [photo] is no picture that the phone can open. Throws
+  /// [PictureTooLarge].
   Future<OpenedPhoto?> open(Uint8List photo);
 
   Future<CutPaper> cut(Pixels photo, Corners paper);
@@ -40,6 +50,10 @@ final class PhoneImages implements ReceiptImages {
   /// The long side of what is opened: enough for a paper that fills half of the
   /// photo, and what a phone can hold.
   static const _opened = 2400;
+
+  /// The most points of a picture that the phone opens whole before it makes it
+  /// smaller, twice at four bytes each. A JPEG is opened small at once.
+  static const _whole = 40000000;
 
   /// The long side of the copy that is kept (`CAP-007` acceptance 8).
   static const _kept = 1600;
@@ -88,6 +102,9 @@ final class PhoneImages implements ReceiptImages {
   static GreyPaper _grey(Pixels paper) =>
       (grey: forReader(paper), width: paper.width, height: paper.height);
 
+  static bool _isJpeg(Uint8List file) =>
+      file.length > 2 && file[0] == 0xFF && file[1] == 0xD8;
+
   /// Upright, as the camera was held, and at most [longest] on its long side.
   static Future<Pixels?> _decoded(Uint8List photo, int longest) async {
     ui.Image? picture;
@@ -95,6 +112,9 @@ final class PhoneImages implements ReceiptImages {
       final codec = await ui.instantiateImageCodecWithSize(
         await ui.ImmutableBuffer.fromUint8List(photo),
         getTargetSize: (width, height) {
+          if (width * height > _whole && !_isJpeg(photo)) {
+            throw const PictureTooLarge();
+          }
           final long = max(width, height);
           return long <= longest
               ? const ui.TargetImageSize()
@@ -112,6 +132,8 @@ final class PhoneImages implements ReceiptImages {
       final bytes = await picture.toByteData();
       if (bytes == null) return null;
       return Pixels(picture.width, picture.height, bytes.buffer.asUint8List());
+    } on PictureTooLarge {
+      rethrow;
       // What the phone says of a file it cannot open is not always the same.
       // ignore: avoid_catches_without_on_clauses
     } catch (_) {
