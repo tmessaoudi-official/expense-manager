@@ -202,6 +202,31 @@ void main() {
     expect((_was(days, 21), _was(days, 27)), ((1000, 0), (500, 0)));
   });
 
+  test('however old the purchase is', () {
+    MonthEntry purchase(int back, {required Day on}) => MonthEntry(
+      id: 'purchase',
+      day: Day(2026, 11, 20),
+      currency: _eur,
+      parts: _entry(-5000, day: 1).parts,
+      repaid: (
+        sum: CameBack.of(_e(5000), [
+          (value: Converted(_e(back), null), isEstimated: false),
+        ]),
+        last: (id: 'back', day: on),
+        withoutRate: const [],
+      ),
+      backOn: [on],
+    );
+    final dated = [purchase(6500, on: _on(27))];
+    final days = _days(
+      recorded: [purchase(6000, on: Day(2026, 11, 25))],
+      dated: dated,
+    );
+    expect(_was(days, 27), (500, 0));
+    // Without it nobody can tell, and nothing is told.
+    expect(() => _days(dated: dated), throwsArgumentError);
+  });
+
   test('eng_037_v_4', () {
     final days = _days(
       planned: [
