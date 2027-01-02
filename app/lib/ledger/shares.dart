@@ -60,7 +60,7 @@ bool isLimited(EntryForm form, Account account, {required bool isOfSeries}) {
   return switch (form.saved) {
     null => true,
     Payment(
-      source: EntrySource.manual,
+      source: EntrySource.manual || EntrySource.receipt,
       status: EntryStatus.pending,
       feeOfId: null,
     ) =>

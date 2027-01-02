@@ -9615,6 +9615,474 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'C’est plus que ce qu’il reste sur {account} dans l’application : {amount}.'**
   String limitAboveHeld(String account, String amount);
+
+  /// Title of the sheet, and button on an entry
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un ticket'**
+  String get receiptAdd;
+
+  /// Way to add a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Photographier le ticket'**
+  String get receiptTake;
+
+  /// Under the way to photograph
+  ///
+  /// In fr, this message translates to:
+  /// **'Le papier est retrouvé tout seul'**
+  String get receiptTakeHint;
+
+  /// In place of the hint
+  ///
+  /// In fr, this message translates to:
+  /// **'L’appareil photo ne s’est pas ouvert. Choisissez une photo déjà faite.'**
+  String get receiptNoCamera;
+
+  /// Way to add a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Une photo déjà faite'**
+  String get receiptPick;
+
+  /// Under the way to choose a photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Ou la capture d’écran d’une application'**
+  String get receiptPickHint;
+
+  /// At the bottom of the sheet
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est lu sur ce téléphone. Rien n’est envoyé.'**
+  String get receiptPrivate;
+
+  /// Title over the receipts that were photographed and not saved
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get receiptWaiting;
+
+  /// A receipt that waits
+  ///
+  /// In fr, this message translates to:
+  /// **'Photographié : {day}'**
+  String receiptOf(String day);
+
+  /// Title of the page that shows where the paper is
+  ///
+  /// In fr, this message translates to:
+  /// **'Le papier est là ?'**
+  String get receiptOutline;
+
+  /// Under the photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacez un coin s’il est mal placé.'**
+  String get receiptOutlineHint;
+
+  /// Button: turns the photo by a quarter
+  ///
+  /// In fr, this message translates to:
+  /// **'Tourner'**
+  String get receiptTurn;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire ce ticket'**
+  String get receiptRead;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre la photo'**
+  String get receiptRetake;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Recadrer le papier'**
+  String get receiptRecut;
+
+  /// Spoken name of a corner of the paper
+  ///
+  /// In fr, this message translates to:
+  /// **'Coin en haut à gauche'**
+  String get cornerTopLeft;
+
+  /// Spoken name of a corner of the paper
+  ///
+  /// In fr, this message translates to:
+  /// **'Coin en haut à droite'**
+  String get cornerTopRight;
+
+  /// Spoken name of a corner of the paper
+  ///
+  /// In fr, this message translates to:
+  /// **'Coin en bas à droite'**
+  String get cornerBottomRight;
+
+  /// Spoken name of a corner of the paper
+  ///
+  /// In fr, this message translates to:
+  /// **'Coin en bas à gauche'**
+  String get cornerBottomLeft;
+
+  /// Spoken action on a corner
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers le haut'**
+  String get cornerUp;
+
+  /// Spoken action on a corner
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers le bas'**
+  String get cornerDown;
+
+  /// Spoken action on a corner
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers la gauche'**
+  String get cornerLeft;
+
+  /// Spoken action on a corner
+  ///
+  /// In fr, this message translates to:
+  /// **'Vers la droite'**
+  String get cornerRight;
+
+  /// Title of the pages of a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre ticket'**
+  String get receiptTitle;
+
+  /// While it is read
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture du ticket…'**
+  String get receiptReading;
+
+  /// Failure
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette image n’a pas pu être ouverte.'**
+  String get receiptNotOpened;
+
+  /// Failure
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.'**
+  String get receiptLocked;
+
+  /// Failure
+  ///
+  /// In fr, this message translates to:
+  /// **'Le ticket n’a pas pu être gardé. Réessayez.'**
+  String get receiptFailed;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get receiptAgain;
+
+  /// Title of the whole photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo du ticket'**
+  String get receiptPhoto;
+
+  /// Button on the photo
+  ///
+  /// In fr, this message translates to:
+  /// **'Agrandir'**
+  String get receiptEnlarge;
+
+  /// Above the form
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo n’a pas pu être ouverte. Ce qui a été lu est là.'**
+  String get receiptNoPhoto;
+
+  /// Above the form
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket n’a pas pu être lu. Écrivez le total.'**
+  String get receiptUnread;
+
+  /// Above the form
+  ///
+  /// In fr, this message translates to:
+  /// **'Le total n’a pas été trouvé. Écrivez-le.'**
+  String get receiptNoTotal;
+
+  /// When the total may be wrong
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparez le total avec le ticket avant d’enregistrer.'**
+  String get receiptCheckTotal;
+
+  /// When the receipt adds the other way to pay to an entry
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce paiement est déjà dans vos opérations pour {amount}. Il devient l’achat entier.'**
+  String receiptCompletes(String amount);
+
+  /// Title of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà dans vos opérations ?'**
+  String get receiptAlready;
+
+  /// The question
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket de {amount} ressemble à un paiement déjà noté. Touchez-le pour lui joindre le ticket.'**
+  String receiptAlreadyAsk(String amount);
+
+  /// Asked before a save
+  ///
+  /// In fr, this message translates to:
+  /// **'{payee}, {amount}, le {day} : la même dépense serait comptée deux fois.'**
+  String receiptAlreadySame(String payee, String amount, String day);
+
+  /// Beside a payment that one of two cards made
+  ///
+  /// In fr, this message translates to:
+  /// **'une partie du ticket'**
+  String get receiptPart;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est une autre dépense'**
+  String get receiptOther;
+
+  /// Once done
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket joint à l’opération'**
+  String get receiptAttached;
+
+  /// Once done, when the totals differ
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket joint. Il dit {printed}, l’opération {paid}.'**
+  String receiptAttachedOther(String printed, String paid);
+
+  /// Over the two ways to pay
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce ticket a été payé de deux façons. Quel compte pour chacune ?'**
+  String get receiptTwoWays;
+
+  /// A way to pay as it is printed
+  ///
+  /// In fr, this message translates to:
+  /// **'« {label} » : {amount}'**
+  String receiptWay(String label, String amount);
+
+  /// Button of a way to pay
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel compte ?'**
+  String get receiptWhichAccount;
+
+  /// Under the two ways to pay
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre réponse est retenue pour les prochains tickets.'**
+  String get receiptWaysKept;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sur un seul compte'**
+  String get receiptOneWay;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Répartir entre deux comptes'**
+  String get receiptSplitWays;
+
+  /// In place of the save button
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel compte pour « {label} » ?'**
+  String receiptGapWay(String label);
+
+  /// Title of the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{1 ligne lue} other{{count} lignes lues}}'**
+  String receiptLines(int count);
+
+  /// Under the title of the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Une autre n’a pas pu être lue.} other{{count} autres n’ont pas pu être lues.}}'**
+  String receiptLinesUnread(int count);
+
+  /// Under the title of the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'Cochez celles d’une autre catégorie.'**
+  String get receiptLinesHint;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{Choisir la catégorie de cette ligne} other{Choisir la catégorie de ces {count} lignes}}'**
+  String receiptMove(int count);
+
+  /// Why the lines were not moved
+  ///
+  /// In fr, this message translates to:
+  /// **'Une remise seule ne fait pas une dépense. Cochez aussi l’article remisé.'**
+  String get receiptOnlyDiscount;
+
+  /// Why the lines were not moved
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces lignes valent {sum}, plus que le total de {total}.'**
+  String receiptTooMuch(String sum, String total);
+
+  /// In place of the save button
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie des lignes cochées'**
+  String get receiptGapLines;
+
+  /// In place of the save button
+  ///
+  /// In fr, this message translates to:
+  /// **'Lignes cochées au-dessus du total'**
+  String get receiptGapTooMuch;
+
+  /// Under the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'Dont TVA : {amount}.'**
+  String receiptTax(String amount);
+
+  /// Under the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'Timbre fiscal : {amount}.'**
+  String receiptDuty(String amount);
+
+  /// Switch
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder la photo'**
+  String get receiptKeep;
+
+  /// Under the switch, when on
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffrée, sur ce téléphone.'**
+  String get receiptKept;
+
+  /// Under the switch, when off
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo sera supprimée une fois la dépense enregistrée.'**
+  String get receiptNotKept;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeter ce ticket'**
+  String get receiptDiscard;
+
+  /// Title of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeter ce ticket ?'**
+  String get receiptDiscardTitle;
+
+  /// Body of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Sa photo et ce qui a été lu seront supprimés.'**
+  String get receiptDiscardBody;
+
+  /// Beside an entry of the list that has a receipt
+  ///
+  /// In fr, this message translates to:
+  /// **'avec ticket'**
+  String get hasReceipt;
+
+  /// Switch of the settings
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder les photos des tickets'**
+  String get settingsPhotos;
+
+  /// Under the switch
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.'**
+  String get settingsPhotosNote;
+
+  /// The receipt of an entry
+  ///
+  /// In fr, this message translates to:
+  /// **'Ticket'**
+  String get receiptOne;
+
+  /// Under it
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la photo et les lignes'**
+  String get receiptSee;
+
+  /// In place of the photo
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo n’a pas été gardée.'**
+  String get receiptPhotoGone;
+
+  /// In place of the lines
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ligne n’a été lue.'**
+  String get receiptNoLines;
+
+  /// Button
+  ///
+  /// In fr, this message translates to:
+  /// **'Détacher ce ticket'**
+  String get receiptDetach;
+
+  /// Title of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'Détacher ce ticket ?'**
+  String get receiptDetachTitle;
+
+  /// Body of the question
+  ///
+  /// In fr, this message translates to:
+  /// **'L’opération ne change pas. Le ticket attend de nouveau sous « Ajouter un ticket ».'**
+  String get receiptDetachBody;
+
+  /// In place of the photo, after a backup was restored on another phone
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo n’est pas sur ce téléphone.'**
+  String get receiptPhotoAway;
+
+  /// On the pages of the backup and of the export, once a photo is kept
+  ///
+  /// In fr, this message translates to:
+  /// **'Les photos des tickets ne sont pas dans le fichier : elles restent sur ce téléphone.'**
+  String get photosStay;
 }
 
 class _AppLocalizationsDelegate

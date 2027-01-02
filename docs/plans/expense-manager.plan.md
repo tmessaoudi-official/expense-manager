@@ -486,6 +486,7 @@
 - [2026-12-31 14:35] AGREED: Pictures of every page of the final app, without exception, with invented figures, for the user to look at and comment on while the work goes on.
 - [2026-12-31 15:42] ASSUMED (review): The reader of receipts on Android is Tesseract4Android 4.9.0, taken from JitPack for that one group, pinned by its checksum, through a small channel of our own — because 06-architecture §6.2 already names that library and that channel, and it is published nowhere else. Alternatives: tesseract_ocr 0.6.0 (takes the same library from the same place), the reader of Google (sends usage figures).
 - [2026-12-31 15:42] ASSUMED (review): The page that asks where the paper is shows only when the paper was not found in the photo, or when the user asks to cut it again — because CAP-007 allows two taps after the photo. The pictures of the final app show it each time. Alternatives: always show it.
+- [2026-12-31 16:50] ASSUMED (review): The first app with receipts goes out before the photos are in the backup; the pages of the backup and of the export say so as soon as a photo is kept — because what was read is in the backup, and the user waits for receipts first. Alternatives: hold the app until the backup carries photos.
 
 ## Formal Plan
 1. Standalone repo: `git init -b master`, local identity, signing with personal key `0C537690706EB7F5`, `.gitignore`, README.
@@ -820,8 +821,12 @@ A file that a shop gives (PDF) holds its text: it needs no photo and no reader. 
 photo was straightened and slightly blurred, 900 pixels wide, with its more exact French file (4 MB). The user asked for
 receipts first (14:20), so they are built before `VER-010` is complete (6 receipts of the 20, none of Tunisia yet; the six totals were read
 right). Built the same day: the tables (version 22, not in any app sent yet), the sealed photos, the search for the paper in the photo, and
-the search for the payment that a receipt goes with. Still to do: the reader on Android, the pages. A bank file is still to come: it begins
-point 3 below.
+the search for the payment that a receipt goes with. Then the reader on Android and the pages: a camera button on the page that adds an
+expense, a photo or a picture of the phone, the paper found and made straight, what was read filled in and to be confirmed, two ways to
+pay, lines moved to another category, a payment that is there already, the receipt of an old expense, a switch that keeps no photo. The
+reader itself has only run on a computer: the user's phone is its first real one. **Second part of `WPK-017`, still to do** (07 §1.2 names
+each): photos in the backup and in the export, PDF receipts and what another app shares, what is learnt from moved lines, the purge after
+90 days. A bank file is still to come: it begins point 3 below.
 
 **Start here (written 2026-12-31, in the cloud session).** The work is on the branch `claude/zealous-euler-tfx4hk`; `master` is still where
 it was on 2026-12-29. The user has used the app with real money since 2026-12-30: **the ledger they hold must open in every later version,

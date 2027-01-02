@@ -2084,3 +2084,22 @@ Future<void> fillUnsure(Store store) async {
     testChange(),
   );
 }
+
+/// A purchase of 18,00 € at the shop of the example of a receipt, the day
+/// before.
+Future<void> fillReceiptPaid(Store store, {int minor = 1800}) async {
+  await fillMealCard(store);
+  final bank = (await store.accounts.watch().first).firstWhere(
+    (one) => one.name == 'Compte courant',
+  );
+  final amount = Money(-minor, Currency.of('EUR'));
+  await store.entries.save([
+    Payment(
+      accountId: bank.id!,
+      day: Day(2026, 12, 21),
+      amount: amount,
+      splits: [Split(amount: amount)],
+      payee: 'Chez Lea',
+    ),
+  ], testChange(later: const Duration(minutes: -3)));
+}

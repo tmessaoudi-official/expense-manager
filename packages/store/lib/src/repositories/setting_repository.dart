@@ -37,6 +37,10 @@ enum SettingKey {
   hijriDates('dates.hijri', travels: true),
   hijriStarts('dates.hijri_starts', travels: true),
 
+  /// Whether the photo of a receipt is kept once its expense is saved, on until
+  /// it is switched off (`DCN-026`).
+  receiptPhotos('capture.keep_receipt_photo', travels: true),
+
   /// Whose threshold zakat follows, what a fall below it does when it is not
   /// what ships, and the day the year starts as the user knows it (`ZAK-001`).
   zakatCountry('zakat.country', travels: true),

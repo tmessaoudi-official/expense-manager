@@ -12,6 +12,7 @@ import 'package:expense_manager/ledger/months.dart';
 import 'package:expense_manager/ledger/worth.dart';
 import 'package:expense_manager/ledger/zakat.dart';
 import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/start/language.dart';
 import 'package:expense_manager/start/start.dart';
 import 'package:expense_manager/ui/accounts/accounts_screen.dart';
@@ -226,6 +227,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
             _Section(texts.settingsPrivacy),
             const _HiddenAmounts(),
+            SwitchListTile(
+              title: Text(texts.settingsPhotos),
+              subtitle: Text(texts.settingsPhotosNote),
+              value: ref.watch(keepsPhotosProvider),
+              onChanged: (isOn) =>
+                  tryToSave(context, () => keepPhotos(ref, isOn: isOn)),
+            ),
             _PageTile(
               Icons.lock_outline,
               texts.lockTitle,

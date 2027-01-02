@@ -176,6 +176,17 @@ Future<void> waitFor(
   }
 }
 
+/// The same for what no screen shows, such as a file that goes.
+Future<void> waitUntil(WidgetTester tester, bool Function() isDone) async {
+  for (var i = 0; i < 400 && !isDone(); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  expect(isDone(), isTrue);
+}
+
 /// What the ledger answers.
 Future<T> readLedger<T>(WidgetTester tester, Future<T> read) async {
   T? value;

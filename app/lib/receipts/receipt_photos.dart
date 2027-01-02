@@ -166,6 +166,12 @@ final class ReceiptPhotos {
   }
 }
 
+/// Deletes the photos that nothing names, once for each ledger that opens.
+final photosTidiedProvider = FutureProvider<void>((ref) async {
+  final photos = await ref.watch(receiptPhotosProvider.future);
+  await photos.tidy();
+}, retry: (_, _) => null);
+
 /// The photos of the ledger that is open.
 final receiptPhotosProvider = FutureProvider<ReceiptPhotos>((ref) async {
   final store = ref.watch(storeProvider);

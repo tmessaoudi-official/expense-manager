@@ -164,8 +164,12 @@ void main() {
     });
 
     test('that is thrown away gives its photo to delete, once', () async {
+      Future<bool> hasPhotos() => _store.receipts.watchHasPhotos().first;
+      expect(await hasPhotos(), isFalse);
       final id = await _draft();
+      expect(await hasPhotos(), isTrue);
       expect(await _store.receipts.discard(id, _change()), 'one');
+      expect(await hasPhotos(), isFalse);
       expect(await _drafts(), isEmpty);
       expect(await _store.receipts.photosInUse(), isEmpty);
       expect(await _store.receipts.discard(id, _change()), isNull);
@@ -521,6 +525,48 @@ void main() {
         throwsA(isA<ReceiptGone>()),
       );
       expect(await _drafts(), [id]);
+    });
+
+    test('gives its receipt back when the entry is undone', () async {
+      final id = await _draft();
+      final saved = await _save(id, _spent(1800), _change(), keepsPhoto: true);
+      // Not while the entry is there.
+      await _store.receipts.release(id, _change());
+      expect(await _drafts(), isEmpty);
+      await _store.together(() async {
+        await _store.entries.delete(saved.entryId, _change());
+        await _store.receipts.release(id, _change());
+      });
+      expect(await _drafts(), [id]);
+      final again = (await _store.receipts.read(id))!;
+      expect(again.lines, _lines);
+      expect(again.photo, _photo());
+      expect(again.entryId, isNull);
+      // It is an ordinary draft: it is saved again, or thrown away.
+      final next = await _save(id, _spent(1800), _change(), keepsPhoto: false);
+      expect(next.photoToDelete, 'one');
+      expect(await _drafts(), isEmpty);
+    });
+
+    test('lets its receipt go, and stays', () async {
+      final id = await _draft();
+      final (:entryId, photoToDelete: _) = await _save(
+        id,
+        _spent(1800),
+        _change(),
+        keepsPhoto: true,
+        moved: {1: _wine},
+      );
+      expect(await _store.receipts.watchEntries().first, {entryId});
+      await _store.receipts.detach(id, _change());
+      expect(await _store.receipts.watchEntries().first, isEmpty);
+      expect(await _store.entries.read(entryId), isNotNull);
+      expect(await _drafts(), [id]);
+      // On another entry, what was moved is said again.
+      await _save(id, _spent(1800), _change(), keepsPhoto: true);
+      expect([
+        for (final line in await _store.receipts.linesOf(id)) line.categoryId,
+      ], everyElement(isNull));
     });
 
     test('keeps its photo while its deletion can be undone', () async {

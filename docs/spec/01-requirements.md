@@ -466,13 +466,15 @@ later are at feature level: a title, a phase and a short description.
      phone's region. A dinar receipt keeps three decimals.
   5. Reading works with no network and makes no network request. The language data ships inside the app.
   6. A receipt for a payment that is already in the ledger, whether typed, captured or imported, is attached
-     to that transaction through `ENG-006` and does not create a second one.
+     to that transaction through `ENG-006` and does not create a second one. It can be taken off again: it then waits as a
+     draft, and the transaction does not change.
   7. A receipt that cannot be read, for instance faded print or a script the reader handles badly, opens quick
      add with the photo attached and says the receipt could not be read.
   8. The kept photo is a reduced copy, at most 1600 pixels on its long side, encrypted on the phone. With "keep
      receipt photos" off, the photo is deleted as soon as the expense is saved or the draft is discarded
      (`DCN-026`).
-  9. A draft survives the app being killed.
+  9. A draft survives the app being killed. So does a photo when the phone closes the app to make room for the camera: it
+     is opened at the next start, after the lock.
   10. The proposed category follows `ENG-005`, using the shop name and the words of the receipt.
   11. When two ways to pay are printed and add up to the total, the review screen proposes the split of `LED-014`
       between two accounts: what each one paid is filled in. The user says which account each printed name is; it is

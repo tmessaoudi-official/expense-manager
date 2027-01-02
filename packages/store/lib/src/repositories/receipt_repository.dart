@@ -331,6 +331,19 @@ final class ReceiptRepository {
     if (entry is! Payment) throw const ReceiptGone();
     if ((await _withReceipt([entryId])).isNotEmpty) throw const HasReceipt();
     await _remember(accounts, change);
+    // What was moved when it was on another entry is said again, or not.
+    await (_db.update(_lines)..where(
+          (line) =>
+              line.receiptId.equals(id) &
+              line.categoryId.isNotNull() &
+              line.deletedAt.isNull(),
+        ))
+        .write(
+          ReceiptLineTableCompanion(
+            categoryId: const Value(null),
+            updatedAt: Value(change.at),
+          ),
+        );
     for (final MapEntry(key: order, value: categoryId) in moved.entries) {
       await (_db.update(_lines)..where(
             (line) =>
@@ -371,6 +384,67 @@ final class ReceiptRepository {
         );
         return await _dropPhoto(row.attachmentId, change);
       });
+
+  /// Makes a draft of [id] again, once the entry it went with is undone: the
+  /// paper may be gone. Does nothing while that entry is there.
+  Future<void> release(String id, Change change) => _db.transaction(() async {
+    final row = await _savedOrNull(id);
+    if (row?.transactionId case final entryId?
+        when await EntryRepository(_db).read(entryId) == null) {
+      await _free(row!, change);
+    }
+  });
+
+  /// Takes the receipt [id] off its entry, which stays as it is: it waits again
+  /// as a draft. Does nothing when it is on none.
+  Future<void> detach(String id, Change change) => _db.transaction(() async {
+    final row = await _savedOrNull(id);
+    if (row != null) await _free(row, change);
+  });
+
+  Future<ReceiptRow?> _savedOrNull(String id) =>
+      (_db.select(_receipts)..where(
+            (row) =>
+                row.id.equals(id) &
+                row.deletedAt.isNull() &
+                row.state.equalsValue(ReceiptState.saved),
+          ))
+          .getSingleOrNull();
+
+  Future<void> _free(ReceiptRow row, Change change) async {
+    await _write(
+      row.id,
+      ReceiptTableCompanion(
+        state: const Value(ReceiptState.draft),
+        transactionId: const Value(null),
+        updatedAt: Value(change.at),
+      ),
+    );
+    await (_db.update(
+      _photos,
+    )..where((photo) => photo.id.equalsNullable(row.attachmentId))).write(
+      AttachmentTableCompanion(
+        transactionId: const Value(null),
+        updatedAt: Value(change.at),
+      ),
+    );
+  }
+
+  /// The entries that have a receipt.
+  Stream<Set<String>> watchEntries() => _db.watching({_receipts}, () async {
+    final query = _db.selectOnly(_receipts)
+      ..addColumns([_receipts.transactionId])
+      ..where(
+        _receipts.deletedAt.isNull() & _receipts.transactionId.isNotNull(),
+      );
+    return {
+      for (final row in await query.get()) row.read(_receipts.transactionId)!,
+    };
+  });
+
+  /// Whether a photo is kept.
+  Stream<bool> watchHasPhotos() =>
+      _db.watching({_photos}, () async => (await photosInUse()).isNotEmpty);
 
   /// The files that a receipt still names: any other one in the folder of the
   /// photos was left behind. An entry that was deleted keeps its own, for its

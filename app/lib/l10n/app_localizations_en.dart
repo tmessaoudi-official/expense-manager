@@ -6275,4 +6275,294 @@ class AppLocalizationsEn extends AppLocalizations {
   String limitAboveHeld(String account, String amount) {
     return 'It is more than what is left on $account in the app: $amount.';
   }
+
+  @override
+  String get receiptAdd => 'Add a receipt';
+
+  @override
+  String get receiptTake => 'Photograph the receipt';
+
+  @override
+  String get receiptTakeHint => 'The paper is found by itself';
+
+  @override
+  String get receiptNoCamera =>
+      'The camera did not open. Choose a photo you already have.';
+
+  @override
+  String get receiptPick => 'A photo you already have';
+
+  @override
+  String get receiptPickHint => 'Or the screenshot of an app';
+
+  @override
+  String get receiptPrivate =>
+      'Everything is read on this phone. Nothing is sent.';
+
+  @override
+  String get receiptWaiting => 'Waiting';
+
+  @override
+  String receiptOf(String day) {
+    return 'Photographed: $day';
+  }
+
+  @override
+  String get receiptOutline => 'Is the paper here?';
+
+  @override
+  String get receiptOutlineHint => 'Move a corner that is in the wrong place.';
+
+  @override
+  String get receiptTurn => 'Turn';
+
+  @override
+  String get receiptRead => 'Read this receipt';
+
+  @override
+  String get receiptRetake => 'Take the photo again';
+
+  @override
+  String get receiptRecut => 'Set the edges of the paper';
+
+  @override
+  String get cornerTopLeft => 'Top left corner';
+
+  @override
+  String get cornerTopRight => 'Top right corner';
+
+  @override
+  String get cornerBottomRight => 'Bottom right corner';
+
+  @override
+  String get cornerBottomLeft => 'Bottom left corner';
+
+  @override
+  String get cornerUp => 'Move up';
+
+  @override
+  String get cornerDown => 'Move down';
+
+  @override
+  String get cornerLeft => 'Move left';
+
+  @override
+  String get cornerRight => 'Move right';
+
+  @override
+  String get receiptTitle => 'Your receipt';
+
+  @override
+  String get receiptReading => 'Reading the receipt…';
+
+  @override
+  String get receiptNotOpened => 'This picture could not be opened.';
+
+  @override
+  String get receiptLocked =>
+      'The phone did not give the key that protects your photos. Try again.';
+
+  @override
+  String get receiptFailed => 'The receipt could not be kept. Try again.';
+
+  @override
+  String get receiptAgain => 'Try again';
+
+  @override
+  String get receiptPhoto => 'Photo of the receipt';
+
+  @override
+  String get receiptEnlarge => 'Enlarge';
+
+  @override
+  String get receiptNoPhoto =>
+      'The photo could not be opened. What was read is here.';
+
+  @override
+  String get receiptUnread => 'This receipt could not be read. Type the total.';
+
+  @override
+  String get receiptNoTotal => 'The total was not found. Type it.';
+
+  @override
+  String get receiptCheckTotal =>
+      'Compare the total with the receipt before you save.';
+
+  @override
+  String receiptCompletes(String amount) {
+    return 'This payment is already in your transactions for $amount. It becomes the whole purchase.';
+  }
+
+  @override
+  String get receiptAlready => 'Already in your transactions?';
+
+  @override
+  String receiptAlreadyAsk(String amount) {
+    return 'This receipt of $amount looks like a payment you already have. Tap it to attach the receipt.';
+  }
+
+  @override
+  String receiptAlreadySame(String payee, String amount, String day) {
+    return '$payee, $amount, on $day: the same expense would be counted twice.';
+  }
+
+  @override
+  String get receiptPart => 'part of the receipt';
+
+  @override
+  String get receiptOther => 'It is another expense';
+
+  @override
+  String get receiptAttached => 'Receipt attached to the transaction';
+
+  @override
+  String receiptAttachedOther(String printed, String paid) {
+    return 'Receipt attached. It says $printed, the transaction $paid.';
+  }
+
+  @override
+  String get receiptTwoWays =>
+      'This receipt was paid in two ways. Which account for each?';
+
+  @override
+  String receiptWay(String label, String amount) {
+    return '“$label”: $amount';
+  }
+
+  @override
+  String get receiptWhichAccount => 'Which account?';
+
+  @override
+  String get receiptWaysKept => 'Your answer is kept for the next receipts.';
+
+  @override
+  String get receiptOneWay => 'All on one account';
+
+  @override
+  String get receiptSplitWays => 'Split between two accounts';
+
+  @override
+  String receiptGapWay(String label) {
+    return 'Which account for “$label”?';
+  }
+
+  @override
+  String receiptLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines read',
+      one: '1 line read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiptLinesUnread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more could not be read.',
+      one: 'One more could not be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptLinesHint => 'Tick those of another category.';
+
+  @override
+  String receiptMove(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Choose the category of these $count lines',
+      one: 'Choose the category of this line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get receiptOnlyDiscount =>
+      'A discount alone is no expense. Tick the item it was given on too.';
+
+  @override
+  String receiptTooMuch(String sum, String total) {
+    return 'These lines are worth $sum, more than the total of $total.';
+  }
+
+  @override
+  String get receiptGapLines => 'Category of the ticked lines';
+
+  @override
+  String get receiptGapTooMuch => 'Ticked lines above the total';
+
+  @override
+  String receiptTax(String amount) {
+    return 'VAT included: $amount.';
+  }
+
+  @override
+  String receiptDuty(String amount) {
+    return 'Stamp duty: $amount.';
+  }
+
+  @override
+  String get receiptKeep => 'Keep the photo';
+
+  @override
+  String get receiptKept => 'Encrypted, on this phone.';
+
+  @override
+  String get receiptNotKept =>
+      'The photo will be deleted once the expense is saved.';
+
+  @override
+  String get receiptDiscard => 'Throw this receipt away';
+
+  @override
+  String get receiptDiscardTitle => 'Throw this receipt away?';
+
+  @override
+  String get receiptDiscardBody =>
+      'Its photo and what was read will be deleted.';
+
+  @override
+  String get hasReceipt => 'with receipt';
+
+  @override
+  String get settingsPhotos => 'Keep the photos of receipts';
+
+  @override
+  String get settingsPhotosNote =>
+      'Encrypted, on this phone. Otherwise each photo is deleted once the expense is saved.';
+
+  @override
+  String get receiptOne => 'Receipt';
+
+  @override
+  String get receiptSee => 'See the photo and the lines';
+
+  @override
+  String get receiptPhotoGone => 'The photo was not kept.';
+
+  @override
+  String get receiptNoLines => 'No line was read.';
+
+  @override
+  String get receiptDetach => 'Detach this receipt';
+
+  @override
+  String get receiptDetachTitle => 'Detach this receipt?';
+
+  @override
+  String get receiptDetachBody =>
+      'The transaction does not change. The receipt goes back under “Add a receipt”.';
+
+  @override
+  String get receiptPhotoAway => 'The photo is not on this phone.';
+
+  @override
+  String get photosStay =>
+      'The photos of the receipts are not in the file: they stay on this phone.';
 }

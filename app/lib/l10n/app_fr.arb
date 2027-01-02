@@ -9333,5 +9333,415 @@
         "example": "10,00 €"
       }
     }
+  },
+  "receiptAdd": "Ajouter un ticket",
+  "@receiptAdd": {
+    "description": "Title of the sheet, and button on an entry"
+  },
+  "receiptTake": "Photographier le ticket",
+  "@receiptTake": {
+    "description": "Way to add a receipt"
+  },
+  "receiptTakeHint": "Le papier est retrouvé tout seul",
+  "@receiptTakeHint": {
+    "description": "Under the way to photograph"
+  },
+  "receiptNoCamera": "L’appareil photo ne s’est pas ouvert. Choisissez une photo déjà faite.",
+  "@receiptNoCamera": {
+    "description": "In place of the hint"
+  },
+  "receiptPick": "Une photo déjà faite",
+  "@receiptPick": {
+    "description": "Way to add a receipt"
+  },
+  "receiptPickHint": "Ou la capture d’écran d’une application",
+  "@receiptPickHint": {
+    "description": "Under the way to choose a photo"
+  },
+  "receiptPrivate": "Tout est lu sur ce téléphone. Rien n’est envoyé.",
+  "@receiptPrivate": {
+    "description": "At the bottom of the sheet"
+  },
+  "receiptWaiting": "En attente",
+  "@receiptWaiting": {
+    "description": "Title over the receipts that were photographed and not saved"
+  },
+  "receiptOf": "Photographié\u00a0: {day}",
+  "@receiptOf": {
+    "description": "A receipt that waits",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "hier"
+      }
+    }
+  },
+  "receiptOutline": "Le papier est là\u00a0?",
+  "@receiptOutline": {
+    "description": "Title of the page that shows where the paper is"
+  },
+  "receiptOutlineHint": "Déplacez un coin s’il est mal placé.",
+  "@receiptOutlineHint": {
+    "description": "Under the photo"
+  },
+  "receiptTurn": "Tourner",
+  "@receiptTurn": {
+    "description": "Button: turns the photo by a quarter"
+  },
+  "receiptRead": "Lire ce ticket",
+  "@receiptRead": {
+    "description": "Button"
+  },
+  "receiptRetake": "Reprendre la photo",
+  "@receiptRetake": {
+    "description": "Button"
+  },
+  "receiptRecut": "Recadrer le papier",
+  "@receiptRecut": {
+    "description": "Button"
+  },
+  "cornerTopLeft": "Coin en haut à gauche",
+  "@cornerTopLeft": {
+    "description": "Spoken name of a corner of the paper"
+  },
+  "cornerTopRight": "Coin en haut à droite",
+  "@cornerTopRight": {
+    "description": "Spoken name of a corner of the paper"
+  },
+  "cornerBottomRight": "Coin en bas à droite",
+  "@cornerBottomRight": {
+    "description": "Spoken name of a corner of the paper"
+  },
+  "cornerBottomLeft": "Coin en bas à gauche",
+  "@cornerBottomLeft": {
+    "description": "Spoken name of a corner of the paper"
+  },
+  "cornerUp": "Vers le haut",
+  "@cornerUp": {
+    "description": "Spoken action on a corner"
+  },
+  "cornerDown": "Vers le bas",
+  "@cornerDown": {
+    "description": "Spoken action on a corner"
+  },
+  "cornerLeft": "Vers la gauche",
+  "@cornerLeft": {
+    "description": "Spoken action on a corner"
+  },
+  "cornerRight": "Vers la droite",
+  "@cornerRight": {
+    "description": "Spoken action on a corner"
+  },
+  "receiptTitle": "Votre ticket",
+  "@receiptTitle": {
+    "description": "Title of the pages of a receipt"
+  },
+  "receiptReading": "Lecture du ticket…",
+  "@receiptReading": {
+    "description": "While it is read"
+  },
+  "receiptNotOpened": "Cette image n’a pas pu être ouverte.",
+  "@receiptNotOpened": {
+    "description": "Failure"
+  },
+  "receiptLocked": "Le téléphone n’a pas donné la clé qui protège vos photos. Réessayez.",
+  "@receiptLocked": {
+    "description": "Failure"
+  },
+  "receiptFailed": "Le ticket n’a pas pu être gardé. Réessayez.",
+  "@receiptFailed": {
+    "description": "Failure"
+  },
+  "receiptAgain": "Réessayer",
+  "@receiptAgain": {
+    "description": "Button"
+  },
+  "receiptPhoto": "Photo du ticket",
+  "@receiptPhoto": {
+    "description": "Title of the whole photo"
+  },
+  "receiptEnlarge": "Agrandir",
+  "@receiptEnlarge": {
+    "description": "Button on the photo"
+  },
+  "receiptNoPhoto": "La photo n’a pas pu être ouverte. Ce qui a été lu est là.",
+  "@receiptNoPhoto": {
+    "description": "Above the form"
+  },
+  "receiptUnread": "Ce ticket n’a pas pu être lu. Écrivez le total.",
+  "@receiptUnread": {
+    "description": "Above the form"
+  },
+  "receiptNoTotal": "Le total n’a pas été trouvé. Écrivez-le.",
+  "@receiptNoTotal": {
+    "description": "Above the form"
+  },
+  "receiptCheckTotal": "Comparez le total avec le ticket avant d’enregistrer.",
+  "@receiptCheckTotal": {
+    "description": "When the total may be wrong"
+  },
+  "receiptCompletes": "Ce paiement est déjà dans vos opérations pour {amount}. Il devient l’achat entier.",
+  "@receiptCompletes": {
+    "description": "When the receipt adds the other way to pay to an entry",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      }
+    }
+  },
+  "receiptAlready": "Déjà dans vos opérations\u00a0?",
+  "@receiptAlready": {
+    "description": "Title of the question"
+  },
+  "receiptAlreadyAsk": "Ce ticket de {amount} ressemble à un paiement déjà noté. Touchez-le pour lui joindre le ticket.",
+  "@receiptAlreadyAsk": {
+    "description": "The question",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      }
+    }
+  },
+  "receiptAlreadySame": "{payee}, {amount}, le {day}\u00a0: la même dépense serait comptée deux fois.",
+  "@receiptAlreadySame": {
+    "description": "Asked before a save",
+    "placeholders": {
+      "payee": {
+        "type": "String",
+        "example": "Carrefour"
+      },
+      "amount": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      },
+      "day": {
+        "type": "String",
+        "example": "12 mars"
+      }
+    }
+  },
+  "receiptPart": "une partie du ticket",
+  "@receiptPart": {
+    "description": "Beside a payment that one of two cards made"
+  },
+  "receiptOther": "C’est une autre dépense",
+  "@receiptOther": {
+    "description": "Button"
+  },
+  "receiptAttached": "Ticket joint à l’opération",
+  "@receiptAttached": {
+    "description": "Once done"
+  },
+  "receiptAttachedOther": "Ticket joint. Il dit {printed}, l’opération {paid}.",
+  "@receiptAttachedOther": {
+    "description": "Once done, when the totals differ",
+    "placeholders": {
+      "printed": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      },
+      "paid": {
+        "type": "String",
+        "example": "12,00\u00a0€"
+      }
+    }
+  },
+  "receiptTwoWays": "Ce ticket a été payé de deux façons. Quel compte pour chacune\u00a0?",
+  "@receiptTwoWays": {
+    "description": "Over the two ways to pay"
+  },
+  "receiptWay": "«\u00a0{label}\u00a0»\u00a0: {amount}",
+  "@receiptWay": {
+    "description": "A way to pay as it is printed",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "CB"
+      },
+      "amount": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      }
+    }
+  },
+  "receiptWhichAccount": "Quel compte\u00a0?",
+  "@receiptWhichAccount": {
+    "description": "Button of a way to pay"
+  },
+  "receiptWaysKept": "Votre réponse est retenue pour les prochains tickets.",
+  "@receiptWaysKept": {
+    "description": "Under the two ways to pay"
+  },
+  "receiptOneWay": "Tout sur un seul compte",
+  "@receiptOneWay": {
+    "description": "Button"
+  },
+  "receiptSplitWays": "Répartir entre deux comptes",
+  "@receiptSplitWays": {
+    "description": "Button"
+  },
+  "receiptGapWay": "Quel compte pour «\u00a0{label}\u00a0»\u00a0?",
+  "@receiptGapWay": {
+    "description": "In place of the save button",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "CB"
+      }
+    }
+  },
+  "receiptLines": "{count, plural, one{1 ligne lue} other{{count} lignes lues}}",
+  "@receiptLines": {
+    "description": "Title of the lines",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "receiptLinesUnread": "{count, plural, one{Une autre n’a pas pu être lue.} other{{count} autres n’ont pas pu être lues.}}",
+  "@receiptLinesUnread": {
+    "description": "Under the title of the lines",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "receiptLinesHint": "Cochez celles d’une autre catégorie.",
+  "@receiptLinesHint": {
+    "description": "Under the title of the lines"
+  },
+  "receiptMove": "{count, plural, one{Choisir la catégorie de cette ligne} other{Choisir la catégorie de ces {count} lignes}}",
+  "@receiptMove": {
+    "description": "Button",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "receiptOnlyDiscount": "Une remise seule ne fait pas une dépense. Cochez aussi l’article remisé.",
+  "@receiptOnlyDiscount": {
+    "description": "Why the lines were not moved"
+  },
+  "receiptTooMuch": "Ces lignes valent {sum}, plus que le total de {total}.",
+  "@receiptTooMuch": {
+    "description": "Why the lines were not moved",
+    "placeholders": {
+      "sum": {
+        "type": "String",
+        "example": "15,00\u00a0€"
+      },
+      "total": {
+        "type": "String",
+        "example": "12,50\u00a0€"
+      }
+    }
+  },
+  "receiptGapLines": "Catégorie des lignes cochées",
+  "@receiptGapLines": {
+    "description": "In place of the save button"
+  },
+  "receiptGapTooMuch": "Lignes cochées au-dessus du total",
+  "@receiptGapTooMuch": {
+    "description": "In place of the save button"
+  },
+  "receiptTax": "Dont TVA\u00a0: {amount}.",
+  "@receiptTax": {
+    "description": "Under the lines",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,90\u00a0€"
+      }
+    }
+  },
+  "receiptDuty": "Timbre fiscal\u00a0: {amount}.",
+  "@receiptDuty": {
+    "description": "Under the lines",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,000\u00a0DT"
+      }
+    }
+  },
+  "receiptKeep": "Garder la photo",
+  "@receiptKeep": {
+    "description": "Switch"
+  },
+  "receiptKept": "Chiffrée, sur ce téléphone.",
+  "@receiptKept": {
+    "description": "Under the switch, when on"
+  },
+  "receiptNotKept": "La photo sera supprimée une fois la dépense enregistrée.",
+  "@receiptNotKept": {
+    "description": "Under the switch, when off"
+  },
+  "receiptDiscard": "Jeter ce ticket",
+  "@receiptDiscard": {
+    "description": "Button"
+  },
+  "receiptDiscardTitle": "Jeter ce ticket\u00a0?",
+  "@receiptDiscardTitle": {
+    "description": "Title of the question"
+  },
+  "receiptDiscardBody": "Sa photo et ce qui a été lu seront supprimés.",
+  "@receiptDiscardBody": {
+    "description": "Body of the question"
+  },
+  "hasReceipt": "avec ticket",
+  "@hasReceipt": {
+    "description": "Beside an entry of the list that has a receipt"
+  },
+  "settingsPhotos": "Garder les photos des tickets",
+  "@settingsPhotos": {
+    "description": "Switch of the settings"
+  },
+  "settingsPhotosNote": "Chiffrées, sur ce téléphone. Sinon, chaque photo est supprimée une fois la dépense enregistrée.",
+  "@settingsPhotosNote": {
+    "description": "Under the switch"
+  },
+  "receiptOne": "Ticket",
+  "@receiptOne": {
+    "description": "The receipt of an entry"
+  },
+  "receiptSee": "Voir la photo et les lignes",
+  "@receiptSee": {
+    "description": "Under it"
+  },
+  "receiptPhotoGone": "La photo n’a pas été gardée.",
+  "@receiptPhotoGone": {
+    "description": "In place of the photo"
+  },
+  "receiptNoLines": "Aucune ligne n’a été lue.",
+  "@receiptNoLines": {
+    "description": "In place of the lines"
+  },
+  "receiptDetach": "Détacher ce ticket",
+  "@receiptDetach": {
+    "description": "Button"
+  },
+  "receiptDetachTitle": "Détacher ce ticket\u00a0?",
+  "@receiptDetachTitle": {
+    "description": "Title of the question"
+  },
+  "receiptDetachBody": "L’opération ne change pas. Le ticket attend de nouveau sous «\u00a0Ajouter un ticket\u00a0».",
+  "@receiptDetachBody": {
+    "description": "Body of the question"
+  },
+  "receiptPhotoAway": "La photo n’est pas sur ce téléphone.",
+  "@receiptPhotoAway": {
+    "description": "In place of the photo, after a backup was restored on another phone"
+  },
+  "photosStay": "Les photos des tickets ne sont pas dans le fichier\u00a0: elles restent sur ce téléphone.",
+  "@photosStay": {
+    "description": "On the pages of the backup and of the export, once a photo is kept"
   }
 }

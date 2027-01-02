@@ -1,0 +1,309 @@
+import 'dart:typed_data';
+
+import 'package:engines/engines.dart';
+import 'package:expense_manager/ledger/entry_form.dart';
+import 'package:expense_manager/ledger/entry_memory.dart';
+import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/rates/rates.dart';
+import 'package:expense_manager/receipts/receipt_form.dart';
+import 'package:expense_manager/receipts/receipt_image.dart';
+import 'package:expense_manager/receipts/receipt_photos.dart';
+import 'package:expense_manager/receipts/receipt_reader.dart';
+import 'package:expense_manager/receipts/receipt_review.dart';
+import 'package:expense_manager/start/start.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:store/store.dart';
+
+/// A receipt that the user looks at before its expense is saved (`SCR-005`).
+final class ReceiptAtHand {
+  const new({
+    required this.id,
+    required this.form,
+    this.photo,
+    this.draft,
+    this.accounts = const {},
+    this.opened,
+    this.pays,
+  });
+
+  /// Of its draft.
+  final String id;
+
+  /// What was read, as the form of an entry.
+  final EntryForm form;
+
+  /// The copy that is kept. Null when it is not there any more.
+  final Uint8List? photo;
+
+  /// Null when nothing could be read.
+  final ReceiptDraft? draft;
+
+  /// The account of each way to pay that is known, by its printed name.
+  final Map<String, String> accounts;
+
+  /// The photo as it was taken, to look for its paper again. Null for a draft
+  /// that was opened again: only its paper was kept.
+  final OpenedPhoto? opened;
+
+  /// The entry of the ledger that paid a part of it.
+  final Payment? pays;
+
+  /// The same receipt for [entry], which paid [part] of it: the entry becomes
+  /// the whole purchase, and another account pays the rest (`CAP-007`
+  /// acceptance 6 and 11).
+  ReceiptAtHand paidBy(Payment entry, Money part) => ReceiptAtHand(
+    id: id,
+    form: EntryForm.of(entry).copyWith(amount: form.amount),
+    photo: photo,
+    draft: draft,
+    accounts: {
+      for (final way in draft!.paidWith)
+        way.label: ?(way.amount == part
+            ? entry.accountId
+            : accounts[way.label] == entry.accountId
+            ? null
+            : accounts[way.label]),
+    },
+    opened: opened,
+    pays: entry,
+  );
+}
+
+/// Keeps the photos of receipts and has them read (`CAP-007`).
+final class ReceiptDesk {
+  const new(this._ref);
+
+  final Ref _ref;
+
+  Store get _store => _ref.read(storeProvider);
+
+  /// Keeps the [paper] of the photo [opened], then reads it. In the place of
+  /// the draft [instead], when the photo is taken or cut again.
+  Future<ReceiptAtHand> read(
+    CutPaper paper, {
+    required OpenedPhoto opened,
+    String? instead,
+  }) async {
+    final photos = await _ref.read(receiptPhotosProvider.future);
+    final id = await photos.begin(paper.kept);
+    if (instead != null) await discard(instead);
+    return await _read(id, paper.forReader, paper.kept, opened: opened);
+  }
+
+  /// Opens a draft again. One that the app was closed on before it was read is
+  /// read now. Null when it is no draft any more.
+  Future<ReceiptAtHand?> open(String id) async {
+    final kept = await _store.receipts.read(id);
+    if (kept == null || kept.state != ReceiptState.draft) return null;
+    final photos = await _ref.read(receiptPhotosProvider.future);
+    final photo = switch (kept.photo) {
+      final photo? => await photos.open(photo),
+      null => null,
+    };
+    if (kept.source == ReceiptSource.none && photo != null) {
+      final grey = await _ref.read(receiptImagesProvider).again(photo);
+      if (grey != null) return await _read(id, grey, photo);
+    }
+    return await _made(id, await _understood(kept.lines), photo);
+  }
+
+  /// The payments of the ledger that may be this purchase already, once its
+  /// [day] and its [total] are known (`CAP-007` acceptance 6).
+  Future<List<PaidAlready>> alreadyPaid(
+    ReceiptAtHand hand, {
+    required Day day,
+    required Money total,
+  }) => _store.receipts.alreadyPaid(
+    day: day,
+    total: total,
+    shop: hand.draft?.shop,
+    ways: [
+      for (final way in hand.draft?.paidWith ?? const <ReceiptPayment>[])
+        way.amount,
+    ],
+  );
+
+  /// Gives the receipt to [entry], which is in the ledger already and stays as
+  /// it is.
+  Future<void> attach(ReceiptAtHand hand, Payment entry) async {
+    final path = await _store.receipts.attach(
+      hand.id,
+      entry.id!,
+      _ref.read(changeProvider)(),
+      keepsPhoto: await keepsPhotos(),
+      accounts: ReceiptReview.of(hand).namesFor(entry, null),
+    );
+    await drop(path);
+  }
+
+  /// Whether the photo of a receipt stays once its expense is saved, unless the
+  /// user says otherwise for one (`DCN-026`).
+  Future<bool> keepsPhotos() async =>
+      await _store.settings.read(SettingKey.receiptPhotos) != 'no';
+
+  /// Takes a receipt off its entry: it waits again with the drafts.
+  Future<void> detach(String id) =>
+      _store.receipts.detach(id, _ref.read(changeProvider)());
+
+  /// Throws a draft away, with its photo.
+  Future<void> discard(String id) async {
+    final path = await _store.receipts.discard(id, _ref.read(changeProvider)());
+    await drop(path);
+  }
+
+  /// Deletes the photo that the ledger let go.
+  Future<void> drop(String? path) async =>
+      await (await _ref.read(receiptPhotosProvider.future)).drop(path);
+
+  Future<ReceiptAtHand> _read(
+    String id,
+    GreyPaper paper,
+    Uint8List photo, {
+    OpenedPhoto? opened,
+  }) async {
+    final (:grey, :width, :height) = paper;
+    final lines = await _ref
+        .read(receiptReaderProvider)
+        .read(grey, width: width, height: height);
+    final draft = await _understood(lines ?? const []);
+    if (lines != null) {
+      await _store.receipts.keepRead(
+        id,
+        lines: lines,
+        draft: draft,
+        source: ReceiptSource.tesseract,
+        languages: 'fra',
+        change: _ref.read(changeProvider)(),
+      );
+    }
+    return await _made(id, draft, photo, opened: opened);
+  }
+
+  /// The account of the last entry, whose country says how amounts are written.
+  Future<(List<Account>, String?)> _accounts() async {
+    final all = await _store.accounts.watch().first;
+    final last = (await _ref.read(entryMemoryProvider).start()).accountId;
+    return (
+      [
+        for (final account in all)
+          if (!account.isArchived) account,
+      ],
+      last,
+    );
+  }
+
+  Future<ReceiptDraft> _understood(List<String> lines) async {
+    final (accounts, last) = await _accounts();
+    final account =
+        accounts.where((one) => one.id == last).firstOrNull ??
+        accounts.firstOrNull;
+    return readReceipt(
+      lines,
+      country: account?.country ?? otherCountry,
+      accountCurrency: account?.currency ?? Currency.of('EUR'),
+      payees: await _store.payees.finder(),
+      today: _ref.read(todayProvider),
+    );
+  }
+
+  Future<ReceiptAtHand> _made(
+    String id,
+    ReceiptDraft read,
+    Uint8List? photo, {
+    OpenedPhoto? opened,
+  }) async {
+    // A drawing is read as words too: a name alone is nothing.
+    final isRead =
+        read.total != null || read.day != null || read.items.isNotEmpty;
+    final draft = isRead ? read : null;
+    final (accounts, last) = await _accounts();
+    final known = await _store.receipts.accountsOf([
+      for (final way in read.paidWith) way.label,
+    ]);
+    return ReceiptAtHand(
+      id: id,
+      photo: photo,
+      draft: draft,
+      accounts: {
+        for (final way in read.paidWith)
+          way.label: ?accountOf(way, accounts: accounts, known: known),
+      },
+      opened: opened,
+      form: formOfReceipt(
+        draft,
+        account: accountFor(
+          draft,
+          accounts: accounts,
+          known: known,
+          last: last,
+        ),
+        payees: await _store.payees.watch().first,
+        today: _ref.read(todayProvider),
+      ),
+    );
+  }
+}
+
+/// Whether the photos stay, unless the user says otherwise for one. On until it
+/// is switched off (`DCN-026`).
+final keepsPhotosProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider).value?[SettingKey.receiptPhotos] != 'no',
+);
+
+Future<void> keepPhotos(WidgetRef ref, {required bool isOn}) => ref
+    .read(storeProvider)
+    .settings
+    .write(
+      SettingKey.receiptPhotos,
+      isOn ? 'yes' : 'no',
+      now: ref.read(clockProvider)().toUtc(),
+    );
+
+final receiptDeskProvider = Provider<ReceiptDesk>(ReceiptDesk.new);
+
+/// The receipts that were photographed and wait for the user.
+final receiptDraftsProvider = StreamProvider<List<KeptReceipt>>(
+  (ref) => ref.watch(storeProvider).receipts.watchDrafts(),
+  retry: (_, _) => null,
+);
+
+/// The receipt that an entry has, and its photo.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final receiptOfProvider = StreamProvider.autoDispose
+    .family<KeptReceipt?, String>(
+      (ref, entryId) => ref.watch(storeProvider).receipts.watchOf(entryId),
+      retry: (_, _) => null,
+    );
+
+/// The entries that have a receipt.
+final withReceiptProvider = StreamProvider<Set<String>>(
+  (ref) => ref.watch(storeProvider).receipts.watchEntries(),
+  retry: (_, _) => null,
+);
+
+/// A photo that is kept, as it was. Null when its file is not there.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final receiptPhotoProvider = FutureProvider.autoDispose
+    .family<Uint8List?, ReceiptPhoto>(
+      (ref, photo) async =>
+          await (await ref.watch(receiptPhotosProvider.future)).open(photo),
+      retry: (_, _) => null,
+    );
+
+/// What was printed on a receipt that is kept.
+// The type of a family is not exported.
+// ignore: specify_nonobvious_property_types
+final receiptLinesProvider = FutureProvider.autoDispose
+    .family<List<KeptLine>, String>(
+      (ref, id) => ref.watch(storeProvider).receipts.linesOf(id),
+      retry: (_, _) => null,
+    );
+
+/// Whether a photo is kept: a file that leaves the phone says that it has none.
+// The type of a provider that is let go is not exported.
+// ignore: specify_nonobvious_property_types
+final hasPhotosProvider = StreamProvider.autoDispose<bool>(
+  (ref) => ref.watch(storeProvider).receipts.watchHasPhotos(),
+);

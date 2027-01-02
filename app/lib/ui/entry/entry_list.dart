@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:engines/engines.dart';
 import 'package:expense_manager/ledger/ledger.dart';
+import 'package:expense_manager/receipts/receipt_desk.dart';
 import 'package:expense_manager/ui/entry/entry_screen.dart';
 import 'package:expense_manager/ui/form.dart';
 import 'package:expense_manager/ui/formats.dart';
@@ -331,6 +332,9 @@ class EntryTile extends ConsumerWidget {
             if (isWaiting) texts.unconverted,
             if (foreign?.status == FxStatus.estimated) texts.estimated,
             if (entry.isOccasional) texts.occasional,
+            if (ref.watch(withReceiptProvider).value?.contains(entry.id) ??
+                false)
+              texts.hasReceipt,
           ],
           amount,
           !whole.isNegative,

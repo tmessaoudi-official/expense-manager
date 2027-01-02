@@ -60,6 +60,23 @@ final class PayeeRepository {
     ]..sort((a, b) => foldName(a.name).compareTo(foldName(b.name)));
   });
 
+  /// Finds the payee of a text that a bank or a shop wrote (`ENG-006`).
+  Future<PayeeFinder> finder() async {
+    final (aliases, payees) = (_aliases, _payees);
+    final query = _db.select(aliases).join([
+      innerJoin(payees, payees.id.equalsExp(aliases.payeeId)),
+    ])..where(aliases.deletedAt.isNull() & payees.deletedAt.isNull());
+    return PayeeFinder([
+      for (final row in await query.get())
+        if (row.readTable(aliases) case final alias)
+          (
+            payeeId: alias.payeeId,
+            pattern: alias.pattern,
+            match: alias.matchKind,
+          ),
+    ]);
+  }
+
   Future<void> setUsualCategory(String id, String? categoryId, Change change) =>
       _db.transaction(() async {
         if (categoryId != null) {

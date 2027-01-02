@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:expense_manager/ledger/ledger.dart';
 import 'package:expense_manager/platform/backup_files.dart';
 import 'package:expense_manager/platform/phone_reminders.dart';
+import 'package:expense_manager/platform/receipt_pictures.dart';
 import 'package:expense_manager/platform/secure_key_vault.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -92,7 +93,7 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       }
     } else if (opener == .app) {
       // Whatever becomes of the opening: a copy takes room too.
-      unawaited(ref.read(backupFilesProvider).tidy());
+      unawaited(_tidy());
     }
     final StoreOpening opening;
     try {
@@ -116,6 +117,13 @@ base class Opening extends AsyncNotifier<StoreOpening> {
       await askFromNow(store, ref.read(clockProvider));
     }
     return opening;
+  }
+
+  /// The camera wrote in the same folder: what it left is read first.
+  Future<void> _tidy() async {
+    final files = ref.read(backupFilesProvider);
+    await ref.read(photoWaitingProvider.notifier).find();
+    await files.tidy();
   }
 
   void tryAgain() => ref.invalidateSelf();
